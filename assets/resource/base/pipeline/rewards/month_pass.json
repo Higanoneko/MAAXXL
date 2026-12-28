@@ -1,0 +1,606 @@
+{
+    "MonthPass": {
+        "timeout": 20000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]TaskStartHome", "PassPage", "PassTab", "PassMallOpen", "[JumpBack]BackToHomepage_Template"],
+        "desc": "从主页右上角的商城领取两种已激活护照的每日奖励。无购买或续费分支。",
+        "max_hit": 1
+    },
+    "PassMall": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/mall.png"],
+                "roi": [614, 244, 90, 69],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "PassMallOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "PassMall"],
+                "box_index": 1
+            }
+        },
+        "timeout": 20000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["PassPage", "PassTab"],
+        "max_hit": 2
+    },
+    "PassCart": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/cart.png"],
+                "roi": [0, 37, 85, 90],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassMonth": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/tab.png"],
+                "roi": [291, 1150, 84, 56],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassMonthSelected": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/selected.png"],
+                "roi": [291, 1150, 84, 56],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassStore": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassCart", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "PassTab": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassStore", "PassMonth"],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["PassPage"],
+        "max_hit": 2
+    },
+    "PassPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassStore", "PassMonthSelected"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["PassBothDone", "PassUpperClaim", "PassLowerClaim", "PassRecheck"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [95, 400, 530, 669],
+            "timeout": 3000
+        }
+    },
+    "PassUpperGraphic": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/upper.png"],
+                "roi": [492, 454, 142, 132],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperInfo": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/info.png"],
+                "roi": [558, 414, 54, 56],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperReward": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/ticket.png"],
+                "roi": [283, 630, 91, 58],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperClock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/clock.png"],
+                "roi": [91, 397, 55, 54],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperAlert": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["have_notice.png"],
+                "roi": [565, 622, 50, 52],
+                "method": 10001,
+                "threshold": 0.71,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [435, 648, 154, 46],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "count": 4900,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperLabelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [442, 650, 136, 43],
+                "expected": ["^领取$", "^領取$", "(?i)^Claim$", "^受取る$"],
+                "threshold": 0.83,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperLabelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [442, 650, 136, 43],
+                "expected": ["^수령$"],
+                "threshold": 0.83,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "desc": "韩语短标签先定位文字，整框识别可能在 수령 前误加数字。见 tools/probe_store_labels.py。",
+        "timeout": 10000
+    },
+    "PassUpperLabel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["PassUpperLabelBase", "PassUpperLabelKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperActive": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassUpperGraphic", "PassUpperInfo", "PassUpperClock", "PassUpperReward"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassUpperActive", "PassUpperAlert", "PassUpperGold", "PassUpperLabel"],
+                "box_index": 2
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["PassReceipt"],
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [98, 400, 523, 663],
+            "timeout": 2300
+        },
+        "anchor": {
+            "PassReturn": "PassUpperAfter"
+        },
+        "desc": "护照类型、倒计时、每日奖励、红标、黄键和领取原文必须同帧命中。"
+    },
+    "PassUpperAfter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassUpperGot"],
+                "box_index": 0
+            }
+        },
+        "timeout": 11000,
+        "rate_limit": 250,
+        "next": ["PassPage"]
+    },
+    "PassLowerGraphic": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/lower.png"],
+                "roi": [492, 809, 142, 132],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerInfo": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/lower_info.png"],
+                "roi": [558, 769, 54, 56],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerReward": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/voucher.png"],
+                "roi": [323, 974, 82, 74],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerClock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["pass/clock.png"],
+                "roi": [91, 752, 55, 54],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerAlert": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["have_notice.png"],
+                "roi": [565, 977, 50, 52],
+                "method": 10001,
+                "threshold": 0.71,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [435, 1003, 154, 46],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "count": 4900,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerLabelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [442, 1005, 136, 43],
+                "expected": ["^领取$", "^領取$", "(?i)^Claim$", "^受取る$"],
+                "threshold": 0.83,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerLabelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [442, 1005, 136, 43],
+                "expected": ["^수령$"],
+                "threshold": 0.83,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerLabel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["PassLowerLabelBase", "PassLowerLabelKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerActive": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassLowerGraphic", "PassLowerInfo", "PassLowerClock", "PassLowerReward"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassLowerActive", "PassLowerAlert", "PassLowerGold", "PassLowerLabel"],
+                "box_index": 2
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["PassReceipt"],
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [98, 400, 523, 663],
+            "timeout": 2300
+        },
+        "anchor": {
+            "PassReturn": "PassLowerAfter"
+        },
+        "desc": "护照类型、倒计时、每日奖励、红标、黄键和领取原文必须同帧命中。"
+    },
+    "PassLowerAfter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassLowerGot"],
+                "box_index": 0
+            }
+        },
+        "timeout": 11000,
+        "rate_limit": 250,
+        "next": ["PassPage"]
+    },
+    "PassReceipt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [360, 901],
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["[Anchor]PassReturn"],
+        "max_hit": 2,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [98, 400, 523, 663],
+            "timeout": 2300
+        }
+    },
+    "PassUpperTick": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [308, 643, 39, 36],
+                "lower": [228, 223, 212],
+                "upper": [255, 255, 255],
+                "count": 238,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperGray": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [435, 648, 154, 46],
+                "lower": [110, 107, 106],
+                "upper": [150, 145, 143],
+                "count": 4450,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassUpperGot": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassUpperGraphic", "PassUpperInfo", "PassUpperClock", "PassUpperTick", "PassUpperGray"],
+                "box_index": 4
+            }
+        },
+        "timeout": 10000,
+        "desc": "领取后白勾覆盖道具图标，按钮变为续购，禁止再按。"
+    },
+    "PassLowerTick": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [345, 998, 39, 36],
+                "lower": [228, 223, 212],
+                "upper": [255, 255, 255],
+                "count": 238,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerGray": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [435, 1003, 154, 46],
+                "lower": [110, 107, 106],
+                "upper": [150, 145, 143],
+                "count": 4450,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "PassLowerGot": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassLowerGraphic", "PassLowerInfo", "PassLowerClock", "PassLowerTick", "PassLowerGray"],
+                "box_index": 4
+            }
+        },
+        "timeout": 10000,
+        "desc": "领取后白勾覆盖道具图标，按钮变为续购，禁止再按。"
+    },
+    "PassBothDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassUpperGot", "PassLowerGot"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "PassMonthAlert": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["have_notice.png"],
+                "roi": [350, 1131, 50, 53],
+                "method": 10001,
+                "threshold": 0.68,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "PassRecheck": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassUpperGraphic", "PassLowerGraphic"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5500,
+        "rate_limit": 250,
+        "next": ["PassNoAlerts"],
+        "desc": "两张护照均在屏幕内，若仍存在红标则报错，不把识别失败当作已领。"
+    },
+    "PassNoAlerts": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["PassMonthAlert", "PassUpperAlert", "PassLowerAlert"]
+            }
+        },
+        "timeout": 8500,
+        "inverse": true,
+        "rate_limit": 250,
+        "next": ["PassExit"]
+    },
+    "PassExit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassUpperGraphic", "PassLowerGraphic"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    }
+}

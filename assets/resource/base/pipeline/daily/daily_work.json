@@ -1,0 +1,220 @@
+{
+    "WorkHomePin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "work/pin.png"
+                ],
+                "roi": [
+                    630,
+                    436,
+                    57,
+                    66
+                ],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkTitlePin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "work/title.png"
+                ],
+                "roi": [
+                    5,
+                    35,
+                    70,
+                    90
+                ],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkResetClock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "work/reset.png"
+                ],
+                "roi": [
+                    240,
+                    145,
+                    59,
+                    60
+                ],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkPageReady": {
+        "desc": "打工列表页身份。页头定位针、重置时钟和左下返回按钮同时可见，排除被编队层遮暗的页头。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "WorkTitlePin",
+                    "WorkResetClock",
+                    "NavBack"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGoldLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gold_left.png"
+                ],
+                "roi": [
+                    363,
+                    1178,
+                    50,
+                    67
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGoldRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gold_right.png"
+                ],
+                "roi": [
+                    493,
+                    1178,
+                    50,
+                    67
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGoldFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    376,
+                    1188,
+                    153,
+                    46
+                ],
+                "lower": [
+                    233,
+                    205,
+                    50
+                ],
+                "upper": [
+                    255,
+                    239,
+                    85
+                ],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGrayLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gray_left.png"
+                ],
+                "roi": [
+                    363,
+                    1178,
+                    50,
+                    67
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGrayRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gray_right.png"
+                ],
+                "roi": [
+                    493,
+                    1178,
+                    50,
+                    67
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkGrayFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    376,
+                    1188,
+                    153,
+                    46
+                ],
+                "lower": [
+                    116,
+                    112,
+                    109
+                ],
+                "upper": [
+                    143,
+                    138,
+                    139
+                ],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "WorkClaimDone": {
+        "desc": "打工列表页和右侧灰色领取键同时命中。只提供判据，后续由当前流程决定。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "WorkPageReady",
+                    "WorkGrayLeft",
+                    "WorkGrayRight",
+                    "WorkGrayFill"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    }
+}

@@ -1,0 +1,292 @@
+{
+    "Auto_Event_Story_Finished": {
+        "timeout": 10000,
+        "next": ["PressBackToHomepage_Auto_Event_Story"]
+    },
+    "CheckHomepage_Auto_Event_Story": {
+        "timeout": 30000,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "MainPage_Auto_Event_Story",
+            "StoryEventPrompt",
+            "SkipEventStory",
+            "CheckUnfinishedLevel_Event",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "rate_limit": 500
+    },
+    "CheckUnfinishedLevel_Event": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLevelPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3000,
+        "next": ["ClickLatestAvailableEventLevel"],
+        "rate_limit": 250,
+        "on_error": ["BattleEventNoVisibleNew"]
+    },
+    "ClickLatestAvailableEventLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleLevelNew", "BattleEventLevelPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["CheckIsBattle_Auto_Event_Story", "SkipEventStory", "StoryEventPrompt"],
+        "desc": "活动列表页在当前可见范围内找 NEW。锁图标不再是进入可用关卡的必要条件。"
+    },
+    "IntoBattle_Auto_Event_Story": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["IntoEventMainPage"]
+    },
+    "IntoEventMainPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleModeEventArrow", "BattleModeChallengeHex"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["IntoLatestEvent"]
+    },
+    "MainPage_Auto_Event_Story": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["IntoBattle_Auto_Event_Story"]
+    },
+    "PressBackToHomepage_Auto_Event_Story": {
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "desc": "仅复用公共导航，未知画面不盲按返回。"
+    },
+    "RewardPopupClose_Auto_Event_Story": {
+        "timeout": 10000,
+        "next": ["[JumpBack]RewardPopupClose_Template", "CheckUnfinishedLevel_Event"]
+    },
+    "SkipEventStory": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 300,
+        "next": [
+            "StoryEventPrompt",
+            "CheckBattleFinish_Auto_Event_Story",
+            "CheckIsBattle_Auto_Event_Story",
+            "CheckUnfinishedLevel_Event"
+        ],
+        "desc": "剧情中只点 SKIP。进入确认框后核对问题和摘要。",
+        "post_wait_freezes": {
+            "time": 200,
+            "target": [190, 450, 340, 60],
+            "timeout": 1600
+        }
+    },
+    "SkipEventStoryConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipVerified"],
+                "box_index": 0
+            }
+        },
+        "timeout": 40000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 350,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [180, 380, 360, 395],
+            "timeout": 3200
+        },
+        "next": ["CheckBattleFinish_Auto_Event_Story", "CheckIsBattle_Auto_Event_Story", "CheckUnfinishedLevel_Event", "SkipEventStory"],
+        "desc": "确认后等待本模式的关卡列表、准备、结算或下一段剧情，不重复按确认。"
+    },
+    "StartBattle_Auto_Event_Story": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["CheckBattleFinish_Auto_Event_Story", "StoryBattleSkip", "StoryBattlePrompt"],
+        "rate_limit": 500,
+        "anchor": {
+            "StoryBattleResult": "CheckBattleFinish_Auto_Event_Story"
+        }
+    },
+    "IntoLatestEvent": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventCard", "BattleEventHeader"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [229, -2, 0, 0]
+            }
+        },
+        "next": ["IntoEventBattlePage"],
+        "desc": "按最下方的活动票根进入当期横幅。位移来自 22-event.png 的实际触点。"
+    },
+    "IntoEventBattlePage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLobby"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["CheckUnfinishedLevel_Event"],
+        "desc": "按活动页出发文字命中框点击，换季无需替换插图。"
+    },
+    "NextLevel_Auto_Event_Story": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 30000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["CheckIsBattle_Auto_Event_Story", "SkipEventStory", "StoryEventPrompt", "CheckUnfinishedLevel_Event"],
+        "rate_limit": 250
+    },
+    "CheckIsBattle_Auto_Event_Story": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "next": ["AdventureEventZero", "StoryPotionEventOpen", "AdventureEventLow", "StartBattle_Auto_Event_Story"]
+    },
+    "CheckBattleFinish_Auto_Event_Story": {
+        "desc": "等待星级动画。识别到非三星结果就停止。未知结果仅复核画面，超过重试次数报错。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleEventThreeStars"],
+        "rate_limit": 250
+    },
+    "BattleEventThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3000,
+        "next": ["NextLevel_Auto_Event_Story"],
+        "rate_limit": 250,
+        "on_error": ["BattleEventEnd"]
+    },
+    "BattleEventEnd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["Auto_Event_Story_Finished"]
+    },
+    "BattleEventNoVisibleNew": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLevelPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["Auto_Event_Story_Finished"],
+        "desc": "当前屏未检出可推进的关卡，结束本次尝试。"
+    }
+}

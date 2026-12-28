@@ -1,0 +1,108 @@
+{
+    "Auto_Battle_Only_Finish": {
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "CheckBattleFinish_Auto_Battle_Only": {
+        "desc": "等待星级动画。识别到非三星结果就停止。未知结果仅复核画面，超过重试次数报错。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleOnlyThreeStars"],
+        "rate_limit": 250
+    },
+    "CheckIfAtBattleLevel_Auto_Battle_Only": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "StoryPotionContinueEvent",
+            "StoryPotionContinueMain",
+            "BattleEnergyLow",
+            "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"
+        ],
+        "desc": "从纯战斗准备页启动，三星且下关可用才推进。"
+    },
+    "NextLevel_Auto_Battle_Only": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 30000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["CheckIfAtBattleLevel_Auto_Battle_Only"],
+        "rate_limit": 250
+    },
+    "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "CheckBattleFinish_Auto_Battle_Only"],
+        "rate_limit": 500
+    },
+    "NoNextLevel_Auto_Battle_Only": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["Auto_Battle_Only_Finish"],
+        "desc": "只在三星后无可确认的下一关或达到连打上限时收尾。"
+    },
+    "CheckIfIsLoading": {
+        "desc": "只读探针。加载中不点击，主流程直接等待结算页。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [0, 1000, 720, 280],
+                "template": ["loading.png"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleOnlyThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3000,
+        "next": ["NextLevel_Auto_Battle_Only"],
+        "rate_limit": 250,
+        "on_error": ["NoNextLevel_Auto_Battle_Only"]
+    }
+}

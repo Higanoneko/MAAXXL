@@ -1,0 +1,11 @@
+name: 使用问题
+description: 询问安装、设置或使用方法
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题
+      description: 说明版本、环境、已尝试的操作。请先遮盖截图和日志中的个人信息。
+    validations:
+      required: true

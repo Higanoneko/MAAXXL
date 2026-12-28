@@ -1,0 +1,25 @@
+name: 问题反馈
+description: 报告 MAAXXL 任务或客户端异常
+labels: ["bug"]
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: 请提供 MAAXXL 版本、客户端、系统、模拟器、分辨率、游戏语言和版本。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 写明任务和选项、起始画面、预期行为、实际停止位置。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 已脱敏的日志片段或截图
+      description: 请只粘贴相关片段，遮盖昵称、UID、设备、令牌和本机路径。不要上传整个 debug、config 或 userdata 目录。
+    validations:
+      required: false

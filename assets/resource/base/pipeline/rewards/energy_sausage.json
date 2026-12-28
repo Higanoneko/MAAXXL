@@ -1,0 +1,353 @@
+{
+    "CheckHomepage_Energy": {
+        "desc": "按当前柜台领取所有可用的免费体力，包括月卡额外机会。每份先核对收据或结果，再重新检查柜台。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "SausageResultReturn",
+            "SausageInspect",
+            "IntoSausageEnergy",
+            "SausageWaitEntrance",
+            "[JumpBack]BackToHomepage_Template"
+        ]
+    },
+    "SausageEntry": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/energy_sausage_index.png"],
+                "roi": [530, 338, 75, 78],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "IntoSausageEnergy": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "SausageEntry"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["SausageInspect"]
+    },
+    "SausageTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_title.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.79
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageBolt": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_bolt.png"],
+                "roi": [550, 70, 62, 68],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "SausagePageReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausageTitle", "SausageBolt", "NavBack", "SausageCounter"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausagePageReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["SausageClosed", "ClickGetEnergy", "RollSausageEnergy"]
+    },
+    "SausageFixedLabel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_fixed.png"],
+                "roi": [195, 1061, 101, 60],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageDiceLabel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_dice.png"],
+                "roi": [412, 1061, 145, 60],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageFixedButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [155, 1110, 173, 47],
+                "lower": [235, 110, 24],
+                "upper": [255, 142, 53],
+                "connected": false,
+                "count": 4800
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageDiceButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [393, 1110, 173, 47],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4800
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageChoices": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausagePageReady", "SausageFixedLabel", "SausageDiceLabel", "SausageFixedButton", "SausageDiceButton"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "ClickGetEnergy": {
+        "enabled": false,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausageChoices", "SausageFixedButton"],
+                "box_index": 1
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SausageRewardClose", "SausageResultReturn", "SausageClosed"]
+    },
+    "RollSausageEnergy": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausageChoices", "SausageDiceButton"],
+                "box_index": 1
+            }
+        },
+        "timeout": 30000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SausageRewardClose", "SausageResultReturn", "SausageClosed"],
+        "enabled": true
+    },
+    "SausageRewardClose": {
+        "desc": "只关闭本次领取的奖励收据，等待结果层或柜台。未见收据或结果不重按领取。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [360, 1216]
+            }
+        },
+        "timeout": 8000,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "next": ["SausageResultReturn", "SausageInspect"],
+        "rate_limit": 250
+    },
+    "SausageCounter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_counter.png"],
+                "roi": [282, 985, 173, 81],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageEmptyCounter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_empty.png"],
+                "roi": [402, 839, 153, 112],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageClosedBanner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_banner.png"],
+                "roi": [0, 1085, 132, 93],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageClosed": {
+        "desc": "空烤架和底部提示条同时出现，已领取或当前时段不可用。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausagePageReady", "SausageEmptyCounter", "SausageClosedBanner"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "SausagePower": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_power.png"],
+                "roi": [184, 574, 150, 192],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageGain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/sausage_gain.png"],
+                "roi": [176, 964, 130, 115],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageResultReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausageBolt", "NavBack", "NavHome", "SausagePower", "SausageGain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "SausageResultReturn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SausageResultReady", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SausageInspect"]
+    },
+    "SausageWaitEntrance": {
+        "desc": "主页已显示任务剪贴板但尚未识别到香肠伯，等待右侧菜单稳定后再次优先检查入口。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "QuestClipboard"],
+                "box_index": 0
+            }
+        },
+        "timeout": 4500,
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 1600,
+            "target": [638, 355, 43, 46],
+            "timeout": 2700
+        },
+        "rate_limit": 250,
+        "next": ["IntoSausageEnergy", "SausageEntryUnavailable"]
+    },
+    "SausageEntryUnavailable": {
+        "desc": "只在优先检查香肠伯未命中并再次确认主页后跳过，未见入口不代表已经领取。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "QuestClipboard"],
+                "box_index": 0
+            }
+        },
+        "timeout": 4500,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SausageEntryUnavailable",
+                "display": ["log", "toast"]
+            }
+        },
+        "rate_limit": 250,
+        "next": ["AtHomepage_Template"]
+    }
+}

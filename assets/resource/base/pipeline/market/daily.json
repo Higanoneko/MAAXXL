@@ -1,0 +1,572 @@
+{
+    "DailyMarketConfig": {
+        "desc": "承载每日市集购买参数与商品池，请勿重命名或删除（PI 选项把勾选结果写进这里的 attach，Custom 侧用 get_node_data 读回）。`pool` 是**权威全名表**：决定「认不认识这件商品」——池里没有的名字（如金酒铃小福袋）一律不算目标，**用户能勾的每件商品都必须在池里**，顺序即购买优先级。`buy_discount` / `buy_coin` 是两类商品的**总开关**（PI 的 switch，默认开）；`discount_pick` / `coin_pick` **只是默认勾选的声明**（对应 PI 的 `default_case`，由 tools/check_interface.py 核对两者一致）；运行时的输入其实是 checkbox 每个 case 注入的扁平键 `pick_discount_<商品名>` / `pick_coin_<商品名>`——所以直接用 tools/device.py 回放本入口、不带 PI 覆盖时两份名单必然是空的（那代表「用户一件都没勾」，不是 bug）。免费商品不看名单、也不提供开关——它是白拿的，必买。",
+        "attach": {
+            "page_node": "DailyMarketPageReady",
+            "grid_roi": [0, 415, 720, 655],
+            "badge_roi": [0, 410, 720, 716],
+            "ocr_threshold": 0.7,
+            "allow_scroll": true,
+            "buy_discount": true,
+            "buy_coin": true,
+            "pool": [
+                "特卖型录",
+                "能量大满罐",
+                "速通票",
+                "培欲房卡",
+                "银酒铃",
+                "金酒铃",
+                "困难模式入场券",
+                "观光工坊入场券",
+                "健身中心入场券",
+                "能量饮料",
+                "征才广告",
+                "碎片重洗牌",
+                "入门营养惊喜包",
+                "初级营养惊喜包",
+                "空白碎片惊喜包",
+                "心得兑换券"
+            ],
+            "discount_pick": ["金酒铃"],
+            "coin_pick": ["金酒铃", "银酒铃", "培欲房卡", "观光工坊入场券", "特卖型录", "征才广告"]
+        }
+    },
+    "DailyMarket": {
+        "desc": "已在每日市集时先确认页签。在主页时只点一次市集入口，其余已知画面先经公共导航返回。未知画面超时报错。",
+        "timeout": 30000,
+        "rate_limit": 0,
+        "next": ["[JumpBack]TaskStartHome", "DailyMarketPageReady", "DailyMarketOpenMarket", "[JumpBack]BackToHomepage_Template"],
+        "on_error": ["DailyMarketAborted"]
+    },
+    "DailyMarketEntryIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [66, 950, 90, 80],
+                "template": ["daily/market_entry.png"],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketOpenMarket": {
+        "desc": "同时确认主页和黄色购物袋，点击图标后只等待每日市集，不重复点击入口。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketEntryIcon", "AtHomepage_Template"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 0, 720, 1100]
+        },
+        "next": ["DailyMarketPageReady"],
+        "timeout": 10000
+    },
+    "DailyMarketBag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [0, 35, 90, 95],
+                "template": ["daily/market_bag.png"],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketActiveTab": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [80, 1130, 130, 100],
+                "template": ["daily/market_daily_tab.png"],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketPageReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketBag", "DailyMarketActiveTab"]
+            }
+        },
+        "timeout": 3000,
+        "desc": "橙色购物袋和已选中的绿色宝箱须同帧命中。未选中每日页签、购买面板暗罩均不放行。",
+        "next": ["DailyMarketHideSoldFix", "DailyMarketUnchecked"]
+    },
+    "DailyMarketCheckedBox": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [0, 280, 300, 80],
+                "template": ["hide_sold_item_checked.png"],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketUncheckedBox": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [0, 280, 300, 80],
+                "template": ["hide_sold_item_unchecked.png"],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketUnchecked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "timeout": 3000,
+        "next": ["DailyMarketPick"]
+    },
+    "DailyMarketHideSoldFix": {
+        "desc": "确认每日市集与勾选态后点掉隐藏选项，复核未勾选才建立商品清单。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketCheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [56, 323]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 2000,
+        "next": ["DailyMarketHideSoldFixMark"]
+    },
+    "DailyMarketHideSoldFixMark": {
+        "desc": "确认已切到未勾选态，仅本任务需在收尾时恢复设置。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.HideSoldFixMark",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 3000,
+        "next": ["DailyMarketPick"]
+    },
+    "DailyMarketHideSoldRestore": {
+        "desc": "只在本轮取消过隐藏时进入，还原后必须重新确认已勾选。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [56, 323]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 3000,
+        "next": ["DailyMarketRestoreConfirmed"]
+    },
+    "DailyMarketRestoreConfirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketCheckedBox"]
+            }
+        },
+        "timeout": 3000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "DailyMarketPick": {
+        "desc": "同帧复核页签、按格读商品并选品。动作按结果选择打开面板、下一屏、恢复设置或回主页。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "DailyMarket.Pick"
+            }
+        },
+        "attach": {
+            "carrier": "DailyMarketConfig"
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "restore_node": "DailyMarketHideSoldRestore",
+                    "restore_confirmed_node": "DailyMarketRestoreConfirmed",
+                    "finish_next": ["CheckHomepage_Template"],
+                    "abort_node": "DailyMarketAborted",
+                    "scroll_node": "DailyMarketSwipe",
+                    "panel_node": "DailyMarketPanelReady",
+                    "quantity_node": "DailyMarketMaxClick",
+                    "free_node": "DailyMarketBuyFreeClick",
+                    "paid_node": "DailyMarketBuyClick"
+                },
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 30000,
+        "next": ["DailyMarketPanelReady"],
+        "on_error": ["DailyMarketFailureCleanup"]
+    },
+    "DailyMarketSwipe": {
+        "desc": "只在每日页签且隐藏已关闭时滑动。新帧重新读取商品，由清单核对内容是否变化。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [360, 1000],
+                "end": [360, 640],
+                "duration": 400
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 10000,
+        "next": ["DailyMarketUnchecked"],
+        "on_error": ["DailyMarketFailureCleanup"]
+    },
+    "MarketQuantityActive": {
+        "desc": "加号和最大数量键可用的亮态，取自打工市集金酒铃 1/5。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [497, 672, 125, 82],
+                "template": ["daily/market_quantity_active.png"],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "MarketQuantityAny": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["NavQuantity", "MarketQuantityActive"]
+            }
+        },
+        "timeout": 3000
+    },
+    "MarketPurchaseDialog": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavCancel", "NavPanel", "MarketQuantityAny"]
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketPanelReady": {
+        "desc": "逐项核对购买面板标题和购买按钮。标题仅接受完整名称和实测异体，拒绝同名子串。",
+        "recognition": {
+            "type": "DirectHit",
+            "param": {}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PanelGuard",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 3000,
+        "on_error": ["DailyMarketPanelCancel", "DailyMarketFailureCleanup"],
+        "next": ["DailyMarketMaxClick"]
+    },
+    "DailyMarketMaxClick": {
+        "desc": "把购买数量加到本商品当前上限：点「+」逐次加并每次复核数量文本。为什么不点「一键最大」——实测那一下有时不生效（数量停在 1/5 不动），而逐次点击每步都有新画面可验，失败也能定位到具体是哪一次没加上。",
+        "recognition": {
+            "type": "DirectHit",
+            "param": {}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.MaxVerify",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 15000,
+        "on_error": ["DailyMarketPanelCancel", "DailyMarketFailureCleanup"],
+        "next": ["DailyMarketBuyFreeClick"]
+    },
+    "DailyMarketBuyButton": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog", "DailyMarketBuyLeft", "DailyMarketBuyRight", "DailyMarketBuyFill"],
+                "box_index": 3
+            }
+        },
+        "timeout": 3000,
+        "desc": "购买面板必须有左侧取消、面板边饰、数量控件和右侧黄键的两端与填色。不读取本地化按钮文字。"
+    },
+    "DailyMarketFreePrice": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [437, 752, 51, 31],
+                "template": ["daily/market_free_price.png"],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketZeroText": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [460, 750, 45, 34],
+                "expected": ["^0$"],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketBuyFreeClick": {
+        "desc": "免费下单必须同帧确认购买按钮、完整钻石零价图案与精确数字 0。任一不符仅取消，不回退到付费节点。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketBuyButton", "DailyMarketFreePrice", "DailyMarketZeroText"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 2000,
+        "on_error": ["DailyMarketCancelUnconfirmed", "DailyMarketFailureCleanup"],
+        "next": ["DailyMarketRewardClose"]
+    },
+    "DailyMarketBuyClick": {
+        "desc": "提交当帧复核购买面板、完整标题、数量上限、币种及单价乘数量的合计。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Market.PaymentGuard"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 2000,
+        "on_error": ["DailyMarketCancelUnconfirmed", "DailyMarketFailureCleanup"],
+        "next": ["DailyMarketRewardClose"]
+    },
+    "DailyMarketRewardClose": {
+        "desc": "关闭「获得奖励」弹窗，同时把本任务标记为「已经买成过」（收工判据的输入）。购买面板会换成弹窗，关闭后的分流留给调用方——这里回到选品继续买下一件。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.RewardClose",
+                "custom_action_param": {
+                    "close": [360, 1216]
+                },
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 400, 720, 700]
+        },
+        "timeout": 8000,
+        "next": ["DailyMarketUnchecked"],
+        "on_error": ["DailyMarketFailureCleanup"]
+    },
+    "DailyMarketPanelCancel": {
+        "desc": "仅在提交前，标题、数量或价格未通过时取消已确认的购买面板。回到每日市集后跳过该格。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [259, 811]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 400, 720, 700]
+        },
+        "timeout": 4000,
+        "next": ["DailyMarketMarkFailed"],
+        "on_error": ["DailyMarketFailureCleanup"]
+    },
+    "DailyMarketCancelUnconfirmed": {
+        "desc": "提交后未确认奖励，只取消仍可识别的购买面板，禁止再选品或下单。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [259, 811]
+            }
+        },
+        "timeout": 4000,
+        "next": ["DailyMarketFailureCleanup"]
+    },
+    "DailyMarketFailureCleanup": {
+        "desc": "已确认回到每日市集且未勾选。仅本任务改过设置时先还原并复核，最终报告失败。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "abort_reason": "市集操作或购买结果未确认，终止本轮购买",
+                    "restore_node": "DailyMarketHideSoldRestore",
+                    "restore_confirmed_node": "DailyMarketRestoreConfirmed",
+                    "abort_node": "DailyMarketAborted"
+                }
+            }
+        },
+        "timeout": 3000,
+        "next": ["DailyMarketAborted"]
+    },
+    "DailyMarketMarkFailed": {
+        "desc": "把刚选中的商品标记为「本轮买不成」并跳过。这是「买不起」与「不是目标」的分界点：不是目标根本走不到购买面板，走到这里说明面板开了却没买成，原因会写进日志。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.MarkFailed",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 1000,
+        "next": ["DailyMarketPick"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "timeout": 10000
+    },
+    "DailyMarketAborted": {
+        "desc": "未知页面或清单异常明确返回失败，避免 StopTask 把识别失败报告为成功。",
+        "on_error": [],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.MarkFailed",
+                "custom_action_param": {
+                    "fatal": true
+                }
+            }
+        },
+        "timeout": 3000
+    },
+    "DailyMarketBuyLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gold_left.png"],
+                "roi": [370, 774, 56, 74],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "DailyMarketBuyRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gold_right.png"],
+                "roi": [495, 774, 56, 74],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "DailyMarketBuyFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [383, 786, 153, 46],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    }
+}

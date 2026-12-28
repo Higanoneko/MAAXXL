@@ -1,0 +1,18 @@
+name: 功能建议
+description: 建议新增或调整日常任务
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 描述希望自动完成的操作、起点和结束条件。
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: 资源和限制
+      description: 说明允许使用的资源、应跳过的情况和可见的确认标志。
+    validations:
+      required: false

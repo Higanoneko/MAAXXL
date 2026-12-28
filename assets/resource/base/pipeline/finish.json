@@ -1,0 +1,51 @@
+{
+    "EndSession": {
+        "recognition": {
+            "type": "DirectHit"
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "End.Route"
+            }
+        },
+        "timeout": 10000,
+        "max_hit": 1,
+        "on_error": [],
+        "attach": {
+            "close_game": true,
+            "close_emulator": false,
+            "close_client": false
+        },
+        "next": ["EndStopGame", "EndFinish"]
+    },
+    "EndStopGame": {
+        "recognition": {
+            "type": "DirectHit"
+        },
+        "action": {
+            "type": "StopApp",
+            "param": {
+                "package": "com.nightfun.xxlwoofia"
+            }
+        },
+        "timeout": 10000,
+        "max_hit": 1,
+        "on_error": [],
+        "next": ["EndFinish"]
+    },
+    "EndFinish": {
+        "recognition": {
+            "type": "DirectHit"
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "End.Route"
+            }
+        },
+        "timeout": 10000,
+        "max_hit": 1,
+        "on_error": []
+    }
+}

@@ -1,0 +1,1255 @@
+{
+    "DailyLoginReward": {
+        "desc": "仅在四角斜纹和高亮奖励格同帧出现时点亮格一次。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "SignInPage",
+                    "SignInGlow"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "RewardPopupClose_Daily",
+            "DailyLoginRewardClose",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ]
+    },
+    "DailyLoginRewardClose": {
+        "desc": "签到页已有领取勾和关闭提示时，只点提示处关闭。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "SignInPage",
+                    "SignInDismissCaption",
+                    "SignInChecked"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 650,
+            "target": [253, 1167, 96, 87],
+            "rate_limit": 150,
+            "timeout": 2250
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ]
+    },
+    "EventLoginReward": {
+        "desc": "限时奖励页须有时钟、紫色顶栏与底部斜纹和亮格。每次启动最多尝试一次。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "EventLoginPage",
+                    "EventLoginGlow"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    360,
+                    1200
+                ]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "RewardPopupClose_Event",
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ]
+    },
+    "EventLoginRewardClose": {
+        "desc": "仅在已处理活动奖励弹窗后复核活动页和已领勾，点击底部空白一次。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "EventLoginPage",
+                    "EventLoginChecked"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    360,
+                    1200
+                ]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 650,
+            "target": [253, 1167, 96, 87],
+            "rate_limit": 150,
+            "timeout": 2250
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ]
+    },
+    "Main": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "AtHomepage_Template"
+                ]
+            }
+        }
+    },
+    "ProxyConfirm": {
+        "desc": "同帧确认代理失败正文和右侧按钮后重试，最多三次。重连后重新判断登录状态。",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "ProxyFailure"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": 300,
+        "timeout": 60000,
+        "next": [
+            "Main",
+            "RegionLoginUnavailable",
+            "ProxyConfirm",
+            "ProxyFailure",
+            "StartupTimedOut",
+            "StartupSslRetry",
+            "StartupSslVisible",
+            "TapToStart",
+            "EventLoginReward",
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ],
+        "on_error": [
+            "StartupProxyFailed"
+        ]
+    },
+    "ProxyFailure": {
+        "desc": "代理弹窗同帧判据，输出确认按钮框。作为分支时紧随 ProxyConfirm，仅在重试耗尽后接管同一弹窗。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StartupProxyButton",
+                    "StartupProxyMessage"
+                ]
+            }
+        },
+        "timeout": 60000,
+        "next": [
+            "StartupProxyFailed"
+        ]
+    },
+    "StartupProxyButton": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StartupProxyCancel",
+                    "StartupProxyLeft",
+                    "StartupProxyRight",
+                    "StartupProxyFill"
+                ],
+                "box_index": 3
+            }
+        },
+        "timeout": 10000,
+        "desc": "同帧复核左侧取消形状和右侧黄色按钮两端、填色。重连还必须由正文确认代理失败。"
+    },
+    "StartupProxyMessageBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    120,
+                    550,
+                    500,
+                    100
+                ],
+                "expected": [
+                    "代理服务器连线失败",
+                    "代理伺服器連線失敗",
+                    "(?i)Proxy\\s*server\\s*connection\\s*failed",
+                    "プロキシサーバーの接続に失敗"
+                ],
+                "threshold": 0.7
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupProxyMessageKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    120,
+                    550,
+                    500,
+                    100
+                ],
+                "expected": [
+                    "프록시\\s*서버\\s*연결\\s*실패"
+                ],
+                "threshold": 0.7,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupProxyMessage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "StartupProxyMessageBase",
+                    "StartupProxyMessageKorean"
+                ]
+            }
+        },
+        "timeout": 10000
+    },
+    "RecommendationBack": {
+        "desc": "推荐页仍在且已见绿色勾选标记，才按返回。已在主页时不发按键。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StartupRecommendationVisible",
+                    "StartupRecommendationTick"
+                ]
+            }
+        },
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": [
+                    4
+                ]
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "Main"
+        ]
+    },
+    "RecommendationCheckbox": {
+        "desc": "推荐页左右切换箭头与空框同时出现才勾选。下一帧复核勾选或确认已回主页。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StartupRecommendationEmpty",
+                    "StartupRecommendationVisible"
+                ]
+            }
+        },
+        "pre_wait_freezes": 300,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "Main",
+            "RecommendationBack"
+        ]
+    },
+    "StartupRecommendationVisible": {
+        "desc": "推荐轮播左右箭头与底部复选框同时出现。只识别页面，已勾选和未勾选均可命中。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StartupRecommendationBox",
+                    "StartupRecommendationLeft",
+                    "StartupRecommendationRight"
+                ]
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupRecommendationBox": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    253,
+                    1167,
+                    96,
+                    87
+                ],
+                "template": [
+                    "startup/recommendation_checkbox.png"
+                ],
+                "threshold": 0.8
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupRecommendationEmpty": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    253,
+                    1167,
+                    96,
+                    87
+                ],
+                "template": [
+                    "startup/recommendation_checkbox.png"
+                ],
+                "threshold": 0.95
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupRecommendationLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    208,
+                    1070,
+                    48,
+                    52
+                ],
+                "lower": [
+                    215,
+                    210,
+                    200
+                ],
+                "upper": [
+                    255,
+                    255,
+                    255
+                ],
+                "connected": false,
+                "count": 300
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupRecommendationRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    464,
+                    1070,
+                    48,
+                    52
+                ],
+                "lower": [
+                    215,
+                    210,
+                    200
+                ],
+                "upper": [
+                    255,
+                    255,
+                    255
+                ],
+                "connected": false,
+                "count": 300
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupRecommendationTick": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    253,
+                    1167,
+                    96,
+                    87
+                ],
+                "lower": [
+                    0,
+                    168,
+                    75
+                ],
+                "upper": [
+                    55,
+                    235,
+                    196
+                ],
+                "connected": false,
+                "count": 50
+            }
+        },
+        "timeout": 10000
+    },
+    "RegionLoginUnavailableBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    120,
+                    550,
+                    500,
+                    100
+                ],
+                "expected": [
+                    "国家/地区不在我方游戏服务范",
+                    "國家/地區不在我方遊戲服務範",
+                    "(?i)Service\\s*is\\s*unavailable\\s*in\\s*your",
+                    "国[/／]地域ではご利用いただけません"
+                ],
+                "threshold": 0.7
+            }
+        },
+        "timeout": 10000
+    },
+    "RegionLoginUnavailableKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    120,
+                    550,
+                    500,
+                    100
+                ],
+                "expected": [
+                    "게임\\s*서비스\\s*대상에\\s*포함되어\\s*있지"
+                ],
+                "threshold": 0.7,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "RegionLoginUnavailable": {
+        "desc": "国家/地区不在游戏服务范围内；命中后统一走 StartupFailed 停止启动。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "RegionLoginUnavailableBase",
+                    "RegionLoginUnavailableKorean"
+                ]
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "StartupRegionBlocked"
+        ]
+    },
+    "RewardPopupClose_Daily": {
+        "desc": "关闭双条纹奖励弹窗，复核原页或直接进入后续已识别页面。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RewardPopupVisible_Template"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    360,
+                    1200
+                ]
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "DailyLoginRewardClose",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ],
+        "max_hit": 1,
+        "rate_limit": 250
+    },
+    "RewardPopupClose_Event": {
+        "desc": "关闭双条纹奖励弹窗，复核原页或直接进入后续已识别页面。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RewardPopupVisible_Template"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    360,
+                    1200
+                ]
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "EventLoginRewardClose",
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ],
+        "max_hit": 1,
+        "rate_limit": 250
+    },
+    "Startup": {
+        "desc": "优先检查是否已在主页。热启动从已识别的日常页面返回，冷启动处理登录与签到。",
+        "action": {
+            "type": "StartApp",
+            "param": {
+                "package": "com.nightfun.xxlwoofia"
+            }
+        },
+        "rate_limit": 500,
+        "timeout": 60000,
+        "next": [
+            "Main",
+            "RegionLoginUnavailable",
+            "ProxyConfirm",
+            "ProxyFailure",
+            "StartupTimedOut",
+            "StartupSslRetry",
+            "StartupSslVisible",
+            "TapToStart",
+            "EventLoginReward",
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "RecommendationBack",
+            "RecommendationCheckbox",
+            "[JumpBack]RewardPopupClose_Template",
+            "[JumpBack]StartupResumeDaily"
+        ]
+    },
+    "StartupFailed": {
+        "desc": "终止当前启动任务并报告失败。唯一后继始终禁用，MaaFW 立即返回失败。",
+        "on_error": [],
+        "timeout": 1000,
+        "next": [
+            "StartupFailureTerminal"
+        ]
+    },
+    "StartupProxyFailed": {
+        "desc": "代理服务器连线失败重试耗尽：提示用户后统一走 StartupFailed 停止。",
+        "timeout": 10000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.StartupProxyFailed",
+                "display": [
+                    "log",
+                    "toast"
+                ],
+                "trace": true
+            }
+        },
+        "next": [
+            "StartupFailed"
+        ]
+    },
+    "StartupRegionBlocked": {
+        "desc": "地区限制导致无法登录：提示用户后统一走 StartupFailed 停止。",
+        "timeout": 10000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.StartupRegionBlocked",
+                "display": [
+                    "log",
+                    "toast"
+                ],
+                "trace": true
+            }
+        },
+        "next": [
+            "StartupFailed"
+        ]
+    },
+    "StartupTapText": {
+        "desc": "五种语言共用的 TAP TO START 字样。黑屏加载期也可能先画出该行。",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    0,
+                    1152,
+                    720,
+                    128
+                ],
+                "expected": "(?i)TAP\\s+TO\\s+START",
+                "threshold": 0.5
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupResourceVersion": {
+        "desc": "左下资源版本行已就绪。只看 BD 加十二位数字，不绑定具体资源版本。",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [22, 1223, 171, 27],
+                "expected": "^BD[0-9]{12}$",
+                "only_rec": true,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTitleLit": {
+        "desc": "标题右上四个白底图标已亮起。遮罩下仍能读出 TAP 和 BD，必须先排除遮罩和仅两枚图标的早期加载帧。",
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [450, 62, 250, 63], "lower": [176, 176, 176], "upper": [255, 255, 255],
+            "method": 4, "connected": false, "count": 6500
+        }},
+        "timeout": 10000
+    },
+    "StartupSslButton": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [283, 738, 154, 47], "lower": [225, 198, 0], "upper": [255, 255, 95],
+            "method": 4, "connected": false, "count": 5300
+        }},
+        "timeout": 10000
+    },
+    "StartupSslHeader": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [235, 412, 250, 48], "lower": [175, 0, 186], "upper": [255, 40, 255],
+            "method": 4, "connected": false, "count": 8500
+        }},
+        "timeout": 10000
+    },
+    "StartupSslMessage": {
+        "recognition": {"type": "OCR", "param": {
+            "roi": [116, 505, 488, 184], "expected": "(?i)Unable\\s*to\\s*complete\\s*SSL", "threshold": 0.88
+        }},
+        "timeout": 10000
+    },
+    "StartupTimeoutButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [283, 699, 154, 47],
+                "lower": [225, 198, 0],
+                "upper": [255, 255, 95],
+                "method": 4,
+                "connected": false,
+                "count": 5300
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTimeoutHeader": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [235, 452, 250, 48],
+                "lower": [175, 0, 186],
+                "upper": [255, 40, 255],
+                "method": 4,
+                "connected": false,
+                "count": 8500
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTimeoutMessageBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [104, 540, 512, 115],
+                "threshold": 0.8,
+                "expected": ["登入逾时", "登入逾時", "(?i)Login\\s*timed\\s*out", "ログインタイムアウト"]
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTimeoutMessageKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [104, 540, 512, 115],
+                "threshold": 0.8,
+                "model": "ko_kr",
+                "expected": ["로그인\\s*시간\\s*초과"]
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTimeoutMessage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["StartupTimeoutMessageBase", "StartupTimeoutMessageKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "StartupTimedOut": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StartupTimeoutButton", "StartupTimeoutHeader", "StartupTimeoutMessage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 60000,
+        "desc": "只确认一次登录逾时。必须回到标题再重新登录，忽略确认后闪现的旧主页。",
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 500,
+        "next": ["RegionLoginUnavailable", "ProxyConfirm", "ProxyFailure", "StartupSslRetry", "StartupSslVisible", "TapToStart"]
+    },
+    "StartupSslVisible": {
+        "desc": "仅限标题页的 SSL 连接错误。核对单个黄键、标题框、底层版本号及原始报错，耗尽后保留现场。",
+        "recognition": {"type": "And", "param": {
+            "all_of": ["StartupSslButton", "StartupSslHeader", "StartupResourceVersion", "StartupSslMessage"],
+            "box_index": 0
+        }},
+        "timeout": 10000,
+        "focus": {"Node.Action.Starting": {"content": "$focus.StartupSslVisible", "display": ["log", "toast"]}},
+        "next": ["StartupFailed"]
+    },
+    "StartupSslRetry": {
+        "desc": "只关闭已识别的连接错误，重新确认标题再进游戏。未知提示不点。",
+        "recognition": {"type": "And", "param": {"all_of": ["StartupSslVisible"]}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 2,
+        "post_wait_freezes": 350,
+        "timeout": 45000,
+        "rate_limit": 500,
+        "next": [
+            "Main", "RegionLoginUnavailable", "ProxyConfirm", "ProxyFailure",
+            "StartupTimedOut",
+            "StartupSslRetry", "StartupSslVisible", "TapToStart", "EventLoginReward",
+            "DailyLoginRewardClose", "DailyLoginReward", "RecommendationBack", "RecommendationCheckbox"
+        ],
+        "on_error": ["StartupFailed"]
+    },
+    "TapToStart": {
+        "desc": "同帧确认明亮的标题工具栏、标题入口和版本号。重试也要复核，避开遮罩。",
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["StartupTitleLit", "StartupResourceVersion", "StartupTapText"], "box_index": 2}
+        },
+        "pre_wait_freezes": 300,
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "rate_limit": 500,
+        "timeout": 35000,
+        "next": [
+            "Main",
+            "RegionLoginUnavailable",
+            "ProxyConfirm",
+            "ProxyFailure",
+            "StartupTimedOut",
+            "StartupSslRetry",
+            "StartupSslVisible",
+            "EventLoginReward",
+            "DailyLoginRewardClose",
+            "DailyLoginReward",
+            "RecommendationBack",
+            "RecommendationCheckbox"
+        ]
+    },
+    "StartupFailureTerminal": {
+        "desc": "刻意禁用。此节点只作为 StartupFailed 的不可执行后继，避免 StopTask 返回成功。",
+        "enabled": false,
+        "timeout": 1000
+    },
+    "SignInTopLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    0,
+                    212,
+                    115,
+                    47
+                ],
+                "lower": [
+                    0,
+                    160,
+                    165
+                ],
+                "upper": [
+                    40,
+                    249,
+                    240
+                ],
+                "connected": false,
+                "count": 650
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInTopRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    584,
+                    356,
+                    136,
+                    68
+                ],
+                "lower": [
+                    0,
+                    160,
+                    165
+                ],
+                "upper": [
+                    40,
+                    249,
+                    240
+                ],
+                "connected": false,
+                "count": 650
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInBottomLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    0,
+                    975,
+                    135,
+                    65
+                ],
+                "lower": [
+                    0,
+                    160,
+                    165
+                ],
+                "upper": [
+                    40,
+                    249,
+                    240
+                ],
+                "connected": false,
+                "count": 650
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInBottomRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    575,
+                    1113,
+                    145,
+                    85
+                ],
+                "lower": [
+                    0,
+                    160,
+                    165
+                ],
+                "upper": [
+                    40,
+                    249,
+                    240
+                ],
+                "connected": false,
+                "count": 650
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "SignInTopLeft",
+                    "SignInTopRight",
+                    "SignInBottomLeft",
+                    "SignInBottomRight"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInGlow": {
+        "desc": "保留亮格浅黄边框。排除换轮动画中蓝通道接近零的纯黄字和火花。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    120,
+                    465,
+                    480,
+                    510
+                ],
+                "lower": [
+                    230,
+                    210,
+                    12
+                ],
+                "upper": [
+                    255,
+                    255,
+                    110
+                ],
+                "connected": true,
+                "count": 680
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInDismissCaption": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    280,
+                    1116,
+                    160,
+                    35
+                ],
+                "lower": [
+                    96,
+                    96,
+                    96
+                ],
+                "upper": [
+                    226,
+                    226,
+                    226
+                ],
+                "connected": false,
+                "count": 350
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInChecked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    79,
+                    461,
+                    581,
+                    558
+                ],
+                "template": [
+                    "startup/reward_checked_daily.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": 0.8
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginClock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "startup/event_reward_clock.png"
+                ],
+                "roi": [
+                    242,
+                    1055,
+                    210,
+                    64
+                ],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginHeader": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    105,
+                    5,
+                    510,
+                    42
+                ],
+                "lower": [
+                    85,
+                    0,
+                    165
+                ],
+                "upper": [
+                    175,
+                    42,
+                    255
+                ],
+                "connected": false,
+                "count": 9000
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginFooter": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    100,
+                    1184,
+                    520,
+                    66
+                ],
+                "lower": [
+                    85,
+                    0,
+                    165
+                ],
+                "upper": [
+                    175,
+                    42,
+                    255
+                ],
+                "connected": false,
+                "count": 15000
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "EventLoginClock",
+                    "EventLoginHeader",
+                    "EventLoginFooter"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginGlow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    100,
+                    756,
+                    525,
+                    120
+                ],
+                "lower": [
+                    230,
+                    210,
+                    0
+                ],
+                "upper": [
+                    255,
+                    255,
+                    110
+                ],
+                "connected": false,
+                "count": 2200
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginChecked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "startup/reward_checked_event.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": [
+                    0.85
+                ],
+                "roi": [
+                    90,
+                    735,
+                    540,
+                    150
+                ]
+            }
+        },
+        "timeout": 8000
+    },
+    "StartupResumeDaily": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "NavReturn",
+                    "NavGuildSignClose",
+                    "GuildQuestsReady",
+                    "QuestEventPage",
+                    "SessionRoomReady",
+                    "SausageResultReady"
+                ]
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "CheckHomepage_Template"
+        ],
+        "max_hit": 1,
+        "desc": "只接手已知日常页面。不从战斗结算、派遣确认、兑换或其他未知弹窗离开。"
+    },
+    "StartupProxyCancel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "navigation/cancel.png"
+                ],
+                "roi": [
+                    171,
+                    687,
+                    56,
+                    74
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "StartupProxyLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gold_left.png"
+                ],
+                "roi": [
+                    370,
+                    687,
+                    56,
+                    74
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "StartupProxyRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quests/gold_right.png"
+                ],
+                "roi": [
+                    495,
+                    687,
+                    56,
+                    74
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "StartupProxyFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    383,
+                    700,
+                    153,
+                    46
+                ],
+                "lower": [
+                    233,
+                    205,
+                    50
+                ],
+                "upper": [
+                    255,
+                    239,
+                    85
+                ],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    }
+}

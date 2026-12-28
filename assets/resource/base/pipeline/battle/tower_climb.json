@@ -1,0 +1,231 @@
+{
+    "TowerTeams": {
+        "desc": "先在游戏内设置两组队伍，进一次战斗再退出，打开集结之塔准备页启动。每层重新核对两队。",
+        "timeout": 18000,
+        "rate_limit": 280,
+        "next": ["TowerToFirst", "TowerCheckFirst", "TowerIncompleteFirst"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.TowerTeams",
+                "display": ["log"]
+            }
+        }
+    },
+    "TowerFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTowerPrepare",
+                    "BattleTrialStartLit",
+                    "BattleTrialSlot1",
+                    "BattleTrialSlot2",
+                    "BattleTrialSlot3",
+                    "BattleTrialSlot4",
+                    "BattleTrialSlot5"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300
+    },
+    "TowerToFirst": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerPreviousTip", "BattleTowerPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [19, 0, 0, 0]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 823, 720, 337],
+            "timeout": 3300
+        },
+        "next": ["TowerCheckFirst", "TowerIncompleteFirst"]
+    },
+    "TowerCheckFirst": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerNextTip", "TowerFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [-28, 0, 0, 0]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 823, 720, 337],
+            "timeout": 3300
+        },
+        "next": ["TowerCheckSecond", "TowerIncompleteSecond"]
+    },
+    "TowerCheckSecond": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerPreviousTip", "TowerFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [19, 0, 0, 0]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 823, 720, 337],
+            "timeout": 3300
+        },
+        "next": ["TowerReady", "TowerIncompleteFirst"]
+    },
+    "TowerIncompleteFirst": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerNextTip", "BattleTowerPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.TowerIncompleteFirst",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "TowerIncompleteSecond": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerPreviousTip", "BattleTowerPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.TowerIncompleteSecond",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "TowerReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerNextTip", "TowerFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "desc": "第二队已在上一帧核实。回第一队后重新检查五人、楼层背景和 0 体力。",
+        "next": ["TowerClimbStart"]
+    },
+    "TowerClimbStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialStartMask", "BattleTowerNextTip", "TowerFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "rate_limit": 500,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["TowerResult"]
+    },
+    "TowerResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "TowerThreeStars"]
+    },
+    "TowerThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3400,
+        "rate_limit": 300,
+        "next": ["TowerAdvance"],
+        "on_error": ["TowerEnd"]
+    },
+    "TowerAdvance": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextReady", "BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 24000,
+        "rate_limit": 300,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 823, 720, 337],
+            "timeout": 3300
+        },
+        "next": ["TowerToFirst", "TowerCheckFirst", "TowerIncompleteFirst"]
+    },
+    "TowerEnd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "next": ["CheckHomepage_Template"],
+        "desc": "达到用户上限或没有可信下一层按钮。仍须证明本场三星，绝不改按再次挑战。"
+    }
+}

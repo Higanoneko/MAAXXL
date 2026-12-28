@@ -1,0 +1,935 @@
+{
+    "BattleExpedition": {
+        "timeout": 14000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "ExpeditionReady",
+            "ExpeditionInspect",
+            "ExpeditionOpen",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "desc": "秘境探险推关。只打开当前可见、无星、亮边的关卡。准备页必须是未通过的三灰星且明确零体力。"
+    },
+    "ExpeditionBanner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/banner.png"],
+                "roi": [190, 170, 112, 160],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionBanner", "BattleChallengeMenu"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [112, 53, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionInspect"]
+    },
+    "ExpeditionTime": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/clock.png"],
+                "roi": [17, 134, 72, 72],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionTotal": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/total_star.png"],
+                "roi": [86, 1080, 96, 69],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionTotal", "ExpeditionTime", "BattleMaterialArrow", "NavBack", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["ExpeditionLocate", "ExpeditionNoTarget"],
+        "post_wait_freezes": {
+            "time": 320,
+            "target": [480, 206, 125, 860],
+            "timeout": 2500
+        }
+    },
+    "ExpeditionNewStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/new_stars.png"],
+                "roi": [478, 224, 119, 822],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionWonStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/clear_stars.png"],
+                "roi": [478, 224, 119, 822],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionNoTarget": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionWonStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.ExpeditionNoTarget",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "ExpeditionLocate": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionNewStars", "ExpeditionPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 6000,
+        "rate_limit": 250,
+        "next": ["ExpeditionEnterLevel"]
+    },
+    "ExpeditionSameStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/new_stars.png"],
+                "roi": "ExpeditionLocate",
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionGray1": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "ExpeditionLocate",
+                "lower": [120, 113, 112],
+                "upper": [148, 144, 141],
+                "connected": false,
+                "count": 134,
+                "method": 4,
+                "roi_offset": [0, 0, -58, 0]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionGray2": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "ExpeditionLocate",
+                "lower": [120, 113, 112],
+                "upper": [148, 144, 141],
+                "connected": false,
+                "count": 134,
+                "method": 4,
+                "roi_offset": [29, 0, -58, 0]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionGray3": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "ExpeditionLocate",
+                "lower": [120, 113, 112],
+                "upper": [148, 144, 141],
+                "connected": false,
+                "count": 134,
+                "method": 4,
+                "roi_offset": [58, 0, -58, 0]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionEdge": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "ExpeditionLocate",
+                "lower": [170, 170, 170],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 85,
+                "method": 4,
+                "roi_offset": [92, -45, -79, 90]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionEnterLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionSameStars", "ExpeditionGray1", "ExpeditionGray2", "ExpeditionGray3", "ExpeditionEdge", "ExpeditionPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [-178, 0, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionReady"],
+        "desc": "相同位置重新识别灰星组。当前关的右侧亮边可排除上锁关卡，三枚灰星排除已通关行。"
+    },
+    "ExpeditionDimTime": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/dim_clock.png"],
+                "roi": [17, 134, 72, 72],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionConditions": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/conditions.png"],
+                "roi": [83, 486, 51, 133],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionZero": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTrialStartMask",
+                    "BattleTrialStartZero",
+                    "BattleTrialStartLit",
+                    "BattlePrepareHeader",
+                    "ExpeditionConditions",
+                    "ExpeditionDimTime"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionZero", "ExpeditionFloorTitle"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionStart"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        },
+        "on_error": []
+    },
+    "ExpeditionStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionZero"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 500,
+        "next": ["ExpeditionResult"],
+        "desc": "每层复核零体力准备页，三星且有下一关才继续。"
+    },
+    "ExpeditionResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["ExpeditionZeroStars", "ExpeditionOneStar", "ExpeditionTwoStars", "ExpeditionThreeStars"]
+    },
+    "ExpeditionThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars", "ExpeditionReadResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 2800,
+        "rate_limit": 250,
+        "next": ["ExpeditionNext"],
+        "on_error": ["ExpeditionExit"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        }
+    },
+    "ExpeditionNext": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextReady", "BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 17500,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["ExpeditionReady"]
+    },
+    "ExpeditionExit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionRewards"]
+    },
+    "ExpeditionRewards": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": [
+            "ExpeditionBoxes",
+            "ExpeditionRewardVisit",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "desc": "秘境内部收尾。尘埃落定后回访列表，按档领取星级奖励。"
+    },
+    "ExpeditionRewardVisit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [112, 53, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"]
+    },
+    "ExpeditionBoxes": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionChest60", "ExpeditionChest40", "ExpeditionChest20", "ExpeditionSettled"],
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [108, 1090, 73, 55],
+            "timeout": 1600
+        }
+    },
+    "ExpeditionChest20Orange": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [274, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.87
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest20Quiet": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [274, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.98
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest20Locked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_lock.png"],
+                "roi": [274, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest20Settled": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionChest20Quiet", "ExpeditionChest20Locked"]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest20Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [263, 1077, 64, 51],
+                "lower": [231, 180, 43],
+                "upper": [255, 255, 157],
+                "connected": false,
+                "count": 22,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest20": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest20Orange", "ExpeditionChest20Glow"],
+                "box_index": 1
+            }
+        },
+        "timeout": 16000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionChest20Reward"],
+        "desc": "复核同槽箱体和金色粒子，只取一次 20 星奖励。"
+    },
+    "ExpeditionChest20Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]ExpeditionChestClose", "ExpeditionChest20Done"]
+    },
+    "ExpeditionChest20Done": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest20Quiet"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.ExpeditionChest20Done",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "ExpeditionChest40Orange": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [414, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.87
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest40Quiet": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [414, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.98
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest40Locked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_lock.png"],
+                "roi": [414, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest40Settled": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionChest40Quiet", "ExpeditionChest40Locked"]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest40Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [403, 1077, 64, 51],
+                "lower": [231, 180, 43],
+                "upper": [255, 255, 157],
+                "connected": false,
+                "count": 22,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest40": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest40Orange", "ExpeditionChest40Glow"],
+                "box_index": 1
+            }
+        },
+        "timeout": 16000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionChest40Reward"],
+        "desc": "复核同槽箱体和金色粒子，只取一次 40 星奖励。"
+    },
+    "ExpeditionChest40Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]ExpeditionChestClose", "ExpeditionChest40Done"]
+    },
+    "ExpeditionChest40Done": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest40Quiet"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.ExpeditionChest40Done",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "ExpeditionChest60Orange": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [554, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.87
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest60Quiet": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_earned.png"],
+                "roi": [554, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.98
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest60Locked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expedition/chest_lock.png"],
+                "roi": [554, 1090, 42, 36],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest60Settled": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionChest60Quiet", "ExpeditionChest60Locked"]
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest60Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [543, 1077, 64, 51],
+                "lower": [231, 180, 43],
+                "upper": [255, 255, 157],
+                "connected": false,
+                "count": 22,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionChest60": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest60Orange", "ExpeditionChest60Glow"],
+                "box_index": 1
+            }
+        },
+        "timeout": 16000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["ExpeditionChest60Reward"],
+        "desc": "复核同槽箱体和金色粒子，只取一次 60 星奖励。"
+    },
+    "ExpeditionChest60Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]ExpeditionChestClose", "ExpeditionChest60Done"]
+    },
+    "ExpeditionChest60Done": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage", "ExpeditionChest60Quiet"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.ExpeditionChest60Done",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "ExpeditionChestClose": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [362, 901]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["ExpeditionChestReturn"],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        }
+    },
+    "ExpeditionChestReturn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["ExpeditionPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "ExpeditionSettled": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "ExpeditionPage",
+                    "ExpeditionChest20Settled",
+                    "ExpeditionChest40Settled",
+                    "ExpeditionChest60Settled",
+                    "ExpeditionReadTotal"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionSummary"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        }
+    },
+    "ExpeditionFloorTitle": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [104, 169, 511, 51],
+                "only_rec": true,
+                "expected": ["[-—–－] *[0-9０-９]{1,2}$"],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "ExpeditionFloorResult": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [71, 898, 363, 49],
+                "only_rec": true,
+                "expected": ["[-—–－] *[0-9０-９]{1,2}$"],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "ExpeditionStarCount": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [142, 1120, 43, 32],
+                "only_rec": true,
+                "expected": ["^[0-9０-９]{1,2}$"],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "ExpeditionReadResult": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionFloorResult", "BattleResultPanel"]
+            }
+        },
+        "timeout": 10000
+    },
+    "ExpeditionReadTotal": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionStarCount", "ExpeditionPage"]
+            }
+        },
+        "timeout": 10000
+    },
+    "ExpeditionZeroStars": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleZeroStars", "ExpeditionReadResult"],
+                "box_index": 0
+            }
+        },
+        "next": ["ExpeditionRewards"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        }
+    },
+    "ExpeditionOneStar": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleOneStar", "ExpeditionReadResult"],
+                "box_index": 0
+            }
+        },
+        "next": ["ExpeditionRewards"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        }
+    },
+    "ExpeditionTwoStars": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTwoStars", "ExpeditionReadResult"],
+                "box_index": 0
+            }
+        },
+        "next": ["ExpeditionRewards"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Expedition.Record"
+            }
+        }
+    },
+    "ExpeditionSummary": {
+        "next": ["CheckHomepage_Template"],
+        "timeout": 15000,
+        "rate_limit": 250,
+        "desc": "写入本轮楼层、结算星数和通关状态。60 星奖励与 21 层通关分别判断。"
+    }
+}

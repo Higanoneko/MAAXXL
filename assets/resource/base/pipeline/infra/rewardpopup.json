@@ -1,0 +1,112 @@
+{
+    "RewardPopupClose_Template": {
+        "desc": "只关闭已确认的奖励弹窗。调用方通过 JumpBack 重新确认页面。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RewardPopupVisible_Template"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [
+                    360,
+                    1216
+                ]
+            }
+        },
+        "timeout": 8000,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                0,
+                470,
+                720,
+                350
+            ],
+            "timeout": 2200
+        },
+        "max_hit": 3
+    },
+    "RewardStripeTop": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    0,
+                    484,
+                    720,
+                    16
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        0,
+                        162,
+                        100
+                    ]
+                ],
+                "upper": [
+                    [
+                        48,
+                        248,
+                        224
+                    ]
+                ],
+                "connected": false,
+                "count": 2000
+            }
+        },
+        "timeout": 8000
+    },
+    "RewardStripeBottom": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    0,
+                    784,
+                    720,
+                    16
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        0,
+                        162,
+                        100
+                    ]
+                ],
+                "upper": [
+                    [
+                        48,
+                        248,
+                        224
+                    ]
+                ],
+                "connected": false,
+                "count": 2000
+            }
+        },
+        "timeout": 8000
+    },
+    "RewardPopupVisible_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RewardStripeTop",
+                    "RewardStripeBottom"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "desc": "单排奖励弹窗。上下两条青绿斜纹必须同时存在。"
+    }
+}

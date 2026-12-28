@@ -1,0 +1,861 @@
+{
+    "BattleTrial": {
+        "timeout": 10000,
+        "next": [
+            "BattleTrialMountainSelect",
+            "BattleTrialSelect",
+            "BattleTrialEnter",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "rate_limit": 250,
+        "desc": "全能试炼是一次性推关。这里只检查或预览所选区域的顶部三星零体力关，绝不出击。"
+    },
+    "BattleTrialCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_card.png"],
+                "roi": [408, 178, 206, 970],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialEnter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialCard", "BattleChallengeMenu"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [-150, -5, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialSelect"]
+    },
+    "BattleTrialMountainIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_mountain.png"],
+                "roi": [86, 165, 75, 90],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialUnlocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_unlocked.png"],
+                "roi": [570, 177, 58, 72],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialForestIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_forest.png"],
+                "roi": [86, 428, 75, 90],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialForestUnlocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_unlocked.png"],
+                "roi": [570, 440, 58, 72],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialMountainOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialMountainIcon", "BattleTrialUnlocked", "BattleMaterialArrow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialForestOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialForestIcon", "BattleTrialForestUnlocked", "BattleMaterialArrow"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialFireIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_fire.png"],
+                "roi": [86, 253, 75, 90],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialFireUnlocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_unlocked.png"],
+                "roi": [570, 265, 58, 72],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialFireOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialFireIcon", "BattleTrialFireUnlocked", "BattleMaterialArrow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialFire": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialFireOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialFlame": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_flame.png"],
+                "roi": [133, 198, 111, 125],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialWaterIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_water.png"],
+                "roi": [86, 340, 75, 90],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialWaterUnlocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_unlocked.png"],
+                "roi": [570, 352, 58, 72],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialWaterOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialWaterIcon", "BattleTrialWaterUnlocked", "BattleMaterialArrow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialWater": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialWaterOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialWave": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_wave.png"],
+                "roi": [133, 198, 111, 125],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialHub": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleTrialMountainOpen", "BattleTrialForestOpen", "BattleTrialFireOpen", "BattleTrialWaterOpen"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialSelect": {
+        "desc": "试炼区域只选择目标行，点击前再次确认该行已开放。未开放时不替换其他区域。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialHub"]
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountain"]
+    },
+    "BattleTrialMountain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialMountainOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialForest": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialForestOpen"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "timeout": 10000,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialFist": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_fist.png"],
+                "roi": [133, 198, 111, 125],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialLeaf": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_leaf.png"],
+                "roi": [133, 198, 111, 125],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialKnownCard": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleTrialFist", "BattleTrialLeaf", "BattleTrialFlame", "BattleTrialWave"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialTargetCard": {
+        "desc": "和试炼区域联动，列表重入或切换画面后仍须是选定的图标。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialFist"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialZeroCost": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_cost.png"],
+                "roi": [479, 300, 104, 38],
+                "method": 10001,
+                "threshold": 0.975
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialCostNumber": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_cost_zero.png"],
+                "roi": [511, 306, 65, 26],
+                "method": 10001,
+                "threshold": 0.99
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialLevels": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialArrow", "BattleTrialKnownCard", "BattleTrialZeroCost", "BattleTrialCostNumber"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialPage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleTrialHub", "BattleTrialLevels", "BattleTrialPreviewZero", "BattleTrialZero"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialMountainSelect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialLevels"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleTrialCompleted"],
+        "desc": "四区共用的检查与预览开关。打开关卡前再次核对区域、三星和零体力。"
+    },
+    "BattleTrialTopShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_stars.png"],
+                "roi": [482, 205, 105, 44],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialTopColor": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [490, 211, 89, 32],
+                "method": 4,
+                "lower": [
+                    [245, 117, 28]
+                ],
+                "upper": [
+                    [255, 141, 52]
+                ],
+                "count": 450,
+                "connected": false
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialTargetComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTrialTargetCard",
+                    "BattleTrialZeroCost",
+                    "BattleTrialCostNumber",
+                    "BattleTrialTopShape",
+                    "BattleTrialTopColor",
+                    "BattleMaterialArrow"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialCompleted": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialTargetComplete"]
+            }
+        },
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "desc": "画面顶部三星已确认，未出击。"
+    },
+    "BattleTrialOpenTop": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialTargetComplete"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [212, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialReady"],
+        "desc": "只打开实拍顶部的零体力三星关卡。"
+    },
+    "BattleTrialStartMask": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_start.png"],
+                "roi": [265, 1179, 179, 73],
+                "method": 10001,
+                "threshold": 0.96,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialStartZero": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_start_zero.png"],
+                "roi": [376, 1196, 58, 30],
+                "method": 10001,
+                "threshold": 0.975
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialStartLit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [280, 1184, 160, 54],
+                "method": 4,
+                "lower": [
+                    [247, 219, 64]
+                ],
+                "upper": [
+                    [255, 228, 70]
+                ],
+                "count": 800,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialConditions": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_conditions.png"],
+                "roi": [83, 486, 51, 133],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialSlot1": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [179, 1109, 10, 14],
+                "lower": [
+                    [239, 203, 0],
+                    [99, 173, 85],
+                    [216, 91, 215],
+                    [20, 108, 192]
+                ],
+                "upper": [
+                    [255, 249, 30],
+                    [140, 225, 138],
+                    [255, 159, 255],
+                    [67, 172, 239]
+                ],
+                "connected": false,
+                "count": 100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialSlot2": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [289, 1109, 10, 14],
+                "lower": [
+                    [239, 203, 0],
+                    [99, 173, 85],
+                    [216, 91, 215],
+                    [20, 108, 192]
+                ],
+                "upper": [
+                    [255, 249, 30],
+                    [140, 225, 138],
+                    [255, 159, 255],
+                    [67, 172, 239]
+                ],
+                "connected": false,
+                "count": 100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialSlot3": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [400, 1109, 10, 14],
+                "lower": [
+                    [239, 203, 0],
+                    [99, 173, 85],
+                    [216, 91, 215],
+                    [20, 108, 192]
+                ],
+                "upper": [
+                    [255, 249, 30],
+                    [140, 225, 138],
+                    [255, 159, 255],
+                    [67, 172, 239]
+                ],
+                "connected": false,
+                "count": 100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialSlot4": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [510, 1109, 10, 14],
+                "lower": [
+                    [239, 203, 0],
+                    [99, 173, 85],
+                    [216, 91, 215],
+                    [20, 108, 192]
+                ],
+                "upper": [
+                    [255, 249, 30],
+                    [140, 225, 138],
+                    [255, 159, 255],
+                    [67, 172, 239]
+                ],
+                "connected": false,
+                "count": 100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialSlot5": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [621, 1109, 10, 14],
+                "lower": [
+                    [239, 203, 0],
+                    [99, 173, 85],
+                    [216, 91, 215],
+                    [20, 108, 192]
+                ],
+                "upper": [
+                    [255, 249, 30],
+                    [140, 225, 138],
+                    [255, 159, 255],
+                    [67, 172, 239]
+                ],
+                "connected": false,
+                "count": 100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialCliff": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_cliff.png"],
+                "roi": [0, 125, 94, 43],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000,
+        "desc": "四区共用的峡谷轮廓。塔和秘境也可能显示零体力，不能仅凭费用和星级出击。"
+    },
+    "BattleTrialSideLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 1017, 12, 24],
+                "lower": [
+                    [32, 32, 27]
+                ],
+                "upper": [
+                    [47, 47, 43]
+                ],
+                "connected": false,
+                "count": 245,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialSideRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [708, 1017, 12, 24],
+                "lower": [
+                    [32, 32, 27]
+                ],
+                "upper": [
+                    [47, 47, 43]
+                ],
+                "connected": false,
+                "count": 245,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTrialPrepare": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTrialStartMask",
+                    "BattleTrialCliff",
+                    "BattleTrialSideLeft",
+                    "BattleTrialSideRight",
+                    "BattleTrialStartZero",
+                    "BattleTrialStartLit",
+                    "BattlePrepareHeader",
+                    "BattleTrialConditions",
+                    "NavBack",
+                    "NavHome",
+                    "BattleTrialSlot1",
+                    "BattleTrialSlot2",
+                    "BattleTrialSlot3"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "峡谷轮廓和两侧队伍边缘排除集结之塔，再验零体力按钮、棋盘纹、试炼条件、导航键和前三个队员槽。"
+    },
+    "BattleTrialZero": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialPrepare", "BattleTrialSlot4", "BattleTrialSlot5"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "五个队员槽都已确认。地热峡谷和激流群岛满员也可能没有换队箭头。"
+    },
+    "BattleTrialEmptySlots": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_empty_slots.png"],
+                "roi": [443, 1001, 165, 65],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialPreviewZero": {
+        "desc": "林地实拍仅三人，没有切换队伍箭头。两个空位与棋盘纹、星级条件、0 体力同帧。仅试炼推关中显式允许时可出击。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialPrepare", "BattleTrialEmptySlots"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialForestPreview": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialPreviewZero"]
+            }
+        },
+        "timeout": 10000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleTrialForestPreview",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleTrialReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialZero"]
+            }
+        },
+        "timeout": 10000,
+        "next": []
+    },
+    "BattleTrialResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"]
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleTrialStars"]
+    },
+    "BattleTrialStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"]
+            }
+        },
+        "timeout": 2500,
+        "rate_limit": 250,
+        "next": ["BattleTrialClimbNext", "BattleTrialTopReached"],
+        "on_error": ["BattleTrialExit"]
+    },
+    "BattleTrialAgainLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_again_left.png"],
+                "roi": [274, 1178, 44, 66],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 8000
+    },
+    "BattleTrialAgainRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_again_right.png"],
+                "roi": [402, 1178, 44, 66],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 8000
+    },
+    "BattleTrialTopReached": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialAgainLeft", "BattleTrialAgainRight", "BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleTrialExit"],
+        "desc": "到顶只有中央再战键。只识别两边，绝不点击。"
+    },
+    "BattleTrialExit": {
+        "desc": "已到顶、达到层数上限或没有可靠的下一关按钮时，复核三星再回主页。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"]
+            }
+        },
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"]
+    }
+}

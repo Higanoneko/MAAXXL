@@ -1,0 +1,264 @@
+{
+    "CheckHomepage_Daily_Event_Battle": {
+        "timeout": 30000,
+        "next": ["[JumpBack]TaskStartHome", "MainPage_Daily_Event_Battle", "[JumpBack]BackToHomepage_Template"],
+        "rate_limit": 500
+    },
+    "IntoBattle_Daily_Event_Battle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["IntoEventMainPage_Daily"]
+    },
+    "IntoEventBattlePage_Daily": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLobby"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["IntoLatestEventBattleLevel", "SwipeToFind"],
+        "desc": "按活动页出发文字命中框点击，换季无需替换插图。"
+    },
+    "IntoEventMainPage_Daily": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleModeEventArrow", "BattleModeChallengeHex"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["IntoLatestEvent_Daily"]
+    },
+    "IntoLatestEvent_Daily": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventCard", "BattleEventHeader"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [229, -2, 0, 0]
+            }
+        },
+        "next": ["IntoEventBattlePage_Daily"],
+        "desc": "按最下方的活动票根进入当期横幅。位移来自 22-event.png 的实际触点。"
+    },
+    "MainPage_Daily_Event_Battle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["IntoBattle_Daily_Event_Battle"]
+    },
+    "PressBackToHomepage_Daily_Event_Battle": {
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "desc": "仅复用公共导航，未知画面不盲按返回。"
+    },
+    "IntoLatestEventBattleLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleDailyLevelIcon", "BattleEventLevelPage", "BattleEventSkull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [65, -3, 0, 0]
+            }
+        },
+        "next": ["EnergyNotEnough_Daily_Event_Battle", "EventFarmMode"],
+        "desc": "活动末尾仍须有两枚挑战骷髅作参照，选择最下方完整的拳头、三星和闪电卡。"
+    },
+    "SwipeToFind": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLevelPage", "BattleEventSkull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["IntoLatestEventBattleLevel"],
+        "max_hit": 1,
+        "desc": "末尾无完整普通三星卡时，按两行间距向下轻拉一次，停稳后复核，不追滑。",
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [486, 403, 1, 1],
+                "end": [
+                    [486, 723, 1, 1]
+                ],
+                "duration": 900,
+                "end_hold": 250
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [124, 207, 472, 880],
+            "timeout": 3000
+        }
+    },
+    "EnergyNotEnough_Daily_Event_Battle": {
+        "desc": "单行闪电和红色费用同帧命中，主动跳过，绝不打开补充面板。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEnergyLow"]
+            }
+        },
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.EnergyNotEnough_Daily_Event_Battle",
+                "display": ["log", "toast"]
+            }
+        },
+        "timeout": 10000
+    },
+    "EnergyEnough_Daily_Event_Battle": {
+        "desc": "同关刷取的方式选择。默认进入速通面板，逐场战斗由 PI 明确选择。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": {
+            "FarmManual": "StartBattle_Daily_Event_Battle",
+            "FarmTrySweep": "SweepOpen"
+        },
+        "next": ["[JumpBack]FarmFirst", "SweepOpen", "FarmCheckSweep"]
+    },
+    "StartBattle_Daily_Event_Battle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "CheckBattleFinish_Daily_Event_Battle"],
+        "rate_limit": 500
+    },
+    "Daily_Event_Battle_Repeat": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 30000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "EnergyNotEnough_Daily_Event_Battle", "StartBattle_Daily_Event_Battle"],
+        "rate_limit": 250
+    },
+    "CheckBattleFinish_Daily_Event_Battle": {
+        "desc": "等待星级动画。识别到非三星结果就停止。未知结果仅复核画面，超过重试次数报错。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleDailyThreeStars"],
+        "rate_limit": 250
+    },
+    "BattleDailyThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3000,
+        "next": ["FarmReserve", "BattleDailyEnd"],
+        "rate_limit": 250,
+        "anchor": {
+            "FarmStep": "FarmSelectedAgain"
+        }
+    },
+    "BattleDailyEnd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["PressBackToHomepage_Daily_Event_Battle"]
+    },
+    "BattleDailyLevelIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/event_row.png"],
+                "roi": [120, 208, 480, 874],
+                "threshold": 0.95,
+                "green_mask": true,
+                "order_by": "Vertical",
+                "index": -1
+            }
+        },
+        "timeout": 10000
+    }
+}

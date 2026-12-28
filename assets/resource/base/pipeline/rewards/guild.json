@@ -1,0 +1,337 @@
+{
+    "GuildDailyRewards": {
+        "desc": "首次进入自动签到，确认奖励入包后再点靶心，公会任务一键领取后复核灰态。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "GuildSignConfirm",
+            "GuildInspect",
+            "GuildOpenQuests",
+            "GuildOpenLobby",
+            "[JumpBack]BackToHomepage_Template"
+        ]
+    },
+    "GuildHomeFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/home_flag.png"],
+                "roi": [75, 1030, 91, 91],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOpenLobby": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "GuildHomeFlag"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["GuildSignConfirm", "GuildOpenQuests"]
+    },
+    "GuildLobbyTarget": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/target.png"],
+                "roi": [453, 245, 124, 103],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildLobbyGear": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/gear.png"],
+                "roi": [634, 81, 77, 79],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildLobbyReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildLobbyTarget", "GuildLobbyGear", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOpenQuests": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildLobbyReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["GuildInspect"]
+    },
+    "GuildTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/title.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildResetClock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/reset.png"],
+                "roi": [484, 1028, 65, 68],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildCheckinTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 1108, 720, 48],
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 26000,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildQuestsReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildTitle", "GuildResetClock", "GuildCheckinTab", "NavBack", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildQuestsReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["GuildClaimDone", "GuildClaim"]
+    },
+    "GuildClaimFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [283, 1188, 153, 46],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildClaim": {
+        "desc": "必须同时确认公会任务页、两端黄按钮和中央填色，最多领取一次。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildQuestsReady", "QuestClaimReady", "GuildClaimFill"],
+                "box_index": 2
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "GuildClaimDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "GuildClaimDone": {
+        "desc": "公会任务页的底部按钮两端均为灰态才收尾。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildQuestsReady", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "GuildWishBlue": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/blue.png"],
+                "roi": [116, 184, 59, 62],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildWishPink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/pink.png"],
+                "roi": [283, 184, 59, 62],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildWishGold": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/gold.png"],
+                "roi": [450, 184, 59, 62],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildWishPage": {
+        "desc": "只供公共导航确认可安全回主页，任务流程不进入许愿池。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildTitle", "GuildWishBlue", "GuildWishPink", "GuildWishGold", "NavBack", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildSignLobby": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/sign_target.png"],
+                "roi": [453, 245, 124, 103],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "GuildSignPeople": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/sign_people.png"],
+                "roi": [145, 501, 51, 57],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "GuildSignCoin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/sign_coin.png"],
+                "roi": [175, 637, 123, 76],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "GuildSignEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["guild/sign_button.png"],
+                "roi": [274, 788, 47, 68],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "GuildSignFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [283, 799, 153, 46],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "GuildSignConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildSignLobby", "GuildSignPeople", "GuildSignCoin", "GuildSignEdge", "GuildSignFill"],
+                "box_index": 4
+            }
+        },
+        "timeout": 12000,
+        "desc": "仅处理公会自动签到单按钮提示。暗底靶心、人数、币种和确认键齐全才关闭，之后只等亮态大厅。",
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["GuildOpenQuests"]
+    }
+}

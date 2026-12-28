@@ -1,0 +1,1078 @@
+{
+    "SweepLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/open_left.png"],
+                "roi": [174, 1177, 59, 70],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/open_right.png"],
+                "roi": [298, 1177, 61, 70],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [189, 1186, 156, 50],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 5000,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepAvailable": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage", "SweepLeft", "SweepRight", "SweepFill"],
+                "box_index": 3
+            }
+        },
+        "timeout": 9000,
+        "desc": "准备页左侧浅色速通按钮。由两端和填充确认，点击取填充区域中心。"
+    },
+    "SweepStandard": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepAvailable", "BattleStandardPrepare"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepStandard"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleRefillStop", "FarmDeclinePass", "SweepInspect"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "desc": "打开已选关卡的速通面板，后台按批次核对。结果后重新检查白色费用，缺券转逐场。",
+        "anchor": {
+            "FarmManual": "StartBattle_Daily_Event_Battle",
+            "StandardNext": "SweepOpen"
+        }
+    },
+    "SweepFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/flag.png"],
+                "roi": [139, 363, 64, 78],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepPower": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/energy.png"],
+                "roi": [170, 486, 53, 57],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepPowerAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/energy_after.png"],
+                "roi": [170, 577, 53, 57],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepPass": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/pass.png"],
+                "roi": [362, 486, 70, 55],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepPassAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/pass_after.png"],
+                "roi": [362, 577, 70, 55],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepTen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/ten.png"],
+                "roi": [426, 734, 75, 47],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepMinus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/minus.png"],
+                "roi": [155, 679, 65, 60],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepCancelFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [182, 773, 156, 52],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 5100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepConfirmFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [382, 773, 156, 52],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepOne": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [383, 662, 66, 31],
+                "expected": ["^1/[1-9][0-9]{0,2}$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepEnergyBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [220, 493, 125, 42],
+                "expected": ["^[1-9][0-9]{1,3}$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepTicketBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [420, 493, 125, 42],
+                "expected": ["^[1-9][0-9]{0,2}(,?[0-9]{3})*$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepEnergyAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [220, 584, 125, 42],
+                "expected": ["^(0|[1-9][0-9]{0,3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepTicketAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [420, 584, 125, 42],
+                "expected": ["^(0|[1-9][0-9]{0,2}(,?[0-9]{3})*)$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepStandardCost": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.StandardCost"
+            }
+        },
+        "desc": "按场数复核两列，体力每场减少 10，速通券每场减少 1。",
+        "timeout": 9000
+    },
+    "SweepGem": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
+                "roi": [155, 467, 410, 304],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepDialog": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepFlag", "SweepPower", "SweepPowerAfter", "SweepPass", "SweepPassAfter", "SweepCancelFill"],
+                "box_index": 5
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SweepRejectGem", "FarmNoPass", "BatchSelect", "SweepCancel"],
+        "post_wait_freezes": {
+            "time": 260,
+            "target": [151, 479, 457, 319],
+            "timeout": 2800
+        },
+        "anchor": {
+            "BatchCheck": "SweepReview"
+        }
+    },
+    "SweepRejectGem": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog", "SweepGem"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SweepCancelled"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SweepRejectGem",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SweepConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog", "SweepStandardCost", "SweepConfirmFill"],
+                "box_index": 2
+            }
+        },
+        "timeout": 45000,
+        "rate_limit": 250,
+        "next": ["SweepComplete"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "desc": "确认前同帧复读已选场数、总价和每列扣减，必须与本批计划相符。"
+    },
+    "SweepCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SweepCancelled"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SweepCancel",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SweepCancelled": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "SweepResultFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/result_flag.png"],
+                "roi": [136, 180, 70, 83],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepFirstBox": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/result_first.png"],
+                "roi": [104, 277, 46, 79],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepTotalBox": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/result_sum.png"],
+                "roi": [104, 765, 46, 79],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepResultEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/result_edge.png"],
+                "roi": [73, 1017, 76, 62],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepFinishFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [280, 951, 160, 56],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResultFlag", "SweepResultRows", "SweepTotalBox", "SweepResultEdge", "SweepFinishFill"],
+                "box_index": 4
+            }
+        },
+        "timeout": 9000,
+        "desc": "速通方格页头、单场框或合计分隔线、合计框、左下边框及完成按钮。多场记录滚动时首行可被裁切。"
+    },
+    "SweepComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleEnergyLow", "SweepRepeat", "SweepFinished", "SweepCompleteAgain"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "desc": "先等结算列表稳定再点完成。仅在同一结算面板仍可见时复按完成，不能复按速通确认。",
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        }
+    },
+    "SweepRepeat": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare"]
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmReserve", "SweepFinished"],
+        "desc": "仍可继续时申请下一批或下一场，体力、次数和用户上限共用。",
+        "anchor": {
+            "FarmStep": "FarmRegularAgain"
+        }
+    },
+    "SweepFinished": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "SweepFarmSelected": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleEnergyLow", "EnergyEnough_Daily_Event_Battle"],
+        "desc": "从手选的单行体力准备页开始，同一关速通或逐场战斗，禁止带素材券的关卡。"
+    },
+    "BattleWorkshopMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]FarmFirst", "[Anchor]WorkshopRun", "FarmCheckSweep"],
+        "anchor": {
+            "FarmManual": "BattleWorkshopStart",
+            "FarmTrySweep": "BattleWorkshopSweepOpen"
+        }
+    },
+    "BattleWorkshopSweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepAvailable", "BattleWorkshopPrepared", "BattleMaterialBudget"],
+                "box_index": 0
+            }
+        },
+        "timeout": 16000,
+        "enabled": true,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleRefillStop", "FarmDeclinePass", "MaterialWorkshopInspect", "MaterialSweepCancel"],
+        "desc": "只有开启素材出击、当前分类票和速通按钮都已确认时才开速通。",
+        "anchor": {
+            "MaterialSweepResume": "MaterialWorkshopRepeat",
+            "FarmManual": "BattleWorkshopStart",
+            "MaterialConfirm": "MaterialWorkshopConfirm"
+        }
+    },
+    "MaterialWorkshopIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_workshop.png"],
+                "roi": [433, 485, 57, 57],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialWorkshopIconAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_workshop_after.png"],
+                "roi": [433, 576, 57, 57],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialWorkshopInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "MaterialWorkshopIcon", "MaterialWorkshopIconAfter"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "anchor": {
+            "BatchCheck": "MaterialWorkshopReview"
+        },
+        "post_wait_freezes": {
+            "time": 260,
+            "target": [151, 479, 457, 319],
+            "timeout": 2800
+        }
+    },
+    "BattleGymMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]FarmFirst", "[Anchor]GymRun", "FarmCheckSweep"],
+        "anchor": {
+            "FarmManual": "BattleGymStart",
+            "FarmTrySweep": "BattleGymSweepOpen"
+        }
+    },
+    "BattleGymSweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepAvailable", "BattleGymPrepared", "BattleMaterialBudget"],
+                "box_index": 0
+            }
+        },
+        "timeout": 16000,
+        "enabled": true,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleRefillStop", "FarmDeclinePass", "MaterialGymInspect", "MaterialSweepCancel"],
+        "desc": "只有开启素材出击、当前分类票和速通按钮都已确认时才开速通。",
+        "anchor": {
+            "MaterialSweepResume": "MaterialGymRepeat",
+            "FarmManual": "BattleGymStart",
+            "MaterialConfirm": "MaterialGymConfirm"
+        }
+    },
+    "MaterialGymIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_gym.png"],
+                "roi": [433, 485, 57, 57],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialGymIconAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_gym_after.png"],
+                "roi": [433, 576, 57, 57],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialGymInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "MaterialGymIcon", "MaterialGymIconAfter"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "anchor": {
+            "BatchCheck": "MaterialGymReview"
+        },
+        "post_wait_freezes": {
+            "time": 260,
+            "target": [151, 479, 457, 319],
+            "timeout": 2800
+        }
+    },
+    "MaterialPassIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_pass.png"],
+                "roi": [295, 486, 67, 55],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialPassIconAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_pass_after.png"],
+                "roi": [295, 577, 67, 55],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialTwenty": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/material_twenty.png"],
+                "roi": [426, 734, 75, 47],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialEnergyBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [214, 496, 67, 35],
+                "expected": ["^(0|[1-9][0-9]{0,5}|[1-9][0-9]{0,2},[0-9]{3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialEnergyAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [230, 584, 51, 42],
+                "expected": ["^(0|[1-9][0-9]{0,5}|[1-9][0-9]{0,2},[0-9]{3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialPassBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [351, 496, 65, 35],
+                "expected": ["^(0|[1-9][0-9]{0,5}|[1-9][0-9]{0,2},[0-9]{3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialPassAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [351, 586, 65, 35],
+                "expected": ["^(0|[1-9][0-9]{0,5}|[1-9][0-9]{0,2},[0-9]{3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialEntryBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [508, 493, 37, 41],
+                "expected": ["^[1-3]$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialEntryAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [508, 583, 37, 41],
+                "expected": ["^[0-2]$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialSweepCost": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.MaterialCost"
+            }
+        },
+        "timeout": 9000,
+        "desc": "按场数复核三列，每场减少 20 体力、1 张速通券及 1 次挑战机会。"
+    },
+    "MaterialSweepDialog": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepFlag", "SweepPower", "SweepPowerAfter", "MaterialPassIcon", "MaterialPassIconAfter", "SweepCancelFill"],
+                "box_index": 5
+            }
+        },
+        "timeout": 9000
+    },
+    "MaterialSweepRejectGem": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "SweepGem"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["SweepCancelled"]
+    },
+    "MaterialSweepCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["SweepCancelled"],
+        "desc": "已认出三列素材面板但票种、数量、价格或金额差不正确，仅取消。"
+    },
+    "MaterialSweepComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": [
+            "BattleWorkshopShortage",
+            "BattleGymShortage",
+            "StoryHardShortage",
+            "[Anchor]MaterialSweepResume",
+            "SweepFinished",
+            "MaterialSweepCompleteAgain"
+        ],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "desc": "先等结算列表稳定再点完成。仅在同一结算面板仍可见时复按完成，不能复按速通确认。",
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        }
+    },
+    "MaterialSweepReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "MaterialSweepCost", "SweepConfirmFill"],
+                "box_index": 2
+            }
+        },
+        "timeout": 9000,
+        "desc": "确认前同帧复读已选场数、总价和每列扣减，必须与本批计划相符。"
+    },
+    "MaterialWorkshopConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialWorkshopIcon", "MaterialWorkshopIconAfter", "MaterialSweepReady"],
+                "box_index": 2
+            }
+        },
+        "timeout": 35000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["MaterialSweepComplete"],
+        "enabled": true,
+        "desc": "同帧复核当前票种和确认键，结果未出现时不重复提交。"
+    },
+    "MaterialWorkshopRepeat": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPrepared", "BattleMaterialBalance"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmMaterialMore", "SweepFinished"],
+        "max_hit": 2,
+        "desc": "独立票池与总场数共同限制。实际出击前再次核查票数递减。",
+        "anchor": {
+            "FarmStep": "BattleWorkshopMode"
+        }
+    },
+    "MaterialGymConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialGymIcon", "MaterialGymIconAfter", "MaterialSweepReady"],
+                "box_index": 2
+            }
+        },
+        "timeout": 35000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["MaterialSweepComplete"],
+        "enabled": true,
+        "desc": "同帧复核当前票种和确认键，结果未出现时不重复提交。"
+    },
+    "MaterialGymRepeat": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPrepared", "BattleMaterialBalance"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmMaterialMore", "SweepFinished"],
+        "max_hit": 2,
+        "desc": "独立票池与总场数共同限制。实际出击前再次核查票数递减。",
+        "anchor": {
+            "FarmStep": "BattleGymMode"
+        }
+    },
+    "SweepResultDivider": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [120, 762, 480, 8],
+                "lower": [190, 0, 210],
+                "upper": [213, 15, 228],
+                "count": 900,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 9000,
+        "desc": "多场滚动列表的合计分隔线。单场、三场播放中和播放后均为 960 像素。"
+    },
+    "SweepResultRows": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SweepFirstBox", "SweepResultDivider"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SweepCompleteAgain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3400,
+        "rate_limit": 250,
+        "next": ["BattleEnergyLow", "SweepRepeat", "SweepFinished", "SweepCompleteAgain"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "desc": "动画可能吃掉首次关闭点击。复核合计区与完成键，最多再收起两次。",
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        },
+        "max_hit": 2
+    },
+    "MaterialSweepCompleteAgain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3400,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 2,
+        "rate_limit": 250,
+        "next": [
+            "BattleWorkshopShortage",
+            "BattleGymShortage",
+            "StoryHardShortage",
+            "[Anchor]MaterialSweepResume",
+            "SweepFinished",
+            "MaterialSweepCompleteAgain"
+        ],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "desc": "动画可能吃掉首次关闭点击。复核合计区与完成键，最多再收起两次。",
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        }
+    }
+}

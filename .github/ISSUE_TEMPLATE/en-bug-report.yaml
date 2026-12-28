@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a MAAXXL task or client issue
+labels: ["bug"]
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include MAAXXL and game versions, client, OS, emulator, resolution and game language.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the task, options, starting screen, expected result and where it stopped.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted log excerpt or screenshot
+      description: Hide account names, IDs, tokens, device details and local paths. Keep debug, config and userdata folders private.
+    validations:
+      required: false

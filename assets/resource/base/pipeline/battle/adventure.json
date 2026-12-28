@@ -1,0 +1,350 @@
+{
+    "StorySkipMenu": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_menu.png"],
+                "roi": [625, 47, 91, 89],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipLatin": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [24, 78, 58, 32],
+                "expected": ["(?i)^SKIP$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipMenu", "StorySkipLatin"],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000,
+        "desc": "顶部菜单和完整 SKIP 同时出现。启动页跳过与遮罩下的文字不能单独触发。"
+    },
+    "StorySkipCancel": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [182, 767, 155, 49],
+                "lower": [220, 210, 196],
+                "upper": [255, 255, 250],
+                "connected": false,
+                "count": 5340,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipAccept": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [383, 767, 154, 49],
+                "lower": [227, 194, 44],
+                "upper": [255, 245, 95],
+                "connected": false,
+                "count": 5150,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipTitle": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [168, 382, 384, 42],
+                "lower": [170, 0, 180],
+                "upper": [245, 55, 255],
+                "connected": false,
+                "count": 9100,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipSummary": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [122, 508, 478, 154],
+                "lower": [180, 174, 155],
+                "upper": [248, 242, 230],
+                "connected": false,
+                "count": 28000,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipQuestionBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [100, 449, 520, 58],
+                "expected": ["^确定跳过事件吗[?？]?$", "^確定跳過事件嗎[?？]?$", "(?i)^Proceed\\s*with\\s*the\\s*skip[?？]?$", "^このイベントをスキップしますか[?？]?$"],
+                "threshold": 0.86
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipQuestionKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [100, 449, 520, 58],
+                "expected": ["^사건을\\s*건너뛰시겠습니까[?？]?$"],
+                "threshold": 0.86,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipQuestion": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["StorySkipQuestionBase", "StorySkipQuestionKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "StorySkipVerified": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipAccept", "StorySkipCancel", "StorySkipTitle", "StorySkipSummary", "StorySkipQuestion"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "必须是带剧情概要的跳过事件对话框，付款面板、普通提示和其他二选一弹窗都不确认。"
+    },
+    "AdventureEventZeroTag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/event_zero.png"],
+                "roi": [365, 1192, 82, 41],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "AdventureEventTen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/event_ten.png"],
+                "roi": [459, 1192, 87, 41],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "AdventureEventTenLow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/event_ten_red.png"],
+                "roi": [459, 1192, 87, 41],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "AdventureEventZero": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleEventHeader",
+                    "BattlePrepareHeader",
+                    "BattleTrialStartMask",
+                    "BattleTrialStartLit",
+                    "AdventureEventZeroTag",
+                    "NavBack",
+                    "NavHome"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "仅在活动推关路径中检查居中的单行 0 体力。普通活动刷取、试炼和秘境不走此分支。",
+        "next": ["Auto_Event_Story_Finished"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.AdventureEventZero",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "AdventureEventReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare", "AdventureEventTen", "BattleEventHeader"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "出发前再次确认白色 10 体力价签，不允许零价和未知费用。"
+    },
+    "AdventureEventLow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEnergyLow", "AdventureEventTenLow", "BattleEventHeader"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleEnergyLow"]
+    },
+    "StoryBattleSkip": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 16000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 300,
+        "next": ["[Anchor]StoryBattleResult", "StoryBattlePrompt"],
+        "desc": "已点出击。剧情结束后必须先看本场结算。没有确证三星前不能再选关或补给。",
+        "post_wait_freezes": {
+            "time": 200,
+            "target": [190, 450, 340, 60],
+            "timeout": 1600
+        }
+    },
+    "StoryBattleSkipConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StorySkipVerified"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 350,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [180, 380, 360, 395],
+            "timeout": 3200
+        },
+        "next": ["[Anchor]StoryBattleResult", "StoryBattleSkip"],
+        "desc": "已点出击。剧情结束后必须先看本场结算。没有确证三星前不能再选关或补给。"
+    },
+    "StoryReadSummary": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Story.View"
+            }
+        },
+        "timeout": 3000,
+        "desc": "仅在跳过确认身份通过后，取概要区域的二值字形。"
+    },
+    "StoryMainPrompt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StorySkipVerified",
+                    "StoryReadSummary"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Story.Route"
+            }
+        },
+        "timeout": 6000,
+        "rate_limit": 250,
+        "next": [
+            "SkipStoryConfirm"
+        ],
+        "desc": "连续三次确认同一段剧情、没有新的出击或结算时停止。确认点击仍由下一帧重新核实。"
+    },
+    "StoryEventPrompt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StorySkipVerified",
+                    "StoryReadSummary"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Story.Route"
+            }
+        },
+        "timeout": 6000,
+        "rate_limit": 250,
+        "next": [
+            "SkipEventStoryConfirm"
+        ],
+        "desc": "连续三次确认同一段剧情、没有新的出击或结算时停止。确认点击仍由下一帧重新核实。"
+    },
+    "StoryBattlePrompt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "StorySkipVerified",
+                    "StoryReadSummary"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Story.Route"
+            }
+        },
+        "timeout": 6000,
+        "rate_limit": 250,
+        "next": [
+            "StoryBattleSkipConfirm"
+        ],
+        "desc": "连续三次确认同一段剧情、没有新的出击或结算时停止。确认点击仍由下一帧重新核实。"
+    }
+}

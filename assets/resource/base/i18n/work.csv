@@ -1,0 +1,15 @@
+id,kind,zh_CN,zh_TW,en_US,ja_JP,ko_KR
+30008,fire,派遣火属性伙伴 {0} 名,派遣火屬性夥伴 {0} 名,Send {0} Fire Buddy/Buddies,火属性の仲間を{0}名派遣,불속성 동료 {0}명 파견
+30009,water,派遣水属性伙伴 {0} 名,派遣水屬性夥伴 {0} 名,Send {0} Water Buddy/Buddies,水属性の仲間を{0}名派遣,물속성 동료 {0}명 파견
+30010,wood,派遣木属性伙伴 {0} 名,派遣木屬性夥伴 {0} 名,Send {0} Wood Buddy/Buddies,木属性の仲間を{0}名派遣,나무속성 동료 {0}명 파견
+30011,fighter,派遣战士型伙伴 {0} 名,派遣戰士型夥伴 {0} 名,Send {0} Fighter Buddy/Buddies,戦士仲間を{0}名派遣,전사 동료 {0}명 파견
+30012,guard,派遣守护型伙伴 {0} 名,派遣守護型夥伴 {0} 名,Send {0} Tank Buddy/Buddies,守護仲間を{0}名派遣,보호 동료 {0}명 파견
+30013,healer,派遣治疗型伙伴 {0} 名,派遣治療型夥伴 {0} 名,Send {0} Healer Buddy/Buddies,治療仲間を{0}名派遣,치료 동료 {0}명 파견
+30014,support,派遣辅助型伙伴 {0} 名,派遣輔助型夥伴 {0} 名,Send {0} Support Buddy/Buddies,支援仲間を{0}名派遣,보조 동료 {0}명 파견
+30015,disrupt,派遣妨碍型伙伴 {0} 名,派遣妨礙型夥伴 {0} 名,Send {0} Vandal Buddy/Buddies,妨害仲間を{0}名派遣,방해 동료 {0}명 파견
+30016,stars,派遣 {0} 星以上伙伴 {1} 名,派遣 {0} 星以上夥伴 {1} 名,Send {1} Buddy/Buddies of {0}-star or higher,星{0}以上の仲間を{1}名派遣,{0}스타 이상 동료 {1}명 파견
+30017,any,派遣 {0} 名任意伙伴,派遣 {0} 名任意夥伴,Send {0} Buddy/Buddies,いずれの仲間を{0}名派遣,임의 동료 {0}명 파견
+30018,M,派遣稀有度 M 以上伙伴 {0} 名,派遣稀有度 M 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity M or higher,レア度M以上の仲間を{0}名派遣,레어도 M 이상 동료 {0}명 파견
+30019,L,派遣稀有度 L 以上伙伴 {0} 名,派遣稀有度 L 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity L or higher,レア度L以上の仲間を{0}名派遣,레어도 L 이상 동료 {0}명 파견
+30020,XL,派遣稀有度 XL 以上伙伴 {0} 名,派遣稀有度 XL 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity XL or higher,レア度XL以上の仲間を{0}名派遣,레어도 XL 이상 동료 {0}명 파견
+30021,XXL,派遣稀有度 XXL 以上伙伴 {0} 名,派遣稀有度 XXL 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity XXL or higher,レア度XXL以上の仲間を{0}名派遣,레어도 XXL 이상 동료 {0}명 파견

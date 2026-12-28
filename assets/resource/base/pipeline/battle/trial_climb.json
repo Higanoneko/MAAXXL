@@ -1,0 +1,57 @@
+{
+    "BattleTrialClimb": {
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["BattleTrialClimbStart", "BattleTrialForestPreview"],
+        "desc": "从全能试炼准备页推关，每层复核零体力，保留现有队伍，三星才继续。"
+    },
+    "BattleTrialClimbCost": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialZero"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "默认五个队员槽都要有人。只有显式允许，才可沿用前三人满、末两槽空的队伍。"
+    },
+    "BattleTrialClimbStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialStartMask", "BattleTrialClimbCost"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 500,
+        "next": ["BattleTrialResult"],
+        "desc": "进入准备页必须再次核实出击键完整费用，单行正数、双行门票和未知布局均禁止。"
+    },
+    "BattleTrialClimbNext": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextReady", "BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 20000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["BattleTrialClimbStart", "BattleTrialForestPreview"],
+        "desc": "只在已确认三星且下关、再战两键同帧时进入下一层。到顶只有中央再战键时停止。"
+    }
+}

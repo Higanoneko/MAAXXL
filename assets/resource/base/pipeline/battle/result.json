@@ -1,0 +1,412 @@
+{
+    "BattleResultReport": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_report.png"],
+                "roi": [574, 889, 74, 71],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleResultCoin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_coin.png"],
+                "roi": [495, 961, 54, 54],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleResultPanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultReport", "BattleResultCoin"],
+                "box_index": 0
+            }
+        },
+        "desc": "仅检查结算页的战报和金币图标，不以通关文字或底部按钮判断星级。",
+        "timeout": 10000
+    },
+    "BattleResultStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_stars.png"],
+                "roi": [444, 898, 136, 52],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleStarLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [450, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [245, 117, 28]
+                ],
+                "upper": [
+                    [255, 141, 52]
+                ],
+                "count": 220,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleStarMiddle": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [492, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [245, 117, 28]
+                ],
+                "upper": [
+                    [255, 141, 52]
+                ],
+                "count": 220,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleStarRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [534, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [245, 117, 28]
+                ],
+                "upper": [
+                    [255, 141, 52]
+                ],
+                "count": 220,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel",
+                    "BattleSuccessBand",
+                    "BattleResultStars",
+                    "BattleStarLeft",
+                    "BattleStarMiddle",
+                    "BattleStarRight"
+                ],
+                "box_index": 0
+            }
+        },
+        "desc": "三个星槽均须有独立、点亮的橙星。灰星、空槽、战斗失败及未知界面均不放行。",
+        "timeout": 10000
+    },
+    "BattleNextCorner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/next_corner.png"],
+                "roi": [365, 1178, 40, 38],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleRepeatCorner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/repeat_corner.png"],
+                "roi": [180, 1178, 40, 38],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleNextLit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [375, 1187, 155, 48],
+                "method": 4,
+                "lower": [
+                    [247, 219, 64]
+                ],
+                "upper": [
+                    [255, 228, 70]
+                ],
+                "count": 900,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleRepeatLit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [190, 1187, 154, 48],
+                "method": 4,
+                "lower": [
+                    [239, 231, 215]
+                ],
+                "upper": [
+                    [247, 239, 227]
+                ],
+                "count": 1100,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleNextReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNextLit", "BattleNextCorner", "BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleRepeatReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRepeatLit", "BattleRepeatCorner", "BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleSuccessBand": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 880, 720, 12],
+                "lower": [175, 0, 185],
+                "upper": [224, 34, 251],
+                "connected": false,
+                "count": 2450,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleDefeatBand": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 880, 720, 12],
+                "lower": [86, 86, 86],
+                "upper": [108, 108, 108],
+                "connected": false,
+                "count": 2450,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleEmptyShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_empty.png"],
+                "roi": [444, 898, 136, 52],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGrayLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [450, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [116, 110, 109]
+                ],
+                "upper": [
+                    [143, 140, 137]
+                ],
+                "count": 230,
+                "connected": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGrayMiddle": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [492, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [116, 110, 109]
+                ],
+                "upper": [
+                    [143, 140, 137]
+                ],
+                "count": 230,
+                "connected": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGrayRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [534, 904, 40, 40],
+                "method": 4,
+                "lower": [
+                    [116, 110, 109]
+                ],
+                "upper": [
+                    [143, 140, 137]
+                ],
+                "count": 230,
+                "connected": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleZeroStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel",
+                    "BattleDefeatBand",
+                    "BattleEmptyShape",
+                    "BattleGrayLeft",
+                    "BattleGrayMiddle",
+                    "BattleGrayRight"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleZeroStars",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "灰色分隔条、完整三灰星和每槽独立填色。失败页的黄色伙伴强化与下一关位置相同，禁止继续。"
+    },
+    "BattleInspectResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleThreeStars"],
+        "desc": "独立检查战斗结束。只有所有星槽、结算面板和分隔条都符合才报告星级，不点按。"
+    },
+    "BattleTwoShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_two.png"],
+                "roi": [444, 898, 136, 52],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTwoStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel",
+                    "BattleSuccessBand",
+                    "BattleTwoShape",
+                    "BattleStarLeft",
+                    "BattleStarMiddle",
+                    "BattleGrayRight"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleTwoStars",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "同帧检查战报、金币、胜利分隔条、整组星形和三枚星槽的填色。"
+    },
+    "BattleFirstLitShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_first_lit.png"],
+                "roi": [445, 899, 50, 49],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleLastDimShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/result_last_dim.png"],
+                "roi": [487, 899, 92, 49],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleOneStar": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel",
+                    "BattleSuccessBand",
+                    "BattleFirstLitShape",
+                    "BattleLastDimShape",
+                    "BattleStarLeft",
+                    "BattleGrayMiddle",
+                    "BattleGrayRight"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleOneStar",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "同时验证左侧一枚亮星、中右两枚灰星的形状与独立填色。取自两星与战败实拍的局部，整屏一星待补样。"
+    }
+}

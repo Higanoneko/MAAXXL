@@ -1,0 +1,438 @@
+{
+    "BattleModeStoryArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/story_arrow.png"
+                ],
+                "roi": [
+                    165,
+                    420,
+                    235,
+                    190
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleModeChallengeHex": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/challenge_hex.png"
+                ],
+                "roi": [
+                    510,
+                    680,
+                    202,
+                    222
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleModeEventArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "automation/event_page_index.png"
+                ],
+                "roi": [
+                    110,
+                    790,
+                    210,
+                    205
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleNormalSwitch": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/normal_switch.png"
+                ],
+                "roi": [
+                    268,
+                    1176,
+                    82,
+                    72
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChapterCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/chapter_star.png"
+                ],
+                "roi": [
+                    206,
+                    250,
+                    90,
+                    893
+                ],
+                "threshold": 0.9,
+                "order_by": "Vertical",
+                "index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChapterHard": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    332,
+                    1188,
+                    109,
+                    46
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        193,
+                        0,
+                        207
+                    ]
+                ],
+                "upper": [
+                    [
+                        199,
+                        0,
+                        219
+                    ]
+                ],
+                "count": 1500,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChapterNormal": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    280,
+                    1188,
+                    112,
+                    46
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        0,
+                        211,
+                        131
+                    ]
+                ],
+                "upper": [
+                    [
+                        0,
+                        221,
+                        139
+                    ]
+                ],
+                "count": 1700,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleLevelArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/level_arrow.png"
+                ],
+                "roi": [
+                    0,
+                    30,
+                    96,
+                    108
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleLevelPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleLevelArrow",
+                    "BattleChapterNormal"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleLevelNew": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "automation/new_level.png"
+                ],
+                "roi": [
+                    0,
+                    128,
+                    720,
+                    960
+                ],
+                "threshold": 0.8,
+                "order_by": "Vertical",
+                "index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventHeader": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/event_header.png"
+                ],
+                "roi": [
+                    0,
+                    30,
+                    96,
+                    108
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "automation/event_index.png"
+                ],
+                "order_by": "Vertical",
+                "index": -1,
+                "roi": [
+                    80,
+                    165,
+                    150,
+                    970
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000,
+        "desc": "活动列表按纵坐标从上到下排序，index 为 -1，始终取当前屏最下方的活动票根。"
+    },
+    "BattleEventGoBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    0,
+                    165,
+                    720,
+                    970
+                ],
+                "expected": [
+                    "^出\\s*发$",
+                    "^出\\s*發$",
+                    "(?i)^Set\\s*Out$",
+                    "^出\\s*発$"
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventGoKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    0,
+                    165,
+                    720,
+                    970
+                ],
+                "expected": [
+                    "^출\\s*발$"
+                ],
+                "threshold": 0.9,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventGo": {
+        "desc": "只按五语完整标签定位。活动换图后仍点击匹配文字的中心。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "BattleEventGoBase",
+                    "BattleEventGoKorean"
+                ]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventLobby": {
+        "desc": "返回与主页只用于排除遮罩和无关页面。关卡入口只取出发文字框，不依赖活动插画和任务位置。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "NavBack",
+                    "NavHome",
+                    "BattleEventGo"
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventTicketBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    20,
+                    380,
+                    680,
+                    710
+                ],
+                "expected": ["^任\\s*务$", "^任\\s*務$", "(?i)^Quests$", "^ク[エェ]スト$"],
+                "threshold": 0.86
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventTicketKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    20,
+                    380,
+                    680,
+                    710
+                ],
+                "expected": [
+                    "^미\\s*션$"
+                ],
+                "threshold": 0.86,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventTicket": {
+        "desc": "只按五语完整标签定位。活动换图后仍点击匹配文字的中心。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "BattleEventTicketBase",
+                    "BattleEventTicketKorean"
+                ]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventTasks": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/event_tasks.png"
+                ],
+                "roi": [
+                    570,
+                    130,
+                    80,
+                    80
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventTasksLit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    582,
+                    143,
+                    52,
+                    52
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        230,
+                        222,
+                        210
+                    ]
+                ],
+                "upper": [
+                    [
+                        255,
+                        255,
+                        255
+                    ]
+                ],
+                "count": 900
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventLevelPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleEventHeader",
+                    "BattleEventTasks",
+                    "BattleEventTasksLit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventSkull": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/event_skull.png"],
+                "roi": [120, 240, 140, 820],
+                "threshold": 0.9,
+                "order_by": "Vertical",
+                "index": 1
+            }
+        },
+        "timeout": 10000,
+        "desc": "活动刷取需在同一帧看到至少两枚挑战骷髅，避免滑过末关后误刷前一关。"
+    }
+}

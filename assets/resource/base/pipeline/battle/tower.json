@@ -1,0 +1,98 @@
+{
+    "BattleTowerColumn": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/tower_column.png"],
+                "roi": [60, 732, 68, 165],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTowerBuilding": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/tower_building.png"],
+                "roi": [268, 125, 169, 43],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTowerNextTip": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/tower_next.png"],
+                "roi": [694, 991, 26, 70],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTowerPreviousTip": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/tower_previous.png"],
+                "roi": [0, 991, 24, 70],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTowerTeamArrow": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleTowerNextTip", "BattleTowerPreviousTip"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleTowerList": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTowerColumn", "BattleMaterialArrow", "NavHome", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "集结之塔列表用固定左侧塔柱，不读取标题和楼层文字。"
+    },
+    "BattleTowerPrepare": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTowerBuilding",
+                    "BattleTowerTeamArrow",
+                    "BattlePrepareHeader",
+                    "BattleTrialStartMask",
+                    "BattleTrialStartZero",
+                    "NavBack",
+                    "NavHome"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "集结之塔准备页。切队箭头只取尖端。仅供导航，不切队或出击。"
+    },
+    "BattleTowerPage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleTowerList", "BattleTowerPrepare"]
+            }
+        },
+        "timeout": 9000
+    }
+}

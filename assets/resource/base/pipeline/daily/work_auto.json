@@ -1,0 +1,439 @@
+{
+    "WorkAuto": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]TaskStartHome", "WorkAutoOpen", "[JumpBack]BackToHomepage_Template"],
+        "desc": "从主页一次进入打工。先领取报酬并确认收据，留在列表按在岗总数补缺，只在收尾返回主页。",
+        "attach": {
+            "quick": false
+        }
+    },
+    "WorkAutoOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "WorkHomePin"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["WorkAutoInspect"],
+        "desc": "以主页拳头和饮料确认页面，只点打工定位针。无需读取昵称。"
+    },
+    "WorkAutoInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkPageReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["WorkAutoClaim", "WorkBoardCleared", "WorkDispatch"],
+        "post_wait_freezes": {
+            "time": 270,
+            "target": [173, 1176, 371, 73],
+            "timeout": 2250
+        }
+    },
+    "WorkAutoClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkPageReady", "WorkGoldLeft", "WorkGoldRight", "WorkGoldFill"],
+                "box_index": 3
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "WorkAutoAfterReceipt"
+        },
+        "next": ["QuestCloseReward"],
+        "desc": "只点右侧黄色一键领取。按钮两端和填色需同帧匹配，点击取填色框中心。"
+    },
+    "WorkAutoLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_left.png"],
+                "roi": [178, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.945
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoGrayLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gray_left.png"],
+                "roi": [178, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_right.png"],
+                "roi": [308, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.945
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoGrayRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gray_right.png"],
+                "roi": [308, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [190, 1188, 153, 46],
+                "lower": [218, 85, 0],
+                "upper": [255, 171, 75],
+                "connected": false,
+                "count": 5000,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoGrayFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [190, 1188, 153, 46],
+                "lower": [116, 112, 109],
+                "upper": [143, 138, 139],
+                "connected": false,
+                "count": 4900,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkEmptyLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [99, 623, 42, 72],
+                "lower": [23, 26, 24],
+                "upper": [48, 52, 51],
+                "method": 4,
+                "connected": false,
+                "count": 2300
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkEmptyRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [579, 623, 42, 72],
+                "lower": [23, 26, 24],
+                "upper": [48, 52, 51],
+                "method": 4,
+                "connected": false,
+                "count": 2300
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkEmptyAbove": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [99, 583, 522, 25],
+                "lower": [52, 55, 53],
+                "upper": [94, 94, 92],
+                "method": 4,
+                "connected": false,
+                "count": 11000
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkEmptyBelow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [99, 715, 522, 25],
+                "lower": [52, 55, 53],
+                "upper": [94, 94, 92],
+                "method": 4,
+                "connected": false,
+                "count": 11000
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkBoardCleared": {
+        "desc": "今日打工已结束。双灰按钮与空列表提示框上下及两边同时成立才收尾。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkAutoIdle", "WorkEmptyLeft", "WorkEmptyRight", "WorkEmptyAbove", "WorkEmptyBelow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchFinish"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.WorkBoardCleared",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "WorkAutoIdle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkClaimDone", "WorkAutoGrayLeft", "WorkAutoGrayRight", "WorkAutoGrayFill"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "desc": "只提供双灰按钮判据。仍需检查列表内容，不能据此认定今天没有任务。"
+    },
+    "WorkAutoMatch": {
+        "enabled": false,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkClaimDone", "WorkAutoLeft", "WorkAutoRight", "WorkAutoFill", "DispatchQuickList"],
+                "box_index": 3
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["WorkAutoConfirm"],
+        "post_wait_freezes": {
+            "time": 270,
+            "target": [173, 1176, 371, 73],
+            "timeout": 2250
+        },
+        "desc": "仅在全表所有可派项均不超过缺额时，打开一次官方一键打工。"
+    },
+    "WorkAutoSent": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkClaimDone"]
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["DispatchScan"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.WorkAutoSent",
+                "display": ["log"]
+            }
+        }
+    },
+    "WorkAutoDimPin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_dim_pin.png"],
+                "roi": [8, 38, 64, 85],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoHeader": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_header.png"],
+                "roi": [134, 127, 80, 76],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoSelected": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_tick.png"],
+                "roi": [104, 277, 62, 696],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoCancelEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_cancel.png"],
+                "roi": [172, 999, 49, 73],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoSubmitLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_left.png"],
+                "roi": [370, 996, 62, 76],
+                "method": 10001,
+                "threshold": 0.945
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoSubmitRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["work/auto_right.png"],
+                "roi": [490, 996, 62, 76],
+                "method": 10001,
+                "threshold": 0.945
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoSubmitColor": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [383, 1012, 153, 46],
+                "lower": [218, 85, 0],
+                "upper": [255, 171, 75],
+                "connected": false,
+                "count": 5000,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoConfirm": {
+        "enabled": false,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "WorkAutoDimPin",
+                    "WorkAutoHeader",
+                    "WorkAutoSelected",
+                    "WorkAutoCancelEdge",
+                    "WorkAutoSubmitLeft",
+                    "WorkAutoSubmitRight",
+                    "WorkAutoSubmitColor",
+                    "DispatchQuickPanel"
+                ],
+                "box_index": 6
+            }
+        },
+        "timeout": 18000,
+        "desc": "全表已核实。仅接受已勾选的系统编队，重扫后缺额由逐项派遣补足。",
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["WorkAutoSent"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.WorkAutoConfirm",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "WorkAutoRunning": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [497, 279, 109, 37],
+                "lower": [222, 213, 200],
+                "upper": [255, 249, 242],
+                "connected": false,
+                "count": 2700,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "WorkAutoAfterReceipt": {
+        "desc": "领取成功后先核对空列表，否则从灰色按钮确认已领完。",
+        "next": ["WorkBoardCleared", "WorkDispatch"],
+        "timeout": 15000,
+        "rate_limit": 250
+    },
+    "DispatchQuickList": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 3000,
+        "desc": "再次对照刚读完的完整清单，复核所有实例、状态和目标数量。"
+    },
+    "DispatchQuickPanel": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 3000,
+        "desc": "检查本任务仍持有未超额的整批计划，跨日不点确认。"
+    }
+}

@@ -1,0 +1,517 @@
+{
+    "AtHomepage_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MainPage_Template", "NavDrink"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "desc": "拳头和右下饮料同帧可见。返回拳头位置，兼容侧栏展开和折叠。"
+    },
+    "BackToHomepage_Template": {
+        "timeout": 8000,
+        "rate_limit": 250,
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "NavSslRetry",
+                    "StartupTimedOut",
+                    "RewardPopupClose_Template",
+                    "BattleRefillCancel",
+                    "NavCancelPurchase",
+                    "NavGuildSignClose",
+                    "PressBackToHomepage_Template",
+                    "NavGoHome",
+                    "NavReturn"
+                ]
+            }
+        },
+        "next": ["CheckHomepage_Template"],
+        "desc": "仅在可处理的非主页界面命中。可作 JumpBack 候选，主页和未知画面不进入。"
+    },
+    "CheckHomepage_Template": {
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]NavSslRetry",
+            "[JumpBack]StartupTimedOut",
+            "[JumpBack]TapToStart",
+            "AtHomepage_Template",
+            "[JumpBack]RewardPopupClose_Template",
+            "[JumpBack]BattleRefillCancel",
+            "[JumpBack]NavCancelPurchase",
+            "[JumpBack]NavGuildSignClose",
+            "[JumpBack]PressBackToHomepage_Template",
+            "[JumpBack]NavGoHome",
+            "[JumpBack]NavReturn"
+        ],
+        "desc": "从已知界面回到主页。每次最多做一个动作，重新识别后才继续。未知页或次数耗尽时超时失败。"
+    },
+    "NavSslButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [283, 723, 154, 47],
+                "lower": [225, 198, 0],
+                "upper": [255, 255, 95],
+                "method": 4,
+                "connected": false,
+                "count": 5300
+            }
+        },
+        "timeout": 8000
+    },
+    "NavSslHeader": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [235, 427, 250, 48],
+                "lower": [175, 0, 186],
+                "upper": [255, 40, 255],
+                "method": 4,
+                "connected": false,
+                "count": 8500
+            }
+        },
+        "timeout": 8000
+    },
+    "NavSslRetry": {
+        "desc": "游戏内断线提示。仅确认单黄键、紫标题和原始 SSL 错误，不重放之前的领取或购买。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavSslButton", "NavSslHeader", "StartupSslMessage"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [255, 711, 206, 73],
+            "timeout": 2200
+        },
+        "max_hit": 2,
+        "timeout": 10000
+    },
+    "PressBackToHomepage_Template": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": [4]
+            }
+        },
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StartupRecommendationVisible"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1130, 720, 135],
+            "timeout": 2200
+        },
+        "max_hit": 1,
+        "desc": "仅在推荐弹窗发 Android 返回键，不改变复选框状态。"
+    },
+    "MainPage_Template": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["MainPageTarget.png"],
+                "method": 10001,
+                "roi": [278, 994, 168, 152],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavDrink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/drink.png"],
+                "method": 10001,
+                "roi": [554, 1137, 101, 108],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavBack": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/back.png"],
+                "method": 10001,
+                "roi": [0, 1174, 87, 76],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavHome": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/home.png"],
+                "method": 10001,
+                "roi": [640, 1174, 80, 76],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavGo": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/go.png"],
+                "method": 10001,
+                "roi": [0, 32, 85, 100],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavQuest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/quest.png"],
+                "method": 10001,
+                "roi": [0, 32, 85, 100],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavChapter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/chapter.png"],
+                "method": 10001,
+                "roi": [0, 32, 85, 100],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavEvent": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/event.png"],
+                "method": 10001,
+                "roi": [0, 32, 85, 100],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavCancel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/cancel.png"],
+                "method": 10001,
+                "roi": [164, 765, 77, 89],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavQuantity": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/quantity.png"],
+                "method": 10001,
+                "roi": [497, 672, 125, 82],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavPanel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["navigation/panel.png"],
+                "method": 10001,
+                "roi": [113, 349, 98, 99],
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "NavPurchaseDialog": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavCancel", "NavQuantity", "NavPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "desc": "白色取消按钮边角、加号与最大数量控件、面板棋盘格。"
+    },
+    "NavCancelPurchase": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [259, 811]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [125, 670, 480, 190],
+            "timeout": 2200
+        },
+        "max_hit": 1
+    },
+    "NavGuildSignClose": {
+        "desc": "公会已自动签到入包。沿用完整的签到收据判据，只点一次确认，交还公共回家流程。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GuildSignConfirm"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "timeout": 9000,
+        "rate_limit": 250
+    },
+    "NavHasHome": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "NavGo",
+                    "NavChapter",
+                    "NavEvent",
+                    "BattleChallengeMenu",
+                    "BattleMaterialPage",
+                    "BattleTrialPage",
+                    "BattleTowerPage",
+                    "ExpeditionPage",
+                    "ExpeditionZero",
+                    "SausageResultReady",
+                    "QuestEventPage",
+                    "GuildQuestsReady",
+                    "GuildWishPage",
+                    "SessionRoomReady",
+                    "BattlePreparePage",
+                    "BattleThreeStars",
+                    "BattleOneStar",
+                    "BattleTwoStars",
+                    "BattleZeroStars",
+                    "BattleEventLobby"
+                ]
+            }
+        },
+        "timeout": 8000
+    },
+    "NavGoHome": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavHome", "NavBack", "NavHasHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1130, 720, 135],
+            "timeout": 2200
+        },
+        "max_hit": 3,
+        "desc": "需要分别从任务起点、战斗结算和奖励列表返回主页时，各复核一次导航图标及页面身份。"
+    },
+    "NavGoMenu": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavGo", "BattleModeChallengeHex"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "NavWorkTeam": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "DispatchGold",
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["work_dispatch/dim_title.png"],
+                                "roi": [5, 35, 70, 90],
+                                "method": 10001,
+                                "threshold": 0.92
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["work_dispatch/bar.png"],
+                                "roi": [228, 542, 156, 52],
+                                "method": 10001,
+                                "threshold": 0.98
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["work_dispatch/bar.png"],
+                                "roi": [228, 860, 156, 52],
+                                "method": 10001,
+                                "threshold": 0.98
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["work_dispatch/bar.png"],
+                                "roi": [228, 989, 156, 52],
+                                "method": 10001,
+                                "threshold": 0.98
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "timeout": 10000,
+        "desc": "仅退出无确认弹窗的打工详情页。核对编队按钮、暗色定位针和三条分隔栏，绝不点取消打工。"
+    },
+    "NavHasBack": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "DailyMarketBag",
+                    "PassStore",
+                    "NavGoMenu",
+                    "NavQuest",
+                    "GuildLobbyReady",
+                    "WorkPageReady",
+                    "SessionListReady",
+                    "MailPageReady",
+                    "SausagePageReady",
+                    "GachaPageReady",
+                    "NavProfile",
+                    "NavWorkTeam"
+                ]
+            }
+        },
+        "timeout": 8000
+    },
+    "NavReturn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavBack", "NavHasBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1130, 720, 135],
+            "timeout": 2200
+        },
+        "max_hit": 3
+    },
+    "TaskStartHome": {
+        "desc": "普通任务进入一次公共主页检查，确认拳头与饮料后回到原入口。后续 JumpBack 不再重复。",
+        "next": ["CheckHomepage_Template"],
+        "max_hit": 1,
+        "rate_limit": 200,
+        "timeout": 15000
+    },
+    "NavPortrait": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/profile_portrait.png"],
+                "roi": [0, 37, 81, 84],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "NavFile": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/profile_file.png"],
+                "roi": [155, 1175, 98, 78],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "NavProfile": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavBack", "NavPortrait", "NavFile"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "desc": "仅在从个人档案返回主页时识别返回键和两枚图标，不打开档案或读取账号信息。"
+    }
+}

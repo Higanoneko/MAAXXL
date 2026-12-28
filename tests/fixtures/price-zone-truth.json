@@ -1,0 +1,28 @@
+{
+    "_comment": "MarketItemColor_All.png 的逐格真实状态（gem=钻石结算, coin=金币结算, sold=已售完）。键是商品名行的 y，值是每格状态；tools/measure_price_bg.py 用它复核判据。",
+    "image": "MarketItemColor_All.png",
+    "threshold_brightness": 280,
+    "rows": {
+        "540": [
+            "gem",
+            "gem",
+            "gem",
+            "gem",
+            "gem"
+        ],
+        "726": [
+            "gem",
+            "gem",
+            "gem",
+            "gem",
+            "gem"
+        ],
+        "912": [
+            "gem",
+            "gem",
+            "coin",
+            "coin",
+            "coin"
+        ]
+    }
+}

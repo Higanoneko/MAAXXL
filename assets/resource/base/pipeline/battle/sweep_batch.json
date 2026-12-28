@@ -1,0 +1,193 @@
+{
+    "BatchRatio": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [248, 662, 307, 31],
+                "expected": ["^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchTotal": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [413, 742, 98, 31],
+                "expected": ["^([1-9][0-9]{0,5}|[1-9][0-9]{0,2},[0-9]{3})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchKnob": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/knob_left.png", "sweep/knob_mid.png", "sweep/knob_right.png"],
+                "roi": [204, 684, 310, 48],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchMaxIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/max.png"],
+                "roi": [554, 680, 58, 58],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchTotalPower": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["sweep/total_power.png", "sweep/total_power_alt.png", "sweep/total_power_long.png"],
+                "roi": [397, 735, 75, 44],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchDialog": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SweepDialog", "MaterialSweepDialog"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BatchSelect": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.SweepPlan"
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Battle.SweepRoute"
+            }
+        },
+        "attach": {
+            "routes": ["BatchReady", "BatchMax", "BatchSlide"]
+        },
+        "next": ["BatchReady", "BatchMax", "BatchSlide"],
+        "on_error": [],
+        "desc": "读取实际余额、所选/最大场数和总价，选取游戏可用上限与手填剩余场数中的较小值。"
+    },
+    "BatchMax": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BatchDialog", "BatchMaxIcon"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 270,
+            "target": [159, 482, 447, 289],
+            "timeout": 2500
+        },
+        "rate_limit": 230,
+        "next": ["SweepRejectGem", "MaterialSweepRejectGem", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
+        "desc": "只按亮起的最大按钮。若已在上限则直接复核。"
+    },
+    "BatchSlide": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BatchDialog", "BatchKnob"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [227, 709, 1, 1],
+                "end": [227, 709, 1, 1],
+                "duration": 420
+            }
+        },
+        "post_wait_freezes": {
+            "time": 270,
+            "target": [159, 482, 447, 289],
+            "timeout": 2500
+        },
+        "rate_limit": 230,
+        "next": ["SweepRejectGem", "MaterialSweepRejectGem", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
+        "desc": "用已核实的当前格与目标格覆盖起止位置。仅拖动滑块，不点加减。"
+    },
+    "BatchAdjust": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.SweepPlan"
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Battle.SweepRoute"
+            }
+        },
+        "attach": {
+            "routes": ["BatchReady", "BatchMax", "BatchSlide"]
+        },
+        "next": ["BatchReady", "BatchMax", "BatchSlide"],
+        "on_error": [],
+        "desc": "移动后重读同一面板的新扣减。最多调整两次，仍不符则取消。"
+    },
+    "BatchReady": {
+        "timeout": 9000,
+        "next": ["[Anchor]BatchCheck"],
+        "desc": "场数已确定，只回到原关卡专用的最后一次费用复核。"
+    },
+    "SweepReview": {
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["SweepRejectGem", "FarmLastPass", "SweepConfirm", "SweepCancel"]
+    },
+    "MaterialWorkshopReview": {
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "MaterialWorkshopConfirm", "MaterialSweepCancel"]
+    },
+    "MaterialGymReview": {
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "MaterialGymConfirm", "MaterialSweepCancel"]
+    },
+    "StoryHardReview": {
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "StoryHardConfirm", "MaterialSweepCancel"]
+    },
+    "EventFarmReview": {
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["SweepRejectGem", "EventFarmLastPass", "EventFarmConfirm", "SweepCancel"]
+    }
+}

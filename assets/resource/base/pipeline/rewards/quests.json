@@ -1,0 +1,1762 @@
+{
+    "QuestDailyEnergy": {
+        "desc": "刷关前提前领取每日任务奖励。日活满 20 领取 20 体力，游戏会同时结算其他已解锁宝箱。",
+        "anchor": {
+            "QuestCheckFirst": "QuestEnergyAlready",
+            "QuestOnlyFirst": "QuestEnergyInspect",
+            "QuestFirstPaid": "QuestEnergyReceived"
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]TaskStartHome", "QuestDaily"]
+    },
+    "QuestEnergyInspect": {
+        "desc": "每日一键领取灰态已核实。只检查第一个宝箱，等待可领、已领或未解锁三种状态。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest20", "QuestEnergyAlready", "QuestEnergyBelow"]
+    },
+    "QuestEnergyAlready": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyInspect", "QuestChest1Plain"],
+                "box_index": 0
+            }
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.QuestEnergyAlready",
+                "display": ["log", "toast"]
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "QuestEnergyBelow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyQuiet", "QuestChest1Locked"],
+                "box_index": 0
+            }
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.QuestEnergyBelow",
+                "display": ["log", "toast"]
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "QuestEnergyReceived": {
+        "desc": "首档已弹出奖励且同一位置已变为绿色普通箱。",
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.QuestEnergyReceived",
+                "display": ["log", "toast"]
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyChest20Confirmed"],
+                "box_index": 0
+            }
+        }
+    },
+    "QuestChest1Locked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/weekly_last.png"],
+                "roi": [213, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000,
+        "desc": "复用未解锁白箱图标，检测每日首档。证据与测量见 tools/measure_quests.py。"
+    },
+    "QuestRewards": {
+        "desc": "先取常规三个页签，再领取已激活月卡，最后进入当前活动。未开放的通行证不参与识别。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]TaskStartHome", "[JumpBack]QuestRegularRewards", "[JumpBack]MonthPass", "QuestEvent"]
+    },
+    "QuestRegularRewards": {
+        "desc": "常规任务列表只打开一次。每日和每周完成后结束本子流程，里程碑结束再回主页。",
+        "max_hit": 1,
+        "anchor": {
+            "QuestStayOnTabs": "QuestTabComplete"
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDaily", "[JumpBack]QuestWeekly", "QuestMilestones"]
+    },
+    "QuestTabComplete": {
+        "desc": "本页已确认领取按钮和宝箱状态，回到常规任务分流切换下一页签。",
+        "timeout": 12000,
+        "rate_limit": 250
+    },
+    "QuestDaily": {
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "QuestDailyInspect",
+            "QuestDailySwitch",
+            "[JumpBack]QuestOpenRegular",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "max_hit": 1
+    },
+    "QuestWeekly": {
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "QuestWeeklyInspect",
+            "QuestWeeklySwitch",
+            "[JumpBack]QuestOpenRegular",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "max_hit": 1
+    },
+    "QuestMilestones": {
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "QuestMilestonesInspect",
+            "QuestMilestonesSwitch",
+            "[JumpBack]QuestOpenRegular",
+            "[JumpBack]BackToHomepage_Template"
+        ]
+    },
+    "QuestEvent": {
+        "desc": "只处理当前活动的上期任务，不点击出发、商店或下期页签。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "QuestEventInspect",
+            "QuestEventTicket",
+            "QuestEventCard",
+            "QuestEventMenu",
+            "QuestEventGo",
+            "[JumpBack]BackToHomepage_Template"
+        ]
+    },
+    "QuestClipboard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/clipboard.png"],
+                "roi": [624, 339, 78, 77],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestOpenRegular": {
+        "desc": "任务剪贴板与主页拳头、饮料同帧。点击后先确认任一任务页签，避免加载中重入。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestClipboard", "AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestRegularPage"]
+    },
+    "QuestRegularPage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["QuestDailyInspect", "QuestWeeklyInspect", "QuestMilestonesInspect"]
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyCoin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/daily_coin.png"],
+                "roi": [130, 308, 50, 43],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyCoin": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/weekly_coin.png"],
+                "roi": [130, 308, 50, 43],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 1108, 240, 48],
+                "method": 4,
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 7900
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailySwitch": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestRegularPage"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [120, 1132]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1100, 720, 144],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyInspect"]
+    },
+    "QuestWeeklyTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [240, 1108, 240, 48],
+                "method": 4,
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 7900
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklySwitch": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestRegularPage"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [360, 1132]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1100, 720, 144],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyInspect"]
+    },
+    "QuestMilestonesTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [480, 1108, 240, 48],
+                "method": 4,
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 7900
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestMilestonesSwitch": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestRegularPage"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [600, 1132]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 1100, 720, 144],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestMilestonesInspect"]
+    },
+    "QuestEventGo": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestEventMenu"]
+    },
+    "QuestEventMenu": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleModeEventArrow", "BattleModeChallengeHex", "NavGo"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestEventCard"]
+    },
+    "QuestEventCard": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventCard", "BattleEventHeader", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [229, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestEventTicket"]
+    },
+    "QuestEventTicket": {
+        "desc": "确认活动页出发文字后，点击任务文字中心。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEventLobby", "BattleEventTicket"],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestEventInspect"]
+    },
+    "QuestEventClipboard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/event_clipboard.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestEventPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventClipboard", "NavBack", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestEventFirstTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 1108, 360, 48],
+                "method": 4,
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 12500
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestGoldLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gold_left.png"],
+                "roi": [270, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestGoldRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gold_right.png"],
+                "roi": [400, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestClaimReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestGoldLeft", "QuestGoldRight"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestGrayLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gray_left.png"],
+                "roi": [270, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestGrayRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/gray_right.png"],
+                "roi": [400, 1178, 50, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestClaimEmpty": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestGrayLeft", "QuestGrayRight"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavQuest", "NavBack", "QuestDailyTab", "QuestDailyCoin"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestCheckFirst", "QuestDailyDone", "QuestDailyClaim"]
+    },
+    "QuestDailyClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyInspect", "QuestClaimReady"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [359, 1212]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "QuestDailyDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "QuestDailyDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyInspect", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[Anchor]QuestOnlyFirst",
+            "QuestDailyFinalClaimed",
+            "QuestDailyFinalLocked",
+            "QuestDailyEarlierChests",
+            "QuestDailyChest100",
+            "QuestDailyChest80",
+            "QuestDailyChest60",
+            "QuestDailyChest40",
+            "QuestDailyChest20",
+            "QuestActivityUnverified"
+        ]
+    },
+    "QuestWeeklyInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavQuest", "NavBack", "QuestWeeklyTab", "QuestWeeklyCoin"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone", "QuestWeeklyClaim"]
+    },
+    "QuestWeeklyClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyInspect", "QuestClaimReady"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [359, 1212]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "QuestWeeklyDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "QuestWeeklyDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyInspect", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "QuestWeeklyFinalClaimed",
+            "QuestWeeklyFinalLocked",
+            "QuestWeeklyEarlierChests",
+            "QuestWeeklyChest1000",
+            "QuestWeeklyChest800",
+            "QuestWeeklyChest600",
+            "QuestWeeklyChest400",
+            "QuestWeeklyChest200",
+            "QuestActivityUnverified"
+        ]
+    },
+    "QuestMilestonesInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavQuest", "NavBack", "QuestMilestonesTab"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestMilestonesDone", "QuestMilestonesClaim"]
+    },
+    "QuestMilestonesClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestMilestonesInspect", "QuestClaimReady"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [359, 1212]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "QuestMilestonesDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "QuestMilestonesDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestMilestonesInspect", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "QuestEventInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventPage", "QuestEventFirstTab"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestEventDone", "QuestEventClaim"]
+    },
+    "QuestEventClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventInspect", "QuestClaimReady"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [359, 1212]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "QuestEventDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "QuestEventDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventInspect", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "QuestCloseReward": {
+        "desc": "四个页签各最多提交一次。每次须看见奖励弹层，关闭后只确认本次提交所属的原页灰态。",
+        "next": ["[Anchor]QuestAfterClaim"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [362, 901]
+            }
+        },
+        "max_hit": 4,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250
+    },
+    "QuestDailyActivityTicks": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/daily_ticks.png"],
+                "roi": [286, 214, 147, 53],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyFinalChest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/daily_last.png"],
+                "roi": [546, 309, 46, 40],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyFinalChest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/weekly_last.png"],
+                "roi": [546, 309, 46, 40],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest1Icon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [213, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest1Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [202, 305, 66, 45],
+                "method": 4,
+                "lower": [0, 165, 145],
+                "upper": [140, 255, 245],
+                "count": 120,
+                "connected": false
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest1Plain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [213, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest2Icon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [297, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest2Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [286, 305, 66, 45],
+                "method": 4,
+                "lower": [0, 165, 145],
+                "upper": [140, 255, 245],
+                "count": 120,
+                "connected": false
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest2Plain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [297, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest3Icon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [380, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest3Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [369, 305, 66, 45],
+                "method": 4,
+                "lower": [0, 165, 145],
+                "upper": [140, 255, 245],
+                "count": 120,
+                "connected": false
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest3Plain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [380, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest4Icon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [463, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest4Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [452, 305, 66, 45],
+                "method": 4,
+                "lower": [0, 165, 145],
+                "upper": [140, 255, 245],
+                "count": 120,
+                "connected": false
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest4Plain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [463, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest5Icon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [547, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest5Glow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [536, 305, 66, 45],
+                "method": 4,
+                "lower": [0, 165, 145],
+                "upper": [140, 255, 245],
+                "count": 120,
+                "connected": false
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestChest5Plain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/chest.png"],
+                "roi": [547, 310, 44, 40],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyActivityTicks": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/weekly_tick.png"],
+                "roi": [322, 206, 76, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyBell": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/weekly_bell.png"],
+                "roi": [322, 206, 76, 67],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyNotice": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/tab_notice.png"],
+                "roi": [203, 1096, 41, 35],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyClear": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/tab_clear.png"],
+                "roi": [203, 1096, 41, 35],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyQuiet": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestDailyClear"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyPending": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestDailyNotice"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyFinalClaimed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyQuiet", "QuestDailyActivityTicks", "QuestDailyFinalChest"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestStayOnTabs", "CheckHomepage_Template"]
+    },
+    "QuestDailyFinalLocked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyQuiet", "QuestWeeklyFinalChest"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestStayOnTabs", "CheckHomepage_Template"]
+    },
+    "QuestDailyEarlierChests": {
+        "desc": "末档已有勾选，只允许检查前四档。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestDailyActivityTicks"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest80", "QuestDailyChest60", "QuestDailyChest40", "QuestDailyChest20"]
+    },
+    "QuestDailyChestClose": {
+        "desc": "每个宝箱须单独确认奖励层，点击一次后只等原页返回。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [362, 901]
+            }
+        },
+        "max_hit": 5,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChestReturn"]
+    },
+    "QuestDailyChestReturn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyChest20": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestChest1Icon", "QuestChest1Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [235, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest20Reward"]
+    },
+    "QuestDailyChest20Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDailyChestClose", "QuestDailyChest20Confirmed"]
+    },
+    "QuestDailyChest20Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestChest1Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestFirstPaid", "QuestDailyDone"]
+    },
+    "QuestDailyChest40": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestChest2Icon", "QuestChest2Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [319, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest40Reward"]
+    },
+    "QuestDailyChest40Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDailyChestClose", "QuestDailyChest40Confirmed"]
+    },
+    "QuestDailyChest40Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestChest2Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyDone"]
+    },
+    "QuestDailyChest60": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestChest3Icon", "QuestChest3Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [402, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest60Reward"]
+    },
+    "QuestDailyChest60Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDailyChestClose", "QuestDailyChest60Confirmed"]
+    },
+    "QuestDailyChest60Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestChest3Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyDone"]
+    },
+    "QuestDailyChest80": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestChest4Icon", "QuestChest4Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [485, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest80Reward"]
+    },
+    "QuestDailyChest80Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDailyChestClose", "QuestDailyChest80Confirmed"]
+    },
+    "QuestDailyChest80Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestChest4Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyDone"]
+    },
+    "QuestDailyChest100": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyPending", "QuestChest5Icon", "QuestChest5Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [569, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestDailyChest100Reward"]
+    },
+    "QuestDailyChest100Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestDailyChestClose", "QuestDailyChest100Confirmed"]
+    },
+    "QuestDailyChest100Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestDailyDone", "QuestChest5Plain", "QuestDailyActivityTicks"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestDailyDone"]
+    },
+    "QuestWeeklyNotice": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/tab_notice.png"],
+                "roi": [443, 1096, 41, 35],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyClear": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["quests/tab_clear.png"],
+                "roi": [443, 1096, 41, 35],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyQuiet": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestWeeklyClear"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyPending": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestWeeklyNotice"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyFinalClaimed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyQuiet", "QuestWeeklyActivityTicks", "QuestChest5Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestStayOnTabs", "CheckHomepage_Template"]
+    },
+    "QuestWeeklyFinalLocked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyQuiet", "QuestWeeklyFinalChest"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestStayOnTabs", "CheckHomepage_Template"]
+    },
+    "QuestWeeklyEarlierChests": {
+        "desc": "末档已有勾选，只允许检查前四档。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestWeeklyActivityTicks"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest800", "QuestWeeklyChest600", "QuestWeeklyChest400", "QuestWeeklyChest200"]
+    },
+    "QuestWeeklyChestClose": {
+        "desc": "每个宝箱须单独确认奖励层，点击一次后只等原页返回。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [362, 901]
+            }
+        },
+        "max_hit": 5,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChestReturn"]
+    },
+    "QuestWeeklyChestReturn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyChest200": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestChest1Icon", "QuestChest1Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [235, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest200Reward"]
+    },
+    "QuestWeeklyChest200Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestWeeklyChestClose", "QuestWeeklyChest200Confirmed"]
+    },
+    "QuestWeeklyChest200Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestChest1Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone"]
+    },
+    "QuestWeeklyChest400": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestChest2Icon", "QuestChest2Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [319, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest400Reward"]
+    },
+    "QuestWeeklyChest400Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestWeeklyChestClose", "QuestWeeklyChest400Confirmed"]
+    },
+    "QuestWeeklyChest400Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestChest2Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone"]
+    },
+    "QuestWeeklyChest600": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestChest3Icon", "QuestChest3Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [402, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest600Reward"]
+    },
+    "QuestWeeklyChest600Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestWeeklyChestClose", "QuestWeeklyChest600Confirmed"]
+    },
+    "QuestWeeklyChest600Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestChest3Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone"]
+    },
+    "QuestWeeklyChest800": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestChest4Icon", "QuestChest4Glow"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [485, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest800Reward"]
+    },
+    "QuestWeeklyChest800Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestWeeklyChestClose", "QuestWeeklyChest800Confirmed"]
+    },
+    "QuestWeeklyChest800Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestChest4Plain"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone"]
+    },
+    "QuestWeeklyChest1000": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyPending", "QuestChest5Icon", "QuestChest5Glow", "QuestWeeklyBell"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [569, 330]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyChest1000Reward"]
+    },
+    "QuestWeeklyChest1000Reward": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]QuestWeeklyChestClose", "QuestWeeklyChest1000Confirmed"]
+    },
+    "QuestWeeklyChest1000Confirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestWeeklyDone", "QuestChest5Plain", "QuestWeeklyActivityTicks"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestWeeklyDone"]
+    },
+    "QuestActivityUnverified": {
+        "desc": "无红标而且一键领取已灰，活跃度未知，不点宝箱。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["QuestDailyQuiet", "QuestWeeklyQuiet"]
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[Anchor]QuestStayOnTabs", "CheckHomepage_Template"]
+    }
+}

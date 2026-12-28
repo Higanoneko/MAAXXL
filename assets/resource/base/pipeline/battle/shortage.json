@@ -1,0 +1,455 @@
+{
+    "BattleRefillFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/refill_flag.png"],
+                "roi": [135, 272, 78, 90],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillBefore": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/refill_before.png"],
+                "roi": [366, 598, 60, 62],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/refill_after.png"],
+                "roi": [366, 688, 60, 62],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/refill_arrow.png"],
+                "roi": [326, 646, 68, 58],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillDecline": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [180, 856, 160, 54],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 5450,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillAccept": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [380, 856, 160, 54],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5450,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleRefillFlag",
+                    "BattleRefillBefore",
+                    "BattleRefillAfter",
+                    "BattleRefillArrow",
+                    "BattleRefillAccept",
+                    "BattleRefillDecline"
+                ],
+                "box_index": 5
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [164, 584, 395, 326],
+            "timeout": 2300
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleRefillCancel",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "识别两行能量、兑换箭头和双键，只点左侧取消。公共导航可回跳。",
+        "next": ["BattleRefillDismissed"]
+    },
+    "BattleRefillDismissed": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattlePreparePage", "BattleMaterialPage", "AtHomepage_Template"]
+            }
+        },
+        "timeout": 9000,
+        "desc": "复核补充面板已关闭，再回到公共导航。"
+    },
+    "BattleRefillStop": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRefillCancel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [164, 584, 395, 326],
+            "timeout": 2300
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleRefillStop",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleEnergyCostRed": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [497, 1200, 28, 23],
+                "lower": [204, 0, 0],
+                "upper": [255, 133, 75],
+                "connected": false,
+                "count": 35,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleEnergyLow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStartEnergy", "BattlePreparePage", "BattleStartLit", "BattleEnergyCostRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleEnergyLow",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "有编队和单行闪电时才使用红色数字判断。双费用素材关使用独立模板。"
+    },
+    "BattleMaterialOneRed": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_one_red.png"],
+                "roi": "[Anchor]BattleMaterialRow",
+                "roi_offset": [365, 189, -502, -194],
+                "method": 10001,
+                "threshold": 0.965
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialStartOneRed": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_start_one_red.png"],
+                "roi": [495, 1209, 32, 25],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialOneKnown": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialOne", "BattleMaterialOneRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialStartOneKnown": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialStartOne", "BattleMaterialStartOneRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialTwentyRed": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_twenty_red.png"],
+                "roi": "[Anchor]BattleMaterialRow",
+                "roi_offset": [426, 189, -446, -194],
+                "method": 10001,
+                "threshold": 0.965
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialStartTwentyRed": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_start_twenty_red.png"],
+                "roi": [471, 1186, 59, 27],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialTwentyKnown": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialTwenty", "BattleMaterialTwentyRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialStartTwentyKnown": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialStartTwenty", "BattleMaterialStartTwentyRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialRowRed": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialOneRed", "BattleMaterialTwentyRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialStartRed": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleMaterialStartOneRed", "BattleMaterialStartTwentyRed"]
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleMaterialLow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialPage",
+                    "BattleMaterialStars",
+                    "BattleMaterialRowRed",
+                    "BattleMaterialOneKnown",
+                    "BattleMaterialTwentyKnown"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleMaterialRowBothLow", "BattleMaterialRowNoAttempts", "BattleMaterialRowNoEnergy"],
+        "desc": "先在同一卡片或准备页核实红色费用，再按体力和挑战次数分别记录结束原因。"
+    },
+    "BattleWorkshopShortage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialStartRed",
+                    "BattlePreparePage",
+                    "BattleWorkshopBalance",
+                    "BattleWorkshopStartTicket",
+                    "BattleStartLit",
+                    "BattleMaterialStartOneKnown",
+                    "BattleMaterialStartTwentyKnown"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleMaterialStartBothLow", "BattleMaterialStartNoAttempts", "BattleMaterialStartNoEnergy"],
+        "desc": "先在同一卡片或准备页核实红色费用，再按体力和挑战次数分别记录结束原因。"
+    },
+    "BattleGymShortage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialStartRed",
+                    "BattlePreparePage",
+                    "BattleGymBalance",
+                    "BattleGymStartTicket",
+                    "BattleStartLit",
+                    "BattleMaterialStartOneKnown",
+                    "BattleMaterialStartTwentyKnown"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleMaterialStartBothLow", "BattleMaterialStartNoAttempts", "BattleMaterialStartNoEnergy"],
+        "desc": "先在同一卡片或准备页核实红色费用，再按体力和挑战次数分别记录结束原因。"
+    },
+    "BattleMaterialRowBothLow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialPage", "BattleMaterialOneRed", "BattleMaterialTwentyRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleBothLow",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleMaterialRowNoAttempts": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialPage", "BattleMaterialOneRed", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleNoAttempts",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleMaterialRowNoEnergy": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialPage", "BattleMaterialOne", "BattleMaterialTwentyRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleNoEnergy",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleMaterialStartBothLow": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage", "BattleMaterialStartOneRed", "BattleMaterialStartTwentyRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleBothLow",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleMaterialStartNoAttempts": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage", "BattleMaterialStartOneRed", "BattleMaterialStartTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleNoAttempts",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "BattleMaterialStartNoEnergy": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage", "BattleMaterialStartOne", "BattleMaterialStartTwentyRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleNoEnergy",
+                "display": ["log", "toast"]
+            }
+        }
+    }
+}

@@ -1,0 +1,1592 @@
+{
+    "BattleMaterialStartTwenty": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_start_twenty.png"],
+                "roi": [471, 1186, 59, 27],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMaterialStartOne": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_start_one.png"],
+                "roi": [495, 1209, 32, 25],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMaterialStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_stars.png"],
+                "roi": "[Anchor]BattleMaterialRow",
+                "roi_offset": [425, 94, -441, -185],
+                "method": 10001,
+                "threshold": 0.99
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMaterialOne": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_one.png"],
+                "roi": "[Anchor]BattleMaterialRow",
+                "roi_offset": [365, 189, -502, -194],
+                "method": 10001,
+                "threshold": 0.965
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMaterialTwenty": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_twenty.png"],
+                "roi": "[Anchor]BattleMaterialRow",
+                "roi_offset": [426, 189, -446, -194],
+                "method": 10001,
+                "threshold": 0.965
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChallengeCalendar": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/challenge_schedule.png"],
+                "roi": [267, 1183, 63, 56],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChallengeMenu": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavGo", "BattleChallengeCalendar", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "黄色出击门、挑战日程图标与小屋同时可见。日程遮罩不通过。"
+    },
+    "BattleMaterialArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_arrow.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.83
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopBalance": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/workshop_balance.png"],
+                "roi": [400, 77, 57, 55],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymBalance": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/gym_balance.png"],
+                "roi": [400, 77, 57, 55],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialArrow", "BattleWorkshopBalance"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialArrow", "BattleGymBalance"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMaterialPage": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleWorkshopPage", "BattleGymPage"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleChallengeFromHome": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleChallengeOpen"]
+    },
+    "BattleChallengeOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleModeChallengeHex", "NavGoMenu"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [-31, 2, 0, 0]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleChallengeMenu"]
+    },
+    "BattleWorkshopPreview": {
+        "timeout": 10000,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "BattleWorkshopSelect",
+            "BattleWorkshopEnter",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "rate_limit": 250,
+        "desc": "按选项选择开放的工坊，玩具与果冻共用工坊券。未开启出击时只预览。"
+    },
+    "BattleWorkshopCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/workshop_card.png"],
+                "roi": [216, 181, 66, 950],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopEnter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopCard", "BattleChallengeMenu"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [120, -53, 0, 0]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopSelect"]
+    },
+    "BattleWorkshopSelect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleWorkshopJelly", "BattleWorkshopToy", "BattleMaterialUnavailable"],
+        "rate_limit": 250,
+        "post_wait_freezes": {
+            "time": 220,
+            "target": [93, 178, 537, 510],
+            "timeout": 2100
+        }
+    },
+    "BattleWorkshopJelly": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPage", "BattleWorkshopJellyOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleWorkshopJellyLevel", "BattleWorkshopJellyExpand"],
+        "rate_limit": 250
+    },
+    "BattleWorkshopJellyFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_jelly_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopJellyExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopJellyFolded", "BattleWorkshopPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [502, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopJellyLevel"]
+    },
+    "BattleWorkshopJellyCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_jelly_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopJellyLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopJellyCard", "BattleWorkshopPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleWorkshopJellyVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleWorkshopJellyVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopJellyCard", "BattleWorkshopPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 158, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopShortage", "BattleWorkshopReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleWorkshopStartTicket": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/workshop_start_ticket.png"],
+                "roi": [471, 1209, 31, 25],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopPrepared": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialStartTwenty",
+                    "BattleWorkshopStartTicket",
+                    "BattleMaterialStartOne",
+                    "BattlePreparePage",
+                    "BattleWorkshopBalance",
+                    "BattleStartLit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "同一帧确认准备页、对应材料票、右侧出击键的 20 体力和 1 张票。"
+    },
+    "BattleWorkshopReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "进入准备页后按用户设定选择速通或逐场战斗，数量受体力和入场券限制。",
+        "next": ["BattleWorkshopMode"]
+    },
+    "BattleWorkshopStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPrepared", "BattleMaterialBudget"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 500,
+        "next": ["BattleMaterialResult"],
+        "enabled": true,
+        "desc": "每场都确认准备页、正确票种、1～3 张余票与白色双费用。三星后才允许按上限重新进入。",
+        "anchor": {
+            "MaterialReenter": "BattleWorkshopReenter",
+            "WorkshopRun": "BattleWorkshopStart"
+        }
+    },
+    "BattleGymPreview": {
+        "timeout": 10000,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "BattleGymSelect",
+            "BattleGymEnter",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "rate_limit": 250,
+        "desc": "在开放的健身项目中选择一类，五项共用健身券。未开启出击时只预览。"
+    },
+    "BattleGymCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/gym_card.png"],
+                "roi": [216, 181, 66, 950],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymEnter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymCard", "BattleChallengeMenu"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [97, -45, 0, 0]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymSelect"]
+    },
+    "BattleGymSelect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymFight", "BattleGymJudo", "BattleGymSpin", "BattleGymCardio", "BattleGymYoga", "BattleMaterialUnavailable"],
+        "rate_limit": 250,
+        "post_wait_freezes": {
+            "time": 220,
+            "target": [93, 178, 537, 510],
+            "timeout": 2100
+        }
+    },
+    "BattleGymFight": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage", "BattleGymFightOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymFightLevel", "BattleGymFightExpand"],
+        "rate_limit": 250
+    },
+    "BattleGymFightFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_fight_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymFightExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymFightFolded", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [504, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymFightLevel"]
+    },
+    "BattleGymFightCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_fight_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymFightLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymFightCard", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleGymFightVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleGymFightVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymFightCard", "BattleGymPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 159, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymShortage", "BattleGymReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleGymJudo": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage", "BattleGymJudoOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymJudoLevel", "BattleGymJudoExpand"],
+        "rate_limit": 250
+    },
+    "BattleGymJudoFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_judo_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymJudoExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymJudoFolded", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [504, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymJudoLevel"]
+    },
+    "BattleGymJudoCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_judo_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymJudoLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymJudoCard", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleGymJudoVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleGymJudoVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymJudoCard", "BattleGymPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 159, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymShortage", "BattleGymReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleGymSpin": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage", "BattleGymSpinOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymSpinLevel", "BattleGymSpinExpand"],
+        "rate_limit": 250
+    },
+    "BattleGymSpinFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_spin_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymSpinExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymSpinFolded", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [504, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymSpinLevel"]
+    },
+    "BattleGymSpinCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_spin_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymSpinLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymSpinCard", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleGymSpinVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleGymSpinVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymSpinCard", "BattleGymPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 159, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymShortage", "BattleGymReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleGymCardio": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage", "BattleGymCardioOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymCardioLevel", "BattleGymCardioExpand"],
+        "rate_limit": 250
+    },
+    "BattleGymCardioFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_cardio_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymCardioExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymCardioFolded", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [504, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymCardioLevel"]
+    },
+    "BattleGymCardioCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_cardio_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymCardioLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymCardioCard", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleGymCardioVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleGymCardioVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymCardioCard", "BattleGymPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 159, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymShortage", "BattleGymReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleGymYoga": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPage", "BattleGymYogaOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleGymYogaLevel", "BattleGymYogaExpand"],
+        "rate_limit": 250
+    },
+    "BattleGymYogaFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_yoga_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymYogaExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymYogaFolded", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [504, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymYogaLevel"]
+    },
+    "BattleGymYogaCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_yoga_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymYogaLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymYogaCard", "BattleGymPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleGymYogaVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleGymYogaVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymYogaCard", "BattleGymPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 159, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleGymShortage", "BattleGymReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleGymStartTicket": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/gym_start_ticket.png"],
+                "roi": [471, 1209, 31, 25],
+                "method": 10001,
+                "threshold": 0.97
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleGymPrepared": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialStartTwenty",
+                    "BattleGymStartTicket",
+                    "BattleMaterialStartOne",
+                    "BattlePreparePage",
+                    "BattleGymBalance",
+                    "BattleStartLit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "同一帧确认准备页、对应材料票、右侧出击键的 20 体力和 1 张票。"
+    },
+    "BattleGymReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "进入准备页后按用户设定选择速通或逐场战斗，数量受体力和入场券限制。",
+        "next": ["BattleGymMode"]
+    },
+    "BattleGymStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymPrepared", "BattleMaterialBudget"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 500,
+        "next": ["BattleMaterialResult"],
+        "enabled": true,
+        "desc": "每场都确认准备页、正确票种、1～3 张余票与白色双费用。三星后才允许按上限重新进入。",
+        "anchor": {
+            "MaterialReenter": "BattleGymReenter",
+            "GymRun": "BattleGymStart"
+        }
+    },
+    "BattleWorkshopToy": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopPage", "BattleWorkshopToyOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleWorkshopToyLevel", "BattleWorkshopToyExpand"],
+        "rate_limit": 250
+    },
+    "BattleWorkshopToyFolded": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_toy_folded.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopToyExpand": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopToyFolded", "BattleWorkshopPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [502, 31, -535, -63]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopToyLevel"]
+    },
+    "BattleWorkshopToyCard": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_toy_stage.png"],
+                "roi": [87, 161, 552, 779],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleWorkshopToyLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopToyCard", "BattleWorkshopPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "anchor": "BattleMaterialRow",
+        "rate_limit": 250,
+        "next": ["BattleMaterialLow", "BattleWorkshopToyVerify"],
+        "desc": "记录已展开分类及紧邻卡片的位置，用该卡的相对坐标复核。"
+    },
+    "BattleWorkshopToyVerify": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopToyCard", "BattleWorkshopPage", "BattleMaterialStars", "BattleMaterialOne", "BattleMaterialTwenty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [320, 158, -535, -222]
+            }
+        },
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopShortage", "BattleWorkshopReady"],
+        "desc": "点开已确认的三星素材关卡，仅进入准备页。"
+    },
+    "BattleMaterialPadlock": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_lock.png"],
+                "roi": [229, 161, 53, 623],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000,
+        "desc": "取同帧可见的全部锁。后续子识别仅在每把锁左侧查指定分类的图标，展开其他行后仍能跟随。"
+    },
+    "BattleMaterialUnavailable": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialPage", "BattleMaterialAllLocked"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleMaterialUnavailable",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "仅用于自动选择。所有分类都明确上锁时才跳过，未看清开放项时保留重试。"
+    },
+    "BattleMaterialBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [476, 87, 36, 34],
+                "expected": ["^[1-3]$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000,
+        "desc": "只读取右上角对应入场券的正余额。数量异常或不可读时不出击。"
+    },
+    "BattleWorkshopJellyOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_jelly_folded.png", "battle/material_jelly_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleWorkshopToyOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_toy_folded.png", "battle/material_toy_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleWorkshopReenter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["BattleWorkshopPreview"]
+    },
+    "BattleGymFightOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_fight_folded.png", "battle/material_fight_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGymJudoOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_judo_folded.png", "battle/material_judo_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGymSpinOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_spin_folded.png", "battle/material_spin_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGymCardioOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_cardio_folded.png", "battle/material_cardio_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGymYogaOpen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/material_yoga_folded.png", "battle/material_yoga_opened.png"],
+                "roi": [87, 161, 552, 623],
+                "method": 10001,
+                "threshold": 0.985,
+                "green_mask": true
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleGymReenter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["BattleGymPreview"]
+    },
+    "BattleMaterialResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleMaterialThreeStars"]
+    },
+    "BattleMaterialThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmMaterialMore", "CheckHomepage_Template"],
+        "anchor": {
+            "FarmStep": "BattleMaterialReplayHome"
+        }
+    },
+    "BattleMaterialReplayHome": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavHome", "NavBack", "BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 2,
+        "rate_limit": 250,
+        "next": ["[Anchor]MaterialReenter"],
+        "desc": "仅有下一场额度时回主页，按原入口重新检查所选分类与资源。绝不盲按再次挑战。"
+    },
+    "BattleMaterialBudget": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.MaterialBudget"
+            }
+        },
+        "timeout": 9000,
+        "desc": "本轮已成功提交几场，当前票数就应比首次少几张。不允许用上一场画面继续。"
+    },
+    "BattleWorkshopJellyLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleWorkshopPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_jelly_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleWorkshopJellyLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleWorkshopToyLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleWorkshopPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_toy_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleWorkshopToyLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleWorkshopAllLocked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleWorkshopJellyLocked", "BattleWorkshopToyLocked"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "BattleGymFightLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleGymPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_fight_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleGymFightLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleGymJudoLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleGymPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_judo_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleGymJudoLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleGymSpinLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleGymPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_spin_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleGymSpinLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleGymCardioLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleGymPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_cardio_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleGymCardioLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleGymYogaLocked": {
+        "desc": "只查指定分类图标同一行的锁，不借用相邻分类的标志。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleGymPage",
+                    "BattleMaterialPadlock",
+                    {
+                        "sub_name": "MaterialIcon",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/material_yoga_icon.png"],
+                                "roi": "BattleMaterialPadlock",
+                                "roi_offset": [-154, -14, 47, 32],
+                                "method": 5,
+                                "threshold": 0.93
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.BattleGymYogaLocked",
+                "display": ["log", "toast"]
+            }
+        },
+        "next": ["CheckHomepage_Template"]
+    },
+    "BattleGymAllLocked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleGymFightLocked", "BattleGymJudoLocked", "BattleGymSpinLocked", "BattleGymCardioLocked", "BattleGymYogaLocked"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "BattleMaterialAllLocked": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleWorkshopAllLocked", "BattleGymAllLocked"]
+            }
+        },
+        "timeout": 8000
+    }
+}

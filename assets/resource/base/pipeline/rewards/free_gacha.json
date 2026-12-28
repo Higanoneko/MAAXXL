@@ -1,0 +1,334 @@
+{
+    "CheckHomepage_Gacha": {
+        "desc": "每次进入常驻池核对单抽价格。只抽明确免费的单抽，需券则提示今日已抽取并跳过。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "CloseGachaResult",
+            "GachaReveal",
+            "GachaInspect",
+            "IntoGacha",
+            "[JumpBack]BackToHomepage_Template"
+        ]
+    },
+    "IntoGacha": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "NavDrink"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["GachaInspect"]
+    },
+    "GachaTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_title.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaInfo": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_info.png"],
+                "roi": [624, 146, 80, 84],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaPageReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaTitle", "GachaInfo", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaPageReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["GachaTicketOnly", "ClickFreeGacha"]
+    },
+    "GachaRegularPool": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_pool.png"],
+                "roi": [260, 1012, 180, 148],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaSingleMark": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_single.png"],
+                "roi": [106, 875, 71, 95],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaRegularSingle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaPageReady", "GachaRegularPool", "GachaSingleMark"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaTicketPrice": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_ticket.png"],
+                "roi": [247, 903, 90, 42],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaTicketOnly": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaRegularSingle", "GachaTicketPrice"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GachaTicketOnly",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "GachaFreeBadge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gache_free.png"],
+                "roi": [235, 889, 116, 68],
+                "method": 5,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaFreeText": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [279, 905, 54, 36],
+                "expected": "(?i)^\\s*Free\\s*$",
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "ClickFreeGacha": {
+        "desc": "仅点一次常驻池 Free。已开门直接等待结果，未开门仅处理已确认的触摸提示。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaRegularSingle", "GachaFreeBadge", "GachaFreeText"],
+                "box_index": 2
+            }
+        },
+        "timeout": 60000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["CloseGachaResult", "GachaReveal"]
+    },
+    "GachaResultOne": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_ticket.png"],
+                "roi": [247, 1110, 90, 42],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaResultTen": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_ten.png", "rewards/gacha_ten_light.png"],
+                "roi": [508, 1105, 100, 52],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaCloseEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_close_edge.png"],
+                "roi": [274, 1179, 47, 65],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaCloseFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [283, 1188, 153, 46],
+                "lower": [225, 215, 203],
+                "upper": [255, 249, 238],
+                "connected": false,
+                "count": 5800
+            }
+        },
+        "timeout": 8000
+    },
+    "GachaResultReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaResultOne", "GachaResultTen", "GachaCloseEdge", "GachaCloseFill"],
+                "box_index": 3
+            }
+        },
+        "timeout": 8000
+    },
+    "CloseGachaResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaResultReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["GachaDrawConfirmed"]
+    },
+    "GachaDoorPlate": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_door.png"],
+                "roi": [51, 353, 124, 138],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "GachaHangingSign": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/gacha_wood.png"],
+                "roi": [252, 83, 207, 169],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "GachaTouchGlow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [232, 1011, 254, 92],
+                "lower": [160, 0, 170],
+                "upper": [255, 166, 255],
+                "connected": false,
+                "count": 4500,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "GachaReveal": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaDoorPlate", "GachaHangingSign", "GachaTouchGlow"],
+                "box_index": 2
+            }
+        },
+        "timeout": 45000,
+        "desc": "木门和悬挂牌同时可见，只点底部紫色触摸提示一次。禁止重按单抽。",
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["CloseGachaResult"]
+    },
+    "GachaDrawConfirmed": {
+        "desc": "关闭结果后复核单抽已需用券。此处是正常收尾，不显示跳过提示。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GachaTicketOnly"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "next": ["CheckHomepage_Template"]
+    }
+}

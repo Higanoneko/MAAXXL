@@ -1,0 +1,134 @@
+{
+    "MarketNoticeIcon_Template": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    195,
+                    941,
+                    48,
+                    48
+                ],
+                "template": [
+                    "have_notice.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": 0.68
+            }
+        },
+        "timeout": 10000
+    },
+    "HomeMarketNotice_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "AtHomepage_Template",
+                    "MarketNoticeIcon_Template"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "EnergyNoticeIcon_Template": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    575,
+                    335,
+                    48,
+                    48
+                ],
+                "template": [
+                    "have_notice.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": 0.71
+            }
+        },
+        "timeout": 10000
+    },
+    "HomeEnergyNotice_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "AtHomepage_Template",
+                    "EnergyNoticeIcon_Template"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "MailNoticeIcon_Template": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    36,
+                    255,
+                    48,
+                    48
+                ],
+                "template": [
+                    "have_notice.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": 0.76
+            }
+        },
+        "timeout": 10000
+    },
+    "HomeMailNotice_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "AtHomepage_Template",
+                    "MailNoticeIcon_Template"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "QuestNoticeIcon_Template": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    661,
+                    340,
+                    48,
+                    48
+                ],
+                "template": [
+                    "have_notice.png"
+                ],
+                "green_mask": true,
+                "method": 10001,
+                "threshold": 0.69
+            }
+        },
+        "timeout": 10000
+    },
+    "HomeQuestNotice_Template": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "AtHomepage_Template",
+                    "QuestNoticeIcon_Template"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    }
+}

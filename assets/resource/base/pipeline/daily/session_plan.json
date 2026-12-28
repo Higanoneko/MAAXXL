@@ -1,0 +1,1273 @@
+{
+    "SessionPlanBegin": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "enabled": true,
+        "attach": {
+            "room": 0
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Rooms.Route"
+            }
+        },
+        "anchor": {
+            "SessionPlanDecide": "SessionDailyDecide",
+            "SessionGameReturn": "SessionLeave",
+            "SessionExchangeReturn": "SessionLeave"
+        },
+        "rate_limit": 250,
+        "next": ["SessionHarvest", "SessionPlanSettled"],
+        "desc": "预先领取放置，灰态复核通过后再配置。room=0 自动，其余固定房间。"
+    },
+    "SessionHarvest": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionClaim"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionHarvestReceipt", "SessionPlanSettled", "[JumpBack]SessionDeclineMemory", "[JumpBack]SessionDismissLevel"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 4
+    },
+    "SessionHarvestReceipt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionClaimResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "next": ["SessionPlanSettled", "[JumpBack]SessionDeclineMemory", "[JumpBack]SessionDismissLevel"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [360, 910]
+            }
+        },
+        "max_hit": 4,
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 430, 720, 432],
+            "timeout": 2300
+        }
+    },
+    "SessionPlanSettled": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDone"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionPlanList"]
+    },
+    "SessionThirdFilm": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/film.png"],
+                "roi": [590, 833, 130, 43],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 10000,
+        "desc": "第三舱从左向右滑入。检查最右侧胶片，避开 63-daily-roster 的半屏动画。"
+    },
+    "SessionThirdEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/enter.png"],
+                "roi": [542, 1014, 50, 64],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [550, 1022, 156, 48],
+                "lower": [169, 0, 176],
+                "upper": [223, 55, 247],
+                "count": 4600,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdStable": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionThirdFilm", "SessionThirdLocked"]
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFinalBoard": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady", "SessionThirdStable"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionBondLevelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [307, 435, 210, 29],
+                "expected": [
+                    "契合度等[级級]\\s*(?:[0-9][0-9]?|MAX)$",
+                    "契合度等級\\s*(?:[0-9][0-9]?|MAX)$",
+                    "(?i)Bond\\s*LV[.]?\\s*(?:[0-9][0-9]?|MAX)$",
+                    "(?i)相性度Lv[.]?\\s*(?:[0-9][0-9]?|MAX)$"
+                ],
+                "threshold": 0.74,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionBondLevelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [307, 435, 210, 29],
+                "expected": ["적합도\\s*레벨\\s*(?:[0-9][0-9]?|MAX)$"],
+                "threshold": 0.74,
+                "only_rec": true,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionBondLevel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionBondLevelBase", "SessionBondLevelKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanList": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 16000,
+        "rate_limit": 250,
+        "next": [
+            "SessionPlanSetup",
+            "SessionPlanRoster",
+            "SessionPlanRelease",
+            "SessionPlanProbe",
+            "SessionPlanUse",
+            "SessionPlanAllFull",
+            "SessionPlanUnknownRank",
+            "SessionNoRoom"
+        ],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Rooms.Route"
+            }
+        },
+        "attach": {
+            "routes": [
+                "SessionPlanSetup",
+                "SessionPlanRoster",
+                "SessionPlanRelease",
+                "SessionPlanProbe",
+                "SessionPlanUse",
+                "SessionPlanAllFull",
+                "SessionPlanUnknownRank",
+                "SessionNoRoom"
+            ]
+        }
+    },
+    "SessionPlanProbe": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanDraw", "SessionPlanFull"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionPlanDraw": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRemaining"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]SessionPlanDecide"],
+        "desc": "首次明确出现抽牌时直接使用该舱，不再比较等级。"
+    },
+    "SessionPlanFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Rooms.Route"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanBack"]
+    },
+    "SessionPlanBack": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanList"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionPlanUse": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["[Anchor]SessionPlanDecide"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionPlanUnknownRank": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFinalBoard"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionPlanUnknownRank",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionSetupOrange": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [190, 1188, 154, 46],
+                "lower": [224, 82, 0],
+                "upper": [255, 158, 86],
+                "count": 4600,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanSetup": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFinalBoard", "SessionAnyEmpty", "SessionSetupOrange"],
+                "box_index": 2
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPickerScan"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionPickerDivider": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/picker.png"],
+                "roi": [302, 460, 116, 47],
+                "method": 10001,
+                "threshold": 0.88
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPickerAccept": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [282, 1188, 155, 46],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "count": 4800,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPickerHearts": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "session/heart_0.png",
+                    "session/heart_1.png",
+                    "session/heart_2.png",
+                    "session/heart_3.png",
+                    "session/heart_4.png",
+                    "session/heart_5.png"
+                ],
+                "roi": [90, 564, 618, 595],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPickerPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionTitleLink", "SessionListFilm", "SessionPickerDivider", "NavBack", "SessionPickerAccept", "SessionPickerHearts"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPickerScan": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 19000,
+        "rate_limit": 250,
+        "next": ["SessionPlanTurn", "SessionPlanScroll", "SessionPlanPick", "SessionPlanCancel"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Rooms.Route"
+            }
+        },
+        "attach": {
+            "routes": ["SessionPlanTurn", "SessionPlanScroll", "SessionPlanPick", "SessionPlanCancel"]
+        }
+    },
+    "SessionPickerArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/next_room.png"],
+                "roi": [563, 271, 97, 87],
+                "method": 5,
+                "threshold": 0.72
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanTurn": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionPickerPage", "SessionPickerArrow"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPickerScan"],
+        "post_wait_freezes": {
+            "time": 400,
+            "target": [7, 225, 187, 245],
+            "timeout": 2500
+        },
+        "max_hit": 9,
+        "desc": "只在已核实的配置页切换房间。换舱后重新识别进度和伙伴列表。"
+    },
+    "SessionPlanScroll": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionPickerPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [365, 965, 1, 1],
+                "end": [365, 805, 1, 1],
+                "duration": 750
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPickerScan"],
+        "max_hit": 120,
+        "post_wait_freezes": {
+            "time": 450,
+            "target": [20, 581, 678, 564],
+            "timeout": 2900
+        },
+        "desc": "约一行。每次核实卡面内容是否有变化，按相同内容或 40 屏停止。"
+    },
+    "SessionPlanCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionPickerPage", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanList"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 1,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionPlanCancel",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionPlanRelease": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanConfirmRelease"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "desc": "返回后同帧复核结算灰态、三间状态、目标完整粉条、MAX 文字与同一行的解除键。"
+    },
+    "SessionCleanHeader": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/release.png"],
+                "roi": [137, 430, 78, 96],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionCleanLeft": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [183, 699, 154, 47],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "count": 5200,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionCleanRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [383, 699, 154, 47],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "count": 5200,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionCleanNoticeBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [117, 547, 493, 104],
+                "expected": ["解除后将进入\\s*15\\s*秒清洁中", "解除後將進入\\s*15\\s*秒清潔中", "(?i)15\\s*[- ]?second\\s*cleaning\\s*period", "15\\s*秒間清掃中"],
+                "threshold": 0.84,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionCleanNoticeKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [117, 547, 493, 104],
+                "expected": ["15\\s*초\\s*동안\\s*청소\\s*중"],
+                "threshold": 0.84,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionCleanNotice": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionCleanNoticeBase", "SessionCleanNoticeKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionReleaseSafe": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionCleanHeader", "SessionCleanLeft", "SessionCleanRight", "SessionCleanNotice"],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "desc": "两种伙伴的清洁弹窗相同。只有先核对 MAX 并在本次任务中打开对应的解除提示才可确认。"
+    },
+    "SessionPlanConfirmRelease": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 39000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanReopen"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "desc": "提交一次，等 15 秒清洁自然结束，不点跳过或购买。"
+    },
+    "SessionPlanReopen": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPickerScan"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "desc": "等待原 MAX 舱出现空位加号，并确认其他两舱的状态。"
+    },
+    "SessionAnyEmpty": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionFirstVacant", "SessionSecondVacant", "SessionThirdVacant"]
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanPick": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanSubmit"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [20, 573, 680, 580],
+            "timeout": 2500
+        },
+        "max_hit": 3
+    },
+    "SessionPlanSubmit": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 24000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionPlanList"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "desc": "仅在空舱、同一非 V 卡、选中青框、斜幅、确认键全部出现时提交。提交后只能复核。"
+    },
+    "SessionFirstEntry": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFirstEdge", "SessionFirstFill"],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFirstVacant": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFirstPlus", "SessionFirstCornerL", "SessionFirstCornerR"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondEntry": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionSecondEdge", "SessionSecondFill"],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondVacant": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionSecondPlus", "SessionSecondCornerL", "SessionSecondCornerR"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondLocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/locked.png"],
+                "roi": [320, 625, 80, 85],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdEntry": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionThirdEdge", "SessionThirdFill"],
+                "box_index": 1
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdVacant": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionThirdPlus", "SessionThirdCornerL", "SessionThirdCornerR"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdLocked": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/locked.png"],
+                "roi": [320, 946, 80, 85],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondStable": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionOpenSecondFilm", "SessionSecondLocked", "SessionVacantSecondFilm"]
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionOpenSecondFilm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionSecondFilm", "SessionSecondMargin"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanAllFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFinalBoard"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionPlanAllFull",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionFirstRemove": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/remove.png"],
+                "roi": [120, 300, 85, 89],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondRemove": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/remove.png"],
+                "roi": [120, 621, 85, 89],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdRemove": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/remove.png"],
+                "roi": [120, 942, 85, 89],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionPlanRoster": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDone", "SessionFinalBoard", "NavBack"],
+                "box_index": 2
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionRosterOpen"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "desc": "已结算且所有开放舱都有人时，先从伙伴页核对非 V 人数。"
+    },
+    "SessionRosterIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/mates.png"],
+                "roi": [558, 1029, 100, 95],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionRosterOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "SessionRosterIcon"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionRosterScan"],
+        "post_wait_freezes": {
+            "time": 420,
+            "target": [20, 201, 680, 850],
+            "timeout": 3300
+        },
+        "max_hit": 3
+    },
+    "SessionRosterTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/roster.png"],
+                "roi": [0, 35, 79, 89],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionRosterSort": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/roster_sort.png"],
+                "roi": [641, 125, 79, 78],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionRosterPage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRosterTitle", "SessionRosterSort", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionRosterScan": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Rooms.View"
+            }
+        },
+        "timeout": 16000,
+        "rate_limit": 250,
+        "next": ["SessionRosterBack", "SessionRosterEnd", "SessionRosterScroll"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Rooms.Route"
+            }
+        },
+        "attach": {
+            "routes": ["SessionRosterBack", "SessionRosterEnd", "SessionRosterScroll"]
+        }
+    },
+    "SessionRosterScroll": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRosterPage"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionRosterScan"],
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [301, 987, 1, 1],
+                "end": [301, 591, 1, 1],
+                "duration": 770
+            }
+        },
+        "max_hit": 120,
+        "post_wait_freezes": {
+            "time": 550,
+            "target": [18, 212, 682, 850],
+            "timeout": 3300
+        },
+        "desc": "伙伴页以列和卡片内容去重。同一页再次出现或 40 屏后停止扫描。"
+    },
+    "SessionRosterBack": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRosterPage", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionReturnRooms"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionRosterEnd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRosterPage", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionReturnRooms"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionRosterEnd",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionReturnRooms": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "SessionHomeLink"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["SessionHarvest", "SessionPlanSettled"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [0, 1140, 720, 110],
+            "timeout": 2400
+        },
+        "max_hit": 3
+    },
+    "SessionFirstPlus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/empty.png", "session/empty_dark.png"],
+                "roi": [327, 315, 68, 66],
+                "method": 10001,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFirstCornerL": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [297, 298, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFirstCornerR": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [401, 298, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondPlus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/empty.png"],
+                "roi": [327, 636, 68, 66],
+                "method": 10001,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondCornerL": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [297, 619, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionSecondCornerR": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [401, 619, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdPlus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/empty.png"],
+                "roi": [327, 957, 68, 66],
+                "method": 10001,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdCornerL": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [297, 940, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionThirdCornerR": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [401, 940, 22, 22],
+                "lower": [226, 219, 208],
+                "upper": [255, 255, 255],
+                "count": 30,
+                "connected": false,
+                "method": 4
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionVacantSecondFilm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionSecondFilm", "SessionSecondVacant"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "66-auto-room 清洁完成后，空舱左侧没有黑边。用胶片、加号及两侧白角复核。"
+    }
+}

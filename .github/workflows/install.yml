@@ -1,0 +1,283 @@
+name: install
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["**"]
+    paths: &paths
+      - ".github/workflows/check.yml"
+      - ".github/workflows/install.yml"
+      - ".gitmodules"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "package*.json"
+      - "maatools.config.mts"
+      - "deps/tools/*.schema.json"
+      - "assets/**"
+      - "agent/**"
+      - "tools/**"
+      - "tests/**"
+      - "docs/**"
+      - ".github/release-notes/**"
+      - "licenses/**"
+      - "LICENSE"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      is_release: ${{ steps.version.outputs.is_release }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+      mfaa: ${{ steps.version.outputs.mfaa }}
+      mfaa_digests: ${{ steps.version.outputs.mfaa_digests }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine project and desktop client versions
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          is_release=false
+          if [[ $GITHUB_REF == refs/tags/v* && $GITHUB_EVENT_NAME == push ]]; then
+            tag=$GITHUB_REF_NAME
+            is_release=true
+          else
+            base=$(git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD 2>/dev/null || echo v0.0.0)
+            tag="${base%%-*}-ci.${GITHUB_RUN_NUMBER}.$(git rev-parse --short HEAD)"
+          fi
+          desktop=$(gh api repos/MaaXYZ/MFAAvalonia/releases/latest)
+          mfaa=$(jq -er .tag_name <<< "$desktop")
+          digests=$(jq -ec '.assets | map({key: .name, value: .digest}) | from_entries' <<< "$desktop")
+          for version in "$tag" "$mfaa"; do
+            [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+_-]+)?$ ]] || exit 1
+          done
+          is_prerelease=false
+          if [[ $tag == *-* ]]; then is_prerelease=true; fi
+          printf 'tag=%s\nis_release=%s\nis_prerelease=%s\nmfaa=%s\n' \
+            "$tag" "$is_release" "$is_prerelease" "$mfaa" >> "$GITHUB_OUTPUT"
+          printf 'mfaa_digests=%s\n' "$digests" >> "$GITHUB_OUTPUT"
+
+  install:
+    needs: [meta, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [win, macos, linux, android]
+        arch: [aarch64, x86_64]
+    env:
+      TARGET_OS: ${{ matrix.os }}
+      ARCH: ${{ matrix.arch }}
+      TAG: ${{ needs.meta.outputs.tag }}
+      MAAFW_VERSION: ${{ needs.check.outputs.framework }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+
+      - name: Install build tools
+        run: python -m pip install -r tools/requirements.txt
+
+      - name: Download and verify MFAAvalonia
+        if: matrix.os != 'android'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MFA: ${{ needs.meta.outputs.mfaa }}
+          MFA_DIGESTS: ${{ needs.meta.outputs.mfaa_digests }}
+        run: |
+          set -euo pipefail
+          rid="${TARGET_OS/macos/osx}"
+          cpu=x64
+          if [[ $ARCH == aarch64 ]]; then cpu=arm64; fi
+          ext=tar.gz
+          if [[ $TARGET_OS == win ]]; then ext=zip; fi
+          file="MFAAvalonia-$MFA-$rid-$cpu.$ext"
+          expected=$(jq -er --arg file "$file" '.[$file]' <<< "$MFA_DIGESTS")
+          [[ $expected =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+          gh release download "$MFA" --repo MaaXYZ/MFAAvalonia --pattern "$file" --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "${expected#sha256:}" "$RUNNER_TEMP/$file" | sha256sum --check -
+          mkdir "$RUNNER_TEMP/mfa"
+          if [[ $ext == zip ]]; then
+            unzip -q "$RUNNER_TEMP/$file" -d "$RUNNER_TEMP/mfa"
+          else
+            tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/mfa"
+          fi
+
+      - name: Download the verified SDK and assemble the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/install.py "$TAG" "$TARGET_OS" "$ARCH" \
+            --build "$RUNNER_TEMP/framework" --frontend "$RUNNER_TEMP/mfa" --framework "$MAAFW_VERSION"
+          mkdir -p dist
+          (cd install && zip -qr "../dist/MAAXXL-$TARGET_OS-$ARCH-$TAG.zip" .)
+          unzip -tq "dist/MAAXXL-$TARGET_OS-$ARCH-$TAG.zip"
+          echo "$TARGET_OS/$ARCH · MaaFramework $MAAFW_VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Load the packaged SDK, resource and Python Agent without a device
+        if: matrix.os == 'linux' && matrix.arch == 'x86_64'
+        run: |
+          python -m pip install uv
+          python tools/verify_install.py install
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.zip
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
+  portable:
+    needs: [meta, check]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+      MAAFW_VERSION: ${{ needs.check.outputs.framework }}
+      PYTHONUTF8: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out OCR models with LF text files
+        run: git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+      - name: Use the checked lock and verify Python and MaaFramework
+        run: |
+          python -m pip install uv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/framework/uv.lock" -Destination uv.lock -Force
+          uv sync --locked --python (Get-Command python).Source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = .venv/Scripts/python.exe tools/maafw_release.py verify --build "$env:RUNNER_TEMP/framework"
+          if ($LASTEXITCODE -or $version -ne $env:MAAFW_VERSION) { throw "MaaFramework version mismatch" }
+      - name: Assemble MXU, verify the native symbols and start the isolated Agent
+        env:
+          MAAXXL_CI_EVIDENCE_INDEX: "1"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .venv/Scripts/python.exe tools/package_local_mxu.py --offline --download-mxu --zip --version $env:TAG --fresh-dir debug/release/MAAXXL
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -Path dist -ItemType Directory | Out-Null
+          Copy-Item -LiteralPath debug/release/MAAXXL-win-x64-local.zip -Destination "dist/MAAXXL-win-x86_64-portable-$env:TAG.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.zip
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    needs: [meta, check, install, portable]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: MAAXXL-*.zip
+          path: dist
+          merge-multiple: true
+          skip-decompress: true
+      - name: Verify all nine archives before publication
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          MAAFW: ${{ needs.check.outputs.framework }}
+          MFA: ${{ needs.meta.outputs.mfaa }}
+        run: |
+          set -euo pipefail
+          python -m pip install packaging
+          python tools/verify_release.py dist "$TAG" --build "$RUNNER_TEMP/framework"
+          (cd dist && sha256sum --check SHA256SUMS)
+          notes=".github/release-notes/$TAG.md"
+          if [[ -f $notes ]]; then
+            cp "$notes" dist/notes.md
+          else
+            printf 'MAAXXL %s\n' "$TAG" > dist/notes.md
+          fi
+          printf '\n[MaaFramework %s](https://github.com/MaaXYZ/MaaFramework/tree/%s) · [MFAAvalonia %s 源码](https://github.com/MaaXYZ/MFAAvalonia/archive/refs/tags/%s.zip) · [MXU 源码](https://github.com/MaaXYZ/MXU/archive/refs/tags/v2.5.3.zip)\n' "$MAAFW" "$MAAFW" "$MFA" "$MFA" >> dist/notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-metadata
+          path: |
+            dist/SHA256SUMS
+            dist/notes.md
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    if: needs.meta.outputs.is_release == 'true'
+    needs: [meta, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: MAAXXL-*.zip
+          path: dist
+          merge-multiple: true
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-metadata
+          path: dist
+      - name: Publish the verified tag with its checksums
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          PREVIEW: ${{ needs.meta.outputs.is_prerelease }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          title="MAAXXL $TAG"
+          if [[ $TAG == v*-beta ]]; then
+            version=${TAG#v}
+            title="MAAXXL Beta-${version%-beta}"
+          fi
+          args=()
+          if [[ $PREVIEW == true ]]; then args+=(--prerelease --latest=false); fi
+          gh release create "$TAG" --verify-tag --title "$title" --notes-file notes.md "${args[@]}" MAAXXL-*.zip SHA256SUMS

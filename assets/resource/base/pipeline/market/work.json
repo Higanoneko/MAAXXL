@@ -1,0 +1,412 @@
+{
+    "WorkMarketConfig": {
+        "desc": "默认仅预览，不点商品或改复选框。只有明确启用购买并逐项勾选的打工代币商品才允许打开。",
+        "attach": {
+            "market": "work",
+            "page_node": "WorkMarketPageReady",
+            "buy_work": false,
+            "allow_scroll": true,
+            "ocr_threshold": 0.7,
+            "pool": ["虹石", "金酒铃", "银酒铃", "特卖型录", "征才广告", "培欲房卡", "碎片重洗牌", "观光工坊入场券", "困难模式入场券"],
+            "work_pick": ["金酒铃", "虹石"]
+        }
+    },
+    "WorkMarket": {
+        "desc": "打工市集，默认仅浏览。与伙伴派遣任务分开。",
+        "timeout": 30000,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "WorkMarketPageReady",
+            "WorkMarketSelectTab",
+            "WorkMarketOpen",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "on_error": ["DailyMarketAborted"]
+    },
+    "WorkMarketOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketEntryIcon", "AtHomepage_Template"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 10000,
+        "next": ["WorkMarketPageReady", "WorkMarketSelectTab"]
+    },
+    "WorkMarketTabInactive": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [483, 1146, 100, 65],
+                "template": ["daily/work_tab_off.png"],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "WorkMarketTabActive": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [483, 1146, 100, 65],
+                "template": ["daily/work_tab_on.png"],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "WorkMarketBalance": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [545, 70, 72, 70],
+                "template": ["daily/work_balance.png"],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 3000
+    },
+    "WorkMarketSelectTab": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketTabInactive", "DailyMarketBag"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 0, 720, 1100]
+        },
+        "timeout": 10000,
+        "next": ["WorkMarketPageReady"]
+    },
+    "WorkMarketPageReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DailyMarketBag", "WorkMarketTabActive", "WorkMarketBalance"]
+            }
+        },
+        "timeout": 10000,
+        "next": ["WorkMarketPick"]
+    },
+    "WorkMarketHideSoldFix": {
+        "desc": "确认打工市集与勾选态后点掉隐藏选项，复核未勾选才建立商品清单。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketCheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [56, 323]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 2000,
+        "next": ["WorkMarketHideSoldFixMark"]
+    },
+    "WorkMarketHideSoldFixMark": {
+        "desc": "确认已切到未勾选态，仅本任务需在收尾时恢复设置。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.HideSoldFixMark",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 3000,
+        "next": ["WorkMarketPick"]
+    },
+    "WorkMarketHideSoldRestore": {
+        "desc": "只在本轮取消过隐藏时进入，还原后必须重新确认已勾选。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [56, 323]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 3000,
+        "next": ["WorkMarketRestoreConfirmed"]
+    },
+    "WorkMarketRestoreConfirmed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketCheckedBox"]
+            }
+        },
+        "timeout": 3000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "WorkMarketUnchecked": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "timeout": 3000,
+        "next": ["WorkMarketPick"]
+    },
+    "WorkMarketPick": {
+        "desc": "同帧复核页签、按格读商品并选品。动作按结果选择打开面板、下一屏、恢复设置或回主页。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "DailyMarket.Pick"
+            }
+        },
+        "attach": {
+            "carrier": "WorkMarketConfig"
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "restore_node": "WorkMarketHideSoldRestore",
+                    "restore_confirmed_node": "WorkMarketRestoreConfirmed",
+                    "finish_next": ["CheckHomepage_Template"],
+                    "abort_node": "DailyMarketAborted",
+                    "scroll_node": "WorkMarketSwipe",
+                    "panel_node": "WorkMarketPanelReady",
+                    "quantity_node": "WorkMarketMaxClick",
+                    "paid_node": "WorkMarketBuyClick",
+                    "unhide_node": "WorkMarketHideSoldFix"
+                },
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 30000,
+        "next": ["WorkMarketPanelReady"],
+        "on_error": ["WorkMarketFailureCleanup"]
+    },
+    "WorkMarketSwipe": {
+        "desc": "滑动后按新的商品内容确认换页，预览不改变隐藏设置。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [360, 1000],
+                "end": [360, 640],
+                "duration": 400
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 415, 720, 655]
+        },
+        "timeout": 10000,
+        "next": ["WorkMarketPick"],
+        "on_error": ["WorkMarketFailureCleanup"]
+    },
+    "WorkMarketPanelReady": {
+        "desc": "逐项核对购买面板标题和购买按钮。标题仅接受完整名称和实测异体，拒绝同名子串。",
+        "recognition": {
+            "type": "DirectHit",
+            "param": {}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PanelGuard",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 3000,
+        "on_error": ["WorkMarketPanelCancel", "WorkMarketFailureCleanup"],
+        "next": ["WorkMarketMaxClick"]
+    },
+    "WorkMarketMaxClick": {
+        "desc": "把购买数量加到本商品当前上限：点「+」逐次加并每次复核数量文本。为什么不点「一键最大」——实测那一下有时不生效（数量停在 1/5 不动），而逐次点击每步都有新画面可验，失败也能定位到具体是哪一次没加上。",
+        "recognition": {
+            "type": "DirectHit",
+            "param": {}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.MaxVerify",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 15000,
+        "on_error": ["WorkMarketPanelCancel", "WorkMarketFailureCleanup"],
+        "next": ["WorkMarketBuyClick"]
+    },
+    "WorkMarketBuyClick": {
+        "desc": "提交当帧复核购买面板、完整标题、数量上限、币种及单价乘数量的合计。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Market.PaymentGuard"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 2000,
+        "on_error": ["WorkMarketCancelUnconfirmed", "WorkMarketFailureCleanup"],
+        "next": ["WorkMarketRewardClose"]
+    },
+    "WorkMarketRewardClose": {
+        "desc": "关闭「获得奖励」弹窗，同时把本任务标记为「已经买成过」（收工判据的输入）。购买面板会换成弹窗，关闭后的分流留给调用方——这里回到选品继续买下一件。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["RewardPopupVisible_Template"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.RewardClose",
+                "custom_action_param": {
+                    "close": [360, 1216]
+                },
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 400, 720, 700]
+        },
+        "timeout": 8000,
+        "next": ["WorkMarketUnchecked"],
+        "on_error": ["WorkMarketFailureCleanup"]
+    },
+    "WorkMarketPanelCancel": {
+        "desc": "仅在提交前，标题、数量或价格未通过时取消已确认的购买面板。回到打工市集后跳过该格。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [259, 811]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 400, 720, 700]
+        },
+        "timeout": 4000,
+        "next": ["WorkMarketMarkFailed"],
+        "on_error": ["WorkMarketFailureCleanup"]
+    },
+    "WorkMarketCancelUnconfirmed": {
+        "desc": "提交后未确认奖励，只取消仍可识别的购买面板，禁止再选品或下单。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketPurchaseDialog"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [259, 811]
+            }
+        },
+        "timeout": 4000,
+        "next": ["WorkMarketFailureCleanup"]
+    },
+    "WorkMarketFailureCleanup": {
+        "desc": "已确认回到打工市集且未勾选。仅本任务改过设置时先还原并复核，最终报告失败。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "abort_reason": "打工市集操作或购买结果未确认，终止本轮购买",
+                    "restore_node": "WorkMarketHideSoldRestore",
+                    "restore_confirmed_node": "WorkMarketRestoreConfirmed",
+                    "abort_node": "DailyMarketAborted"
+                }
+            }
+        },
+        "timeout": 3000,
+        "next": ["DailyMarketAborted"]
+    },
+    "WorkMarketMarkFailed": {
+        "desc": "把刚选中的商品标记为「本轮买不成」并跳过。这是「买不起」与「不是目标」的分界点：不是目标根本走不到购买面板，走到这里说明面板开了却没买成，原因会写进日志。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.MarkFailed",
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 1000,
+        "next": ["WorkMarketPick"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkMarketPageReady", "DailyMarketUncheckedBox"]
+            }
+        },
+        "timeout": 10000
+    }
+}

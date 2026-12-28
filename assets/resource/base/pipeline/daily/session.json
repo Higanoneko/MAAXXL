@@ -1,0 +1,2127 @@
+{
+    "SessionDaily": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": [
+            "[JumpBack]TaskStartHome",
+            "[JumpBack]SessionOpen",
+            "SessionPlanBegin",
+            "SessionClaimResult",
+            "SessionClaim",
+            "SessionDone"
+        ],
+        "desc": "回主页后进列表。先领结算，按指定模式只领取或配置并开一局。"
+    },
+    "SessionXP": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionXPDecide", "SessionResumeXP"],
+        "desc": "请先手动打开目标舱室。仅在本舱抽牌，可继续未完成的牌局，结束不回主页。",
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionXP",
+                "display": ["log", "toast"]
+            }
+        },
+        "anchor": {
+            "SessionGameReturn": "SessionXPDecide",
+            "SessionExchangeReturn": "SessionXPStay"
+        }
+    },
+    "SessionHomeLink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/home.png"],
+                "roi": [57, 1134, 132, 111],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionTitleLink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/link.png"],
+                "roi": [0, 37, 85, 90],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionListFilm": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/film.png"],
+                "roi": [0, 187, 218, 42],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionSecondFilm": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/film.png"],
+                "roi": [0, 511, 150, 35],
+                "method": 10001,
+                "threshold": 0.965
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionSecondMargin": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 550, 10, 230],
+                "lower": [0, 0, 0],
+                "upper": [20, 20, 20],
+                "connected": false,
+                "count": 1800,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionListReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionTitleLink", "SessionListFilm", "SessionSecondStable", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "第二间从右侧滑入。左侧胶片和黑边均到位后再检查房间、放置奖励或无入口，避免第一间先停稳时漏掉第二间。"
+    },
+    "SessionOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "SessionHomeLink"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        }
+    },
+    "SessionFirstEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/enter.png"],
+                "roi": [542, 373, 50, 64],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFirstFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [550, 381, 156, 48],
+                "lower": [169, 0, 176],
+                "upper": [223, 55, 247],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDailyFirst": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady", "SessionFirstEdge", "SessionFirstFill"],
+                "box_index": 2
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyDecide"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        },
+        "enabled": false,
+        "desc": "仅点已配置房间右侧紫色入口，避开左侧伙伴和停止放置按钮。",
+        "anchor": {
+            "SessionGameReturn": "SessionLeave",
+            "SessionExchangeReturn": "SessionLeave"
+        }
+    },
+    "SessionSecondEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/enter.png"],
+                "roi": [542, 693, 50, 64],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionSecondFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [550, 701, 156, 48],
+                "lower": [169, 0, 176],
+                "upper": [223, 55, 247],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDailySecond": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady", "SessionSecondEdge", "SessionSecondFill"],
+                "box_index": 2
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyDecide"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        },
+        "enabled": false,
+        "desc": "仅点已配置房间右侧紫色入口，避开左侧伙伴和停止放置按钮。",
+        "anchor": {
+            "SessionGameReturn": "SessionLeave",
+            "SessionExchangeReturn": "SessionLeave"
+        }
+    },
+    "SessionNoRoom": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionNoRoom",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionPlayToken": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/play.png"],
+                "roi": [549, 74, 61, 61],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDeckFrame": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/deck.png"],
+                "roi": [12, 898, 22, 53],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRoomReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionTitleLink", "SessionPlayToken", "SessionDeckFrame", "NavBack", "NavHome"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionBackToList": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        }
+    },
+    "SessionZero": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/zero.png"],
+                "roi": [627, 86, 38, 36],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRedCost": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/red_one.png"],
+                "roi": [412, 1196, 28, 30],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionEmpty": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionZero", "SessionRedCost"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionPlayPrice": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/price.png"],
+                "roi": [387, 1196, 32, 30],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionWhiteCost": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/one.png"],
+                "roi": [412, 1196, 28, 30],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [617, 87, 55, 30],
+                "expected": ["^[1-9][0-9]{0,2}$"],
+                "threshold": 0.9,
+                "only_rec": false
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionPlayFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [271, 1186, 178, 50],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionPriceGem": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png"],
+                "roi": [262, 1175, 199, 75],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionCanSpend": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPlayPrice", "SessionWhiteCost", "SessionPlayFill", "SessionBalance"],
+                "box_index": 3
+            }
+        },
+        "timeout": 9000,
+        "desc": "页头 PLAY 和费用小图分开确认，白色 1 与正余额同帧命中才允许使用一次机会。"
+    },
+    "SessionFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPlayFill", "SessionFastLabel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "完成判据为房间按钮显示加速培欲。只剩三张金边卡仍可能需要最后一局。"
+    },
+    "SessionRemaining": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPlayFill", "SessionDrawLabel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionKnownDeck": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionFull", "SessionRemaining"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDailyDecide": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionControls"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyGem", "SessionDailyExchange", "SessionDailyEmpty", "SessionDailyPlay"],
+        "post_wait_freezes": {
+            "time": 250,
+            "target": [270, 1186, 184, 53],
+            "timeout": 2400
+        }
+    },
+    "SessionDailyGem": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPriceGem"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionLeave"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionDailyGem",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionDailyEmpty": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionLeave"]
+    },
+    "SessionDailyPlay": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionCanSpend", "SessionKnownDeck"],
+                "box_index": 0
+            }
+        },
+        "timeout": 75000,
+        "rate_limit": 250,
+        "next": ["SessionRound1", "SessionAccelerate", "SessionCloseGame"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "desc": "日常最多使用 1 次 PLAY，普通局选三次中间，显示加速培欲时只确认一局。"
+    },
+    "SessionXPDecide": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionControls"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5200,
+        "rate_limit": 250,
+        "next": ["SessionXPComplete", "SessionXPGem", "SessionXPAttempt", "SessionXPLimit"],
+        "post_wait_freezes": {
+            "time": 250,
+            "target": [270, 1186, 184, 53],
+            "timeout": 2400
+        }
+    },
+    "SessionXPGem": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPriceGem"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionXPGem",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionXPEmpty": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionXPEmpty",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionXPComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionXPComplete",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionXPPlay": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionCanSpend", "SessionRemaining"],
+                "box_index": 0
+            }
+        },
+        "timeout": 75000,
+        "rate_limit": 250,
+        "next": ["SessionRound1", "SessionCloseGame"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "desc": "每次看到结算后重新确认房间和抽牌按钮。即使只剩三张也要读按钮。"
+    },
+    "SessionLeave": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionClaim", "SessionDone"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        }
+    },
+    "SessionDimLink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/dim_link.png"],
+                "roi": [0, 37, 85, 90],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDimPlay": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/dim_play.png"],
+                "roi": [549, 74, 61, 61],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionDimFilm": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/dim_film.png"],
+                "roi": [0, 187, 218, 42],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRoundStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/stars.png"],
+                "roi": [101, 467, 97, 45],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionMiddleArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/arrow.png"],
+                "roi": [337, 699, 46, 36],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionSelected": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [295, 537, 130, 168],
+                "lower": [28, 115, 145],
+                "upper": [87, 255, 237],
+                "connected": false,
+                "count": 1530,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionConfirmFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [281, 883, 158, 52],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5000,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionMiddleReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "SessionDimPlay", "SessionRoundStars", "SessionMiddleArrow", "SessionSelected", "SessionConfirmFill"],
+                "box_index": 5
+            }
+        },
+        "timeout": 9000,
+        "desc": "游戏默认选中中间一张。等到中间的青色选框、箭头与黄色确定键都已出现再确认。"
+    },
+    "SessionNumber1": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/round1.png"],
+                "roi": [312, 451, 59, 66],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRound1": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionMiddleReady", "SessionNumber1"],
+                "box_index": 0
+            }
+        },
+        "timeout": 55000,
+        "rate_limit": 550,
+        "next": [
+            "SessionRound2",
+            "SessionCloseGame",
+            "SessionDirectUnlock",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel"
+        ],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        }
+    },
+    "SessionNumber2": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/round2.png"],
+                "roi": [312, 451, 59, 66],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRound2": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionMiddleReady", "SessionNumber2"],
+                "box_index": 0
+            }
+        },
+        "timeout": 55000,
+        "rate_limit": 550,
+        "next": [
+            "SessionRound3",
+            "SessionCloseGame",
+            "SessionDirectUnlock",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel"
+        ],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        }
+    },
+    "SessionNumber3": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/round3.png"],
+                "roi": [312, 451, 59, 66],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionRound3": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionMiddleReady", "SessionNumber3"],
+                "box_index": 0
+            }
+        },
+        "timeout": 55000,
+        "rate_limit": 550,
+        "next": [
+            "SessionCloseGame",
+            "SessionDirectUnlock",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel"
+        ],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        }
+    },
+    "SessionUpperStripe": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [13, 435, 694, 17],
+                "lower": [183, 0, 110],
+                "upper": [255, 73, 255],
+                "connected": false,
+                "count": 2400,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionLowerStripe": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [13, 831, 694, 17],
+                "lower": [183, 0, 110],
+                "upper": [255, 73, 255],
+                "connected": false,
+                "count": 2400,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "SessionUpperStripe", "SessionLowerStripe"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionCloseGame": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionResult", "SessionDimPlay"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [360, 910]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 430, 720, 432],
+            "timeout": 2300
+        },
+        "desc": "小游戏结算一定有遮暗的 PLAY 票标与上下粉色斜纹。回跳后必须重新识别房间。",
+        "next": [
+            "[Anchor]SessionGameReturn",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel"
+        ],
+        "rate_limit": 250
+    },
+    "SessionInGame": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "SessionRound1",
+                    "SessionRound2",
+                    "SessionRound3",
+                    "SessionCloseGame",
+                    "SessionOutfit",
+                    "SessionDismissOutfit",
+                    "SessionDeclineMemory",
+                    "SessionDismissLevel"
+                ]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionResumeDaily": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionInGame"],
+                "box_index": 0
+            }
+        },
+        "timeout": 75000,
+        "rate_limit": 250,
+        "next": [
+            "SessionRound1",
+            "SessionRound2",
+            "SessionRound3",
+            "SessionCloseGame",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel",
+            "[Anchor]SessionGameReturn"
+        ],
+        "enabled": true,
+        "anchor": {
+            "SessionGameReturn": "SessionLeave",
+            "SessionExchangeReturn": "SessionLeave"
+        }
+    },
+    "SessionResumeXP": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionInGame"],
+                "box_index": 0
+            }
+        },
+        "timeout": 75000,
+        "rate_limit": 250,
+        "next": [
+            "SessionRound1",
+            "SessionRound2",
+            "SessionRound3",
+            "SessionCloseGame",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel",
+            "[Anchor]SessionGameReturn"
+        ],
+        "anchor": {
+            "SessionGameReturn": "SessionXPDecide"
+        }
+    },
+    "SessionClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady", "WorkGoldLeft", "WorkGoldRight", "WorkGoldFill"],
+                "box_index": 3
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionClaimResult", "SessionDone", "[JumpBack]SessionDeclineMemory", "[JumpBack]SessionDismissLevel"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "desc": "只点右侧契合度结算，保留放置和伙伴配置。"
+    },
+    "SessionClaimResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionResult", "SessionDimFilm"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDone", "[JumpBack]SessionDeclineMemory", "[JumpBack]SessionDismissLevel"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [360, 910]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 430, 720, 432],
+            "timeout": 2300
+        }
+    },
+    "SessionDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionListReady", "WorkGrayLeft", "WorkGrayRight", "WorkGrayFill"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"]
+    },
+    "SessionPlus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/plus.png"],
+                "roi": [680, 86, 34, 36],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_flag.png"],
+                "roi": [137, 391, 72, 80],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_arrow.png"],
+                "roi": [333, 538, 54, 45],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeOldPlay": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_play.png"],
+                "roi": [369, 488, 51, 54],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeNewPlay": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_play_after.png"],
+                "roi": [369, 578, 51, 54],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeZero": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_zero.png"],
+                "roi": [507, 494, 43, 43],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeGain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_gain.png"],
+                "roi": [507, 584, 43, 43],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeGotOne": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/exchange_done.png"],
+                "roi": [507, 494, 43, 43],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherBefore": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/voucher.png"],
+                "roi": [169, 488, 54, 53],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/voucher_after.png"],
+                "roi": [169, 578, 54, 53],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherAccount": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/voucher_account.png"],
+                "roi": [551, 77, 61, 55],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherSpend": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/voucher_pair.png"],
+                "roi": [314, 665, 61, 42],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherReceive": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/play_pair.png"],
+                "roi": [404, 665, 61, 42],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherCost": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/voucher_price.png"],
+                "roi": [431, 707, 63, 40],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVouchersLeft": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [234, 495, 110, 39],
+                "expected": ["^[1-9][0-9]{0,4}$"],
+                "threshold": 0.91,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [381, 743, 158, 53],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 4900,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionVoucherCancelFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [181, 743, 158, 53],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 4900,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeGem": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
+                "roi": [156, 482, 400, 262],
+                "method": 10001,
+                "threshold": 0.88
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionWalletGem": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
+                "roi": [544, 73, 76, 63],
+                "method": 10001,
+                "threshold": 0.88
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionGemVisible": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionExchangeGem", "SessionWalletGem"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangePanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "SessionDimLink",
+                    "SessionExchangeFlag",
+                    "SessionExchangeArrow",
+                    "SessionExchangeOldPlay",
+                    "SessionExchangeNewPlay",
+                    "SessionVoucherCancelFill"
+                ],
+                "box_index": 5
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeAllowed": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "SessionExchangePanel",
+                    "SessionVoucherAccount",
+                    "SessionVoucherBefore",
+                    "SessionVoucherAfter",
+                    "SessionVoucherSpend",
+                    "SessionVoucherReceive",
+                    "SessionVoucherCost",
+                    "SessionExchangeZero",
+                    "SessionExchangeGain",
+                    "SessionVouchersLeft",
+                    "SessionVoucherGold"
+                ],
+                "box_index": 10
+            }
+        },
+        "timeout": 9000,
+        "desc": "紫券余额为正，核对左列两张紫券图标、右列 PLAY 从 0 至 1、说明中两个 1 和确认键上方的 1 券单价。"
+    },
+    "SessionNeedPlay": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionZero", "SessionRedCost", "SessionPlayPrice", "SessionPlus"],
+                "box_index": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionExchangeGemCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel", "SessionGemVisible"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]SessionExchangeReturn"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionExchangeGemCancel",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionExchangeUnknown": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]SessionExchangeReturn"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionExchangeUnknown",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "SessionDailyInspectExchange": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionExchangeGemCancel", "SessionDailyVoucher", "SessionExchangeUnknown"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [145, 403, 427, 394],
+            "timeout": 2800
+        },
+        "desc": "兑换框有缩放动画。先等两列稳定，再用下一帧重新确认所有图标及价格。"
+    },
+    "SessionDailyExchange": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionNeedPlay", "SessionKnownDeck"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyInspectExchange"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "enabled": false,
+        "desc": "仅当 PLAY 为 0 且费用显示红色 1 时打开兑换面板。"
+    },
+    "SessionDailyVoucher": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangeAllowed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyGotOne"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。"
+    },
+    "SessionDailyGotOne": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel", "SessionExchangeGotOne"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionDailyGem", "SessionDailyPlay"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        }
+    },
+    "SessionXPInspectExchange": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionExchangeGemCancel", "SessionXPVoucher", "SessionExchangeUnknown"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [145, 403, 427, 394],
+            "timeout": 2800
+        },
+        "desc": "兑换框有缩放动画。先等两列稳定，再用下一帧重新确认所有图标及价格。"
+    },
+    "SessionXPExchange": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionNeedPlay", "SessionRemaining"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionXPInspectExchange"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "enabled": true,
+        "desc": "仅当 PLAY 为 0 且费用显示红色 1 时打开兑换面板。"
+    },
+    "SessionXPVoucher": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangeAllowed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionXPGotOne"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。"
+    },
+    "SessionXPGotOne": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangePanel", "SessionExchangeGotOne"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionXPGem", "SessionXPPlay"],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "post_wait_freezes": {
+            "time": 240,
+            "target": [0, 1175, 720, 80],
+            "timeout": 2000
+        }
+    },
+    "SessionFastFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_flag.png"],
+                "roi": [137, 374, 72, 80],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastFirstPlay": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_play.png"],
+                "roi": [270, 494, 52, 54],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastLastPlay": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_play_after.png"],
+                "roi": [270, 584, 52, 54],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastOne": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_one.png"],
+                "roi": [415, 498, 41, 45],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastZero": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_zero.png"],
+                "roi": [415, 588, 41, 45],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastCount": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_count.png"],
+                "roi": [387, 656, 58, 39],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastMinus": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/fast_minus.png"],
+                "roi": [158, 681, 60, 57],
+                "method": 10001,
+                "threshold": 0.93
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastConfirmFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [381, 761, 158, 53],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 4900,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastPanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "SessionFastFlag", "SessionFastFirstPlay", "SessionFastLastPlay", "SessionFastMinus"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionAccelerate": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFastPanel", "SessionFastOne", "SessionFastZero", "SessionFastCount", "SessionFastConfirmFill"],
+                "box_index": 4
+            }
+        },
+        "timeout": 45000,
+        "rate_limit": 250,
+        "next": [
+            "SessionCloseGame",
+            "[JumpBack]SessionOutfit",
+            "[JumpBack]SessionDismissOutfit",
+            "[JumpBack]SessionDeclineMemory",
+            "[JumpBack]SessionDismissLevel"
+        ],
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "desc": "仅日常任务，最终三张牌时核对单列 PLAY 从 1 到 0、次数 1/1 和灰色减号。"
+    },
+    "SessionXPAttempt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRemaining"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SessionXPGem", "SessionXPExchange", "SessionXPEmpty", "SessionXPPlay"],
+        "desc": "先核对抽牌按钮，再检查本局是否需要兑换。PI 的局数上限加在这里，耗尽后不得多换券。"
+    },
+    "SessionDrawLabelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [282, 1190, 104, 42],
+                "expected": ["^抽牌$", "(?i)^Draw$", "^ドロー$"],
+                "threshold": 0.92,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionDrawLabelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [282, 1190, 104, 42],
+                "expected": ["^카드\\s*뽑기$"],
+                "threshold": 0.92,
+                "only_rec": true,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionDrawLabel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionDrawLabelBase", "SessionDrawLabelKorean"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionFastLabelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [282, 1190, 104, 42],
+                "expected": ["^加速培欲$", "^加速培慾$", "(?i)^Speed\\s*Up$", "^交漢加速$"],
+                "threshold": 0.92,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFastLabelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [282, 1190, 104, 42],
+                "expected": ["^육성\\s*가속$"],
+                "threshold": 0.92,
+                "only_rec": true,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionFastLabel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionFastLabelBase", "SessionFastLabelKorean"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionUnlockLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/unlock_left.png"],
+                "roi": [13, 457, 115, 68],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionUnlockRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/unlock_right.png"],
+                "roi": [575, 765, 127, 86],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionNoticeFlag": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["session/notice_flag.png"],
+                "roi": [137, 417, 72, 98],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionOutfitTextBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": ["时装.*解锁", "時裝.*解鎖", "(?i)Unlocked\\s*under\\s*Theme.*Wardrobe", "衣装.*着せ替え.*解放"],
+                "threshold": 0.88,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionOutfitTextKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": ["스킨.*잠금\\s*해제"],
+                "threshold": 0.88,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionOutfitText": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionOutfitTextBase", "SessionOutfitTextKorean"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionMemoryTextBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": [
+                    "新回忆.*立即观看|图鉴.*重复观看",
+                    "新回憶.*立即觀看|圖鑑.*重複觀看",
+                    "(?i)new\\s*memory.*View\\s*now|Replayable\\s*in\\s*Collection",
+                    "新しい回想があります|図鑑で繰り返し閲覧"
+                ],
+                "threshold": 0.88,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionMemoryTextKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": ["새로운\\s*추억이\\s*있습니다|도감에서\\s*중복\\s*관람"],
+                "threshold": 0.88,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionMemoryText": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionMemoryTextBase", "SessionMemoryTextKorean"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionLevelTextBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": ["契合度等级提升", "契合度等級提升", "(?i)Bond\\s*LV\\.?\\s*up", "相性度レベルアップ"],
+                "threshold": 0.88,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionLevelTextKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [127, 503, 465, 170],
+                "expected": ["적합도\\s*레벨업"],
+                "threshold": 0.88,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "SessionLevelText": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionLevelTextBase", "SessionLevelTextKorean"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionOutfitFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [281, 720, 158, 53],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5300,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionLevelFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [281, 696, 158, 53],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5300,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionMemoryConfirm": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [381, 705, 158, 53],
+                "lower": [227, 203, 44],
+                "upper": [255, 245, 90],
+                "connected": false,
+                "count": 5300,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionMemoryCancel": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [181, 705, 158, 53],
+                "lower": [216, 205, 193],
+                "upper": [255, 255, 255],
+                "connected": false,
+                "count": 5100,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionNoticeBehind": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SessionDimPlay", "SessionDimFilm"]
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionNoticeBase": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "SessionNoticeBehind", "SessionNoticeFlag"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000
+    },
+    "SessionOutfit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "SessionDimPlay", "SessionUnlockLeft", "SessionUnlockRight"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [362, 211]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [137, 415, 429, 410],
+            "timeout": 2000
+        },
+        "desc": "解锁时装的两段斜纹。仅点空白位置继续。"
+    },
+    "SessionDismissOutfit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionNoticeBase", "SessionOutfitFill", "SessionOutfitText"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [137, 415, 429, 410],
+            "timeout": 2000
+        }
+    },
+    "SessionDeclineMemory": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionNoticeBase", "SessionMemoryConfirm", "SessionMemoryCancel", "SessionMemoryText"],
+                "box_index": 2
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 3,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [137, 415, 429, 410],
+            "timeout": 2000
+        },
+        "desc": "回忆可在图鉴观看。仅取消立即观看的邀请。"
+    },
+    "SessionDismissLevel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionNoticeBase", "SessionLevelFill", "SessionLevelText"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 5,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [137, 415, 429, 410],
+            "timeout": 2000
+        }
+    },
+    "SessionControls": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRoomReady", "SessionPlayFill"],
+                "box_index": 0
+            }
+        },
+        "timeout": 9000,
+        "desc": "进房时页头先出现、按钮逐渐变亮。只在底部按钮已稳定显示时判断文字和费用。"
+    },
+    "SessionXPLimit": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionRemaining"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.SessionXPLimit",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "只有同样识别抽牌的前置节点 SessionXPAttempt 达到上限时才会进入此分支。",
+        "enabled": false
+    },
+    "SessionDirectUnlock": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionFull"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]SessionGameReturn"],
+        "desc": "选牌结束直接进入解锁提示时，必须等提示消失并识别到加速培欲才能收尾。抽牌页面不视为结算。"
+    },
+    "SessionXPStay": {
+        "desc": "取消兑换后确认已回到原舱，不再开局。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionControls"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250
+    }
+}

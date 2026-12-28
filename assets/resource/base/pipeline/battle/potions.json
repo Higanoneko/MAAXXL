@@ -1,0 +1,435 @@
+{
+    "StoryPotionSmallIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_small.png"],
+                "roi": [172, 452, 376, 105],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionSmallBefore": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_small_balance.png"],
+                "roi": [163, 600, 74, 59],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionSmallAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_small_remaining.png"],
+                "roi": [163, 690, 74, 59],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionSmallUnit": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_small_unit.png"],
+                "roi": [402, 813, 113, 48],
+                "method": 10001,
+                "threshold": 0.966
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionSmallSelected": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryPotionSmallIcon", "StoryPotionSmallBefore", "StoryPotionSmallAfter", "StoryPotionSmallUnit"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "道具栏、扣除前后和一瓶费用必须是同一种饮料。"
+    },
+    "StoryPotionLargeIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_large.png"],
+                "roi": [172, 452, 376, 105],
+                "method": 10001,
+                "threshold": 0.95
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionLargeBefore": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_large_balance.png"],
+                "roi": [163, 600, 74, 59],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionLargeAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_large_remaining.png"],
+                "roi": [163, 690, 74, 59],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionLargeUnit": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/potion_large_unit.png"],
+                "roi": [402, 813, 113, 48],
+                "method": 10001,
+                "threshold": 0.966
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionLargeSelected": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryPotionLargeIcon", "StoryPotionLargeBefore", "StoryPotionLargeAfter", "StoryPotionLargeUnit"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "desc": "道具栏、扣除前后和一瓶费用必须是同一种饮料。"
+    },
+    "StoryPotionGem": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
+                "roi": [154, 591, 411, 267],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionStockBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [286, 613, 61, 32],
+                "expected": ["^(0|[1-9][0-9]{0,2})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionStockAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [308, 703, 39, 32],
+                "expected": ["^(0|[1-9][0-9]{0,2})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionEnergyBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [504, 613, 41, 32],
+                "expected": ["^(0|[1-9][0-9]{0,2})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionEnergyAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [482, 703, 63, 32],
+                "expected": ["^(0|[1-9][0-9]{0,2})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [599, 86, 106, 36],
+                "expected": ["^([1-9][0-9]{0,2})/([1-9][0-9]{0,2})$"],
+                "threshold": 0.9,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionCost": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.PotionCost"
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionReceived": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.PotionReceived",
+                "custom_recognition_param": {
+                    "phase": "ready"
+                }
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionMainOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEnergyLow", "AdventureEventTenLow", "BattleLevelArrow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "enabled": false,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "anchor": {
+            "StoryPotionResume": "StartBattle_Auto_Main_Story"
+        },
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "next": ["StoryPotionGemStop", "StoryPotionSelectSmall", "StoryPotionConfirm", "BattleRefillStop"],
+        "desc": "只在推关开关开启且备战页 10 体力标红时进入。普通刷取、素材和挑战不引用。"
+    },
+    "StoryPotionEventOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventLow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "enabled": false,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "anchor": {
+            "StoryPotionResume": "StartBattle_Auto_Event_Story"
+        },
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "next": ["StoryPotionGemStop", "StoryPotionSelectSmall", "StoryPotionConfirm", "BattleRefillStop"],
+        "desc": "只在推关开关开启且备战页 10 体力标红时进入。普通刷取、素材和挑战不引用。"
+    },
+    "StoryPotionGemStop": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRefillCancel", "StoryPotionGem"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleRefillStop"],
+        "desc": "发现虹石只走取消。"
+    },
+    "StoryPotionSelectSmall": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryPotionSmallIcon", "BattleRefillCancel", "StoryPotionLargeSelected"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "next": ["StoryPotionConfirm", "BattleRefillStop"],
+        "desc": "只在已选大药时点一次小药图标，避免已选时重复叠加。"
+    },
+    "StoryPotionConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRefillCancel", "StoryPotionCost", "BattleRefillAccept"],
+                "box_index": 2
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "enabled": false,
+        "rate_limit": 300,
+        "next": ["StoryPotionVerified", "StoryPotionDismiss"],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "desc": "同帧验证一瓶药、四个数字、币种和当前推关来源。点击后只读余额，不再确认。"
+    },
+    "StoryPotionVerified": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare", "AdventureEventTen", "StoryPotionReceived"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["[Anchor]StoryPotionResume"],
+        "rate_limit": 300,
+        "desc": "补给面板退出、备战费用变白且当前体力等于预计值，才按原路线继续出击。"
+    },
+    "StoryPotionPanelCredit": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.PotionReceived",
+                "custom_recognition_param": {
+                    "phase": "panel"
+                }
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryPotionDismiss": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRefillCancel", "StoryPotionPanelCredit"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryPotionVerified"],
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 250,
+            "target": [160, 606, 396, 300],
+            "timeout": 2000
+        },
+        "desc": "实测到账后仍停在补给面板。读到已增加的体力后只点左侧取消，关闭下一瓶的预览。"
+    },
+    "StoryPotionContinueEvent": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventLow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "enabled": false,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "anchor": {
+            "StoryPotionResume": "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"
+        },
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "next": ["StoryPotionGemStop", "StoryPotionSelectSmall", "StoryPotionConfirm", "BattleRefillStop"],
+        "desc": "连续推关仅接管可验证来源的 10 体力关。到账后回到本模式的出击节点。"
+    },
+    "StoryPotionContinueMain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleEnergyLow", "AdventureEventTenLow", "BattleLevelArrow"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "enabled": false,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "anchor": {
+            "StoryPotionResume": "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"
+        },
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [165, 592, 392, 315],
+            "timeout": 2600
+        },
+        "next": ["StoryPotionGemStop", "StoryPotionSelectSmall", "StoryPotionConfirm", "BattleRefillStop"],
+        "desc": "连续推关仅接管可验证来源的 10 体力关。到账后回到本模式的出击节点。"
+    }
+}

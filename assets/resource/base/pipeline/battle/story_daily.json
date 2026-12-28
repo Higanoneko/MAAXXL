@@ -1,0 +1,907 @@
+{
+    "StoryFarm": {
+        "next": ["[JumpBack]TaskStartHome", "StoryFarmNormal"],
+        "timeout": 12000,
+        "attach": {
+            "hard": false
+        },
+        "desc": "自动选择近期三星战斗关，或按指定章节、关卡逐项核对。"
+    },
+    "StoryFarmMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleModeStoryArrow", "BattleModeChallengeHex"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmChapters": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["NavGo", "BattleChapterCard", "NavHome", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmEnter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryFarmMode"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryFarmMenu": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryFarmMode"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryFarmChapters"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryHardSwitch": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_switch.png"],
+                "roi": [376, 1176, 77, 72],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmStar1": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "[Anchor]StoryFarmRow",
+                "roi_offset": [239, 5, -317, -108],
+                "method": 4,
+                "lower": [
+                    [235, 103, 0]
+                ],
+                "upper": [
+                    [255, 178, 95]
+                ],
+                "connected": false,
+                "count": 145
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmStar2": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "[Anchor]StoryFarmRow",
+                "roi_offset": [268, 5, -317, -108],
+                "method": 4,
+                "lower": [
+                    [235, 103, 0]
+                ],
+                "upper": [
+                    [255, 178, 95]
+                ],
+                "connected": false,
+                "count": 145
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmStar3": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": "[Anchor]StoryFarmRow",
+                "roi_offset": [297, 5, -317, -108],
+                "method": 4,
+                "lower": [
+                    [235, 103, 0]
+                ],
+                "upper": [
+                    [255, 178, 95]
+                ],
+                "connected": false,
+                "count": 145
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryFarmStar1", "StoryFarmStar2", "StoryFarmStar3"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmTen": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["AdventureEventTen", "AdventureEventTenLow"]
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardBalance": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_balance.png"],
+                "roi": [400, 77, 57, 55],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardUnit": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_unit.png"],
+                "roi": [471, 1209, 31, 25],
+                "method": 10001,
+                "threshold": 0.96
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardFees": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleMaterialStartTwentyKnown",
+                    "StoryHardUnit",
+                    "BattleMaterialStartOneKnown",
+                    "StoryHardBalance",
+                    "BattleLevelArrow",
+                    "BattlePreparePage",
+                    "BattleStartLit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmNormal": {
+        "timeout": 30000,
+        "rate_limit": 350,
+        "next": [
+            "StoryNormalFind",
+            "StoryNormalChapter",
+            "StoryNormalSwitchMode",
+            "[JumpBack]StoryFarmMenu",
+            "[JumpBack]StoryFarmEnter",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "desc": "从主页、章节或当前普通关卡列表进入。只选同卡三星的已通关战斗，独立于 NEW 推关。"
+    },
+    "StoryNormalSwitchMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleNormalSwitch", "BattleChapterHard", "StoryFarmChapters"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryNormalChapter"],
+        "rate_limit": 250,
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [269, 1176, 186, 73],
+            "timeout": 2800
+        }
+    },
+    "StoryNormalChapter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleChapterCard", "BattleChapterNormal", "StoryFarmChapters"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [122, -121, 0, 0]
+            }
+        },
+        "next": ["StoryNormalFind"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryNormalList": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleLevelArrow", "BattleChapterNormal", "NavHome", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryNormalFind": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["StoryNormalLocate", "StoryNormalScroll", "StoryNormalNoTarget"],
+        "rate_limit": 250,
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [132, 207, 450, 849],
+            "timeout": 2800
+        }
+    },
+    "StoryNormalScroll": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [369, 931, 1, 1],
+                "end": [369, 545, 1, 1],
+                "duration": 660
+            }
+        },
+        "next": ["StoryNormalAfterScroll"],
+        "rate_limit": 250,
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [132, 207, 450, 849],
+            "timeout": 2800
+        },
+        "desc": "实拍 21 的末章首屏仅有剧情和截断卡片。仅滑动一次，重新定位整张战斗卡。"
+    },
+    "StoryNormalAfterScroll": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["StoryNormalLocate", "StoryNormalNoTarget"],
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [132, 207, 450, 849],
+            "timeout": 2800
+        },
+        "rate_limit": 300
+    },
+    "StoryNormalNoTarget": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.StoryNormalNoTarget",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "StoryNormalRow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_normal_row.png"],
+                "roi": [94, 147, 540, 928],
+                "method": 10001,
+                "threshold": 0.98,
+                "green_mask": true,
+                "order_by": "Vertical",
+                "index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryNormalSameRow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_normal_row.png"],
+                "roi": "[Anchor]StoryFarmRow",
+                "method": 10001,
+                "threshold": 0.98,
+                "roi_offset": [-4, -4, 8, 8],
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryNormalLocate": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalRow", "StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3500,
+        "anchor": "StoryFarmRow",
+        "next": ["StoryNormalOpen"],
+        "rate_limit": 250
+    },
+    "StoryNormalOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalSameRow", "StoryFarmStars", "StoryNormalList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryNormalReady"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryNormalReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleLevelArrow", "BattlePreparePage", "BattleStartLit", "StoryFarmTen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [370, 1180, 180, 72],
+            "timeout": 2800
+        },
+        "desc": "已核实准备页与费用标识，余额不足则结束。",
+        "next": ["BattleEnergyLow", "StoryNormalMode"]
+    },
+    "StoryFarmHard": {
+        "timeout": 30000,
+        "rate_limit": 350,
+        "next": [
+            "StoryHardFind",
+            "StoryHardChapter",
+            "StoryHardSwitchMode",
+            "[JumpBack]StoryFarmMenu",
+            "[JumpBack]StoryFarmEnter",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "desc": "从主页、章节或当前困难关卡列表进入。只选同卡三星的已通关战斗，独立于 NEW 推关。"
+    },
+    "StoryHardSwitchMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardSwitch", "BattleChapterNormal", "StoryFarmChapters"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryHardChapter"],
+        "rate_limit": 250,
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [269, 1176, 186, 73],
+            "timeout": 2800
+        }
+    },
+    "StoryHardChapter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleChapterCard", "BattleChapterHard", "StoryFarmChapters"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [122, -121, 0, 0]
+            }
+        },
+        "next": ["StoryHardFind"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryHardList": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleLevelArrow", "BattleChapterHard", "NavHome", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardFind": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["StoryHardLocate", "StoryHardNoTarget"],
+        "rate_limit": 250,
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [132, 207, 450, 849],
+            "timeout": 2800
+        }
+    },
+    "StoryHardNoTarget": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.StoryHardNoTarget",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "StoryHardRow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_row.png"],
+                "roi": [94, 147, 540, 928],
+                "method": 10001,
+                "threshold": 0.96,
+                "green_mask": true,
+                "order_by": "Vertical",
+                "index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardSameRow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_row.png"],
+                "roi": "[Anchor]StoryFarmRow",
+                "method": 10001,
+                "threshold": 0.96,
+                "roi_offset": [-4, -4, 8, 8],
+                "green_mask": true
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardLocate": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardRow", "StoryHardList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3500,
+        "anchor": "StoryFarmRow",
+        "next": ["StoryHardOpen"],
+        "rate_limit": 250
+    },
+    "StoryHardOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardSameRow", "StoryFarmStars", "StoryHardList"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["StoryHardReady"],
+        "rate_limit": 250,
+        "max_hit": 1
+    },
+    "StoryHardReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardFees"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "post_wait_freezes": {
+            "time": 280,
+            "target": [370, 1180, 180, 72],
+            "timeout": 2800
+        },
+        "desc": "已核实准备页与费用标识，余额不足则结束。",
+        "next": ["StoryHardShortage", "StoryHardMode"]
+    },
+    "StoryHardShortage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardFees", "BattleMaterialStartRed"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleMaterialStartBothLow", "BattleMaterialStartNoAttempts", "BattleMaterialStartNoEnergy"],
+        "desc": "先在同一卡片或准备页核实红色费用，再按体力和挑战次数分别记录结束原因。"
+    },
+    "StoryNormalPrepared": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleStandardPrepare", "BattleLevelArrow", "AdventureEventTen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardPrepared": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleMaterialStartTwenty", "BattleMaterialStartOne", "StoryHardFees", "BattleMaterialBudget"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryFarmResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 6000,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "StoryFarmThreeStars"],
+        "rate_limit": 250
+    },
+    "StoryFarmThreeStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "next": ["[Anchor]StoryFarmNext", "CheckHomepage_Template"],
+        "rate_limit": 250,
+        "anchor": {
+            "FarmStep": "FarmStoryAgain"
+        }
+    },
+    "StoryNormalMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["[JumpBack]FarmFirst", "[Anchor]NormalRun", "FarmCheckSweep"],
+        "rate_limit": 300,
+        "desc": "同帧核对难度标识、准备页与白色费用，困难另外核对本关剩余机会。",
+        "anchor": {
+            "FarmManual": "StoryNormalStart",
+            "FarmTrySweep": "StoryNormalSweepOpen"
+        }
+    },
+    "StoryNormalStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryNormalPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "StoryFarmResult"],
+        "rate_limit": 500,
+        "anchor": {
+            "StoryFarmReplay": "StoryNormalReplay",
+            "StoryFarmNext": "FarmReserve",
+            "NormalRun": "StoryNormalStart"
+        }
+    },
+    "StoryNormalReplay": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 28000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "StoryNormalReady"],
+        "rate_limit": 250
+    },
+    "StoryNormalSweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepAvailable", "StoryNormalPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "FarmDeclinePass", "SweepInspect"],
+        "rate_limit": 250,
+        "anchor": {
+            "FarmManual": "StoryNormalStart",
+            "StandardNext": "StoryNormalSweepOpen"
+        }
+    },
+    "StoryHardMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["[JumpBack]FarmFirst", "[Anchor]HardRun", "FarmCheckSweep"],
+        "rate_limit": 300,
+        "desc": "同帧核对难度标识、准备页与白色费用，困难另外核对本关剩余机会。",
+        "anchor": {
+            "FarmManual": "StoryHardStart",
+            "FarmTrySweep": "StoryHardSweepOpen"
+        }
+    },
+    "StoryHardStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "StoryFarmResult"],
+        "rate_limit": 500,
+        "max_hit": 3,
+        "anchor": {
+            "StoryFarmReplay": "StoryHardReplay",
+            "StoryFarmNext": "FarmMaterialMore",
+            "HardRun": "StoryHardStart"
+        }
+    },
+    "StoryHardReplay": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleRepeatReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 28000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "StoryHardReady"],
+        "rate_limit": 250,
+        "max_hit": 2
+    },
+    "StoryHardSweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepAvailable", "StoryHardPrepared"],
+                "box_index": 0
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "next": ["BattleRefillStop", "FarmDeclinePass", "StoryHardInspect", "MaterialSweepCancel"],
+        "rate_limit": 250,
+        "max_hit": 3,
+        "anchor": {
+            "MaterialSweepResume": "StoryHardSweepRepeat",
+            "FarmManual": "StoryHardStart",
+            "MaterialConfirm": "StoryHardConfirm"
+        }
+    },
+    "StoryHardSweepRepeat": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardFees"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15500,
+        "next": ["FarmMaterialMore", "SweepFinished"],
+        "max_hit": 2,
+        "rate_limit": 350,
+        "anchor": {
+            "FarmStep": "StoryHardMode"
+        },
+        "desc": "独立票池与总场数共同限制。实际出击前再次核查票数递减。"
+    },
+    "StoryHardToken": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_token.png"],
+                "roi": [433, 485, 57, 57],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardTokenAfter": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/story_hard_token_after.png"],
+                "roi": [433, 576, 57, 57],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 10000
+    },
+    "StoryHardInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "StoryHardToken", "StoryHardTokenAfter"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 300,
+        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "anchor": {
+            "BatchCheck": "StoryHardReview"
+        },
+        "post_wait_freezes": {
+            "time": 260,
+            "target": [151, 479, 457, 319],
+            "timeout": 2800
+        }
+    },
+    "StoryHardConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["StoryHardToken", "StoryHardTokenAfter", "MaterialSweepReady"],
+                "box_index": 2
+            }
+        },
+        "timeout": 35000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "enabled": true,
+        "max_hit": 3,
+        "rate_limit": 250,
+        "next": ["MaterialSweepComplete"],
+        "desc": "两行均须是本关困难次数。核实三列余额只减少 20、1、1，必须收到速通结果才会继续。"
+    }
+}

@@ -1,0 +1,198 @@
+{
+    "CheckHomepage_Mail": {
+        "desc": "从主页或信箱一览开始。只检查右侧一键领取，绝不删除邮件。",
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]TaskStartHome", "MailInspect", "CheckMail", "ExpandMenu_Mail", "[JumpBack]BackToHomepage_Template"]
+    },
+    "MailEnvelope": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/mail_envelope.png"],
+                "roi": [7, 262, 70, 61],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 8000
+    },
+    "MailExpandArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["expand_menu.png"],
+                "roi": [0, 574, 47, 91],
+                "method": 10001,
+                "threshold": 0.89
+            }
+        },
+        "timeout": 8000
+    },
+    "ExpandMenu_Mail": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "MailExpandArrow"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["CheckMail"]
+    },
+    "CheckMail": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AtHomepage_Template", "MailEnvelope"],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["MailInspect"]
+    },
+    "MailTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/mail_title.png"],
+                "roi": [0, 32, 85, 100],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "MailPageReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MailTitle", "NavBack"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "MailListSelected": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 1108, 358, 50],
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 12000
+            }
+        },
+        "timeout": 8000
+    },
+    "MailInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MailPageReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["MailNothingToClaim", "GetMailReward"]
+    },
+    "MailGoldEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/mail_gold_edge.png"],
+                "roi": [367, 1179, 45, 65],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "MailGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [376, 1188, 153, 46],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4600
+            }
+        },
+        "timeout": 8000
+    },
+    "GetMailReward": {
+        "desc": "信箱一览、黄按钮边框及右侧有效填色同时成立才点一次。等待领取变灰，不重复尝试。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MailPageReady", "MailListSelected", "MailGoldEdge", "MailGold"],
+                "box_index": 3
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["[JumpBack]RewardPopupClose_Template", "MailNothingToClaim"]
+    },
+    "MailGrayEdge": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["rewards/mail_gray_edge.png"],
+                "roi": [367, 1179, 45, 65],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "MailGray": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [376, 1188, 153, 46],
+                "lower": [118, 115, 110],
+                "upper": [146, 141, 137],
+                "connected": false,
+                "count": 4600
+            }
+        },
+        "timeout": 8000
+    },
+    "MailNothingToClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MailPageReady", "MailListSelected", "MailGrayEdge", "MailGray"],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "next": ["CheckHomepage_Template"]
+    }
+}

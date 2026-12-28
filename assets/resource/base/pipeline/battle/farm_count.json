@@ -1,0 +1,332 @@
+{
+    "FarmFirst": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmReserve"],
+        "max_hit": 1,
+        "anchor": {
+            "FarmStep": "FarmCounted",
+            "WorkshopRun": "BattleWorkshopSweepOpen",
+            "GymRun": "BattleGymSweepOpen",
+            "HardRun": "StoryHardSweepOpen",
+            "NormalRun": "StoryNormalSweepOpen"
+        },
+        "desc": "首次进入已核实的准备页时先计首场，处理完返回当前模式。"
+    },
+    "FarmReserve": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]FarmStep"],
+        "desc": "首场和每次续场共用限额。批量速通在提交前另计入该批其余场数，切换逐场时不重置。"
+    },
+    "FarmCounted": {
+        "timeout": 1000,
+        "desc": "首场已计数，返回原通关方式。"
+    },
+    "FarmMaterialMore": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["FarmReserve", "SweepFinished", "FarmStopAfterStars"],
+        "max_hit": 2,
+        "desc": "三列票据关卡每日仅能追加两场，切换速通与战斗时不重置。"
+    },
+    "FarmStopAfterStars": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["CheckHomepage_Template"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"]
+            }
+        }
+    },
+    "FarmRegularAgain": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]StandardNext", "FarmCheckSweep"]
+    },
+    "FarmRegularFight": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]FarmManual"]
+    },
+    "FarmStoryAgain": {
+        "timeout": 2800,
+        "rate_limit": 250,
+        "next": ["[Anchor]StoryFarmReplay"],
+        "on_error": ["FarmStopAfterStars"]
+    },
+    "FarmEventAgain": {
+        "timeout": 2800,
+        "rate_limit": 250,
+        "next": ["EventFarmFightAgain", "[Anchor]EventFarmResume", "FarmCheckSweep"],
+        "on_error": ["BattleDailyEnd"]
+    },
+    "FarmDeclinePass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["EventFarmBuyTitle", "EventFarmCancelLabel"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": [
+            "BattleRefillStop",
+            "BattleEnergyLow",
+            "BattleWorkshopShortage",
+            "BattleGymShortage",
+            "StoryHardShortage",
+            "[Anchor]FarmManual"
+        ],
+        "max_hit": 1,
+        "desc": "仅在识别购票提示或明确零券时取消，不购买，返回原关核对入场条件。",
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmDeclinePass",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "FarmNoPass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog", "SweepMinus", "SweepTen", "EventFarmTicketZero"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": [
+            "BattleRefillStop",
+            "BattleEnergyLow",
+            "BattleWorkshopShortage",
+            "BattleGymShortage",
+            "StoryHardShortage",
+            "[Anchor]FarmManual"
+        ],
+        "max_hit": 1,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmNoPass",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "仅在识别购票提示或明确零券时取消，不购买，返回原关核对入场条件。"
+    },
+    "FarmLastPass": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["SweepConfirm"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["EventFarmAfterZero", "SweepConfirm"],
+                "box_index": 1
+            }
+        },
+        "anchor": {
+            "StandardNext": "FarmRegularFight"
+        }
+    },
+    "FarmPassZeroBefore": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["FarmPassSpaceBefore", "FarmDigitZeroBefore"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000
+    },
+    "FarmPassZeroAfter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["FarmPassSpaceAfter", "FarmDigitZeroAfter"],
+                "box_index": 1
+            }
+        },
+        "timeout": 9000
+    },
+    "FarmMaterialNoPass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MaterialSweepDialog", "SweepMinus", "MaterialTwenty", "FarmPassZeroBefore"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "BattleRefillStop",
+            "BattleEnergyLow",
+            "BattleWorkshopShortage",
+            "BattleGymShortage",
+            "StoryHardShortage",
+            "[Anchor]FarmManual"
+        ],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmNoPass",
+                "display": ["log", "toast"]
+            }
+        },
+        "desc": "已确认面板对应关卡、速通券为 0。取消后先复查体力和挑战次数。"
+    },
+    "FarmMaterialLast": {
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["[Anchor]MaterialConfirm", "MaterialSweepCancel"],
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["FarmPassZeroAfter", "MaterialSweepReady"]
+            }
+        },
+        "anchor": {
+            "WorkshopRun": "BattleWorkshopStart",
+            "GymRun": "BattleGymStart",
+            "HardRun": "StoryHardStart"
+        },
+        "desc": "最后一张速通券。仍检查各自的入场券并按原确认动作执行，下次转逐场。"
+    },
+    "FarmSelectedAgain": {
+        "timeout": 2800,
+        "rate_limit": 250,
+        "next": ["Daily_Event_Battle_Repeat"],
+        "on_error": ["BattleDailyEnd"],
+        "desc": "等再战按钮点亮。若按钮始终未出现，只在确认三星后返回主页。"
+    },
+    "FarmDigitZeroBefore": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [379, 493, 37, 42],
+                "expected": ["^0$"],
+                "threshold": 0.95,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000,
+        "desc": "使用素材速通券列的实拍范围，仅识别零。"
+    },
+    "FarmPassSpaceBefore": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [354, 503, 39, 23],
+                "method": 4,
+                "lower": [24, 26, 21],
+                "upper": [52, 54, 49],
+                "count": 897,
+                "connected": false
+            }
+        },
+        "timeout": 9000,
+        "desc": "速通票余额左侧整段为底色，排除 10、100 和千位尾数。量取见 tools/measure_sweep.py --passes。"
+    },
+    "FarmDigitZeroAfter": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [379, 583, 37, 42],
+                "expected": ["^0$"],
+                "threshold": 0.95,
+                "only_rec": true
+            }
+        },
+        "timeout": 9000,
+        "desc": "使用素材速通券列的实拍范围，仅识别零。"
+    },
+    "FarmPassSpaceAfter": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [354, 593, 39, 23],
+                "method": 4,
+                "lower": [24, 26, 21],
+                "upper": [52, 54, 49],
+                "count": 897,
+                "connected": false
+            }
+        },
+        "timeout": 9000,
+        "desc": "速通票余额左侧整段为底色，排除 10、100 和千位尾数。量取见 tools/measure_sweep.py --passes。"
+    },
+    "FarmCheckSweep": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattlePreparePage", "BattleStartLit"],
+                "box_index": 0
+            }
+        },
+        "post_wait_freezes": {
+            "time": 330,
+            "target": [174, 1172, 368, 78],
+            "timeout": 2300
+        },
+        "timeout": 3900,
+        "next": ["[Anchor]FarmTrySweep", "FarmSweepMissing"]
+    },
+    "FarmSweepMissing": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SweepLeft", "SweepRight", "SweepFill"]
+            }
+        },
+        "inverse": true,
+        "timeout": 3300,
+        "rate_limit": 250,
+        "post_wait_freezes": {
+            "time": 350,
+            "target": [174, 1172, 368, 78],
+            "timeout": 2100
+        },
+        "next": ["[Anchor]FarmTrySweep", "FarmSweepUnavailable"]
+    },
+    "FarmSweepUnavailable": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["SweepLeft", "SweepRight", "SweepFill"]
+            }
+        },
+        "inverse": true,
+        "timeout": 3300,
+        "rate_limit": 250,
+        "next": ["BattleEnergyLow", "BattleWorkshopShortage", "BattleGymShortage", "StoryHardShortage", "[Anchor]FarmManual"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmUnavailable",
+                "display": ["log"]
+            }
+        },
+        "desc": "两次都无可用速通控件。只让当前关卡自己的出击节点复核白色费用和剩余次数。"
+    }
+}

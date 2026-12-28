@@ -1,0 +1,43 @@
+{
+    "FlowRetryFirst": {
+        "desc": "保留本任务实际启用的下一步，重新识别 1/2。仅可重入名单允许复按。",
+        "action": {"type": "Custom", "param": {"custom_action": "Flow.Recover"}},
+        "timeout": 4500,
+        "rate_limit": 300,
+        "on_error": ["FlowRetrySecond"],
+        "focus": {"Node.Action.Starting": {"content": "$focus.FlowRetryFirst", "display": ["log"]}}
+    },
+    "FlowRetrySecond": {
+        "desc": "第二次使用新截图复核，仍无后继就把当前任务标为失败。",
+        "action": {"type": "Custom", "param": {"custom_action": "Flow.Recover"}},
+        "timeout": 6500,
+        "rate_limit": 350,
+        "on_error": ["FlowTransitionFailed"],
+        "focus": {"Node.Action.Starting": {"content": "$focus.FlowRetrySecond", "display": ["log"]}}
+    },
+    "FlowReenterFirst": {
+        "desc": "由 Flow.Recover 绑定原无消耗点击的完整识别条件与原后继，默认禁用。",
+        "enabled": false,
+        "recognition": {"type": "And", "param": {"all_of": ["AtHomepage_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 4500,
+        "rate_limit": 300,
+        "on_error": ["FlowRetrySecond"]
+    },
+    "FlowReenterSecond": {
+        "desc": "只准在原控件重新命中后再试一次，结束后不得跳回首轮重试。",
+        "enabled": false,
+        "recognition": {"type": "And", "param": {"all_of": ["AtHomepage_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 6500,
+        "rate_limit": 350,
+        "on_error": ["FlowTransitionFailed"]
+    },
+    "FlowTransitionFailed": {
+        "action": {"type": "Custom", "param": {"custom_action": "Flow.Recover"}},
+        "desc": "保留当前位置，返回失败给队列。这里明确切断默认 on_error，绝不循环。",
+        "on_error": [],
+        "timeout": 1000,
+        "focus": {"Node.Action.Starting": {"content": "$focus.FlowTransitionFailed", "display": ["log", "toast"], "trace": true}}
+    }
+}

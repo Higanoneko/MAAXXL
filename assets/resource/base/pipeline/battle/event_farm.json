@@ -1,0 +1,378 @@
+{
+    "EventFarmMode": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["[JumpBack]FarmFirst", "EventFarmSweepOpen", "FarmCheckSweep"],
+        "desc": "活动复刷只接受 10 体力普通关。独立于从准备页刷同一关、素材及主线。",
+        "anchor": {
+            "FarmManual": "EventFarmFight",
+            "FarmTrySweep": "EventFarmSweepOpen"
+        }
+    },
+    "EventFarmSweepOpen": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventReady", "SweepAvailable"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["BattleRefillStop", "EventFarmInspect", "EventFarmDeclinePass"]
+    },
+    "EventFarmInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["SweepRejectGem", "EventFarmNoPass", "BatchSelect", "SweepCancel"],
+        "post_wait_freezes": {
+            "time": 260,
+            "target": [151, 479, 457, 319],
+            "timeout": 2800
+        },
+        "anchor": {
+            "BatchCheck": "EventFarmReview"
+        }
+    },
+    "EventFarmTicketZero": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [420, 493, 125, 42],
+                "expected": ["^0$"],
+                "threshold": 0.95,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmAfterZero": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [420, 584, 125, 42],
+                "expected": ["^0$"],
+                "threshold": 0.95,
+                "only_rec": true
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmNoPass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepDialog", "SweepMinus", "SweepTen", "EventFarmTicketZero"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EnergyNotEnough_Daily_Event_Battle", "EventFarmFight"],
+        "max_hit": 1,
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmNoPass",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "EventFarmBuyTitleBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [111, 269, 498, 200],
+                "expected": ["^购买速通票$", "^購買速通票$", "(?i)^Purchase\\s*Fast\\s*Pass$", "^ファストパス購入$"],
+                "threshold": 0.9,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmBuyTitleKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [111, 269, 498, 200],
+                "expected": ["^프리패스\\s*구매$"],
+                "threshold": 0.9,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmBuyTitle": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["EventFarmBuyTitleBase", "EventFarmBuyTitleKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmCancelLabelBase": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [153, 677, 205, 266],
+                "expected": ["^取消$", "(?i)^Cancel$", "^キャンセル$"],
+                "threshold": 0.9,
+                "only_rec": false
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmCancelLabelKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [153, 677, 205, 266],
+                "expected": ["^취소$"],
+                "threshold": 0.9,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmCancelLabel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["EventFarmCancelLabelBase", "EventFarmCancelLabelKorean"]
+            }
+        },
+        "timeout": 10000
+    },
+    "EventFarmDeclinePass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["EventFarmBuyTitle", "EventFarmCancelLabel"],
+                "box_index": 1
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EnergyNotEnough_Daily_Event_Battle", "EventFarmFight"],
+        "max_hit": 1,
+        "desc": "仅在点速通后直接出现购买速通票专属窗口时点左侧取消。无法定位取消按钮则保留现场。",
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.FarmDeclinePass",
+                "display": ["log", "toast"]
+            }
+        }
+    },
+    "EventFarmLastPass": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["EventFarmAfterZero", "SweepConfirm"],
+                "box_index": 1
+            }
+        },
+        "timeout": 45000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EventFarmComplete"],
+        "anchor": {
+            "EventFarmResume": "EventFarmFight"
+        },
+        "desc": "单次核价通过且扣后为 0，确认结果后仅剩逐场战斗。锚点只对本任务生效。"
+    },
+    "EventFarmConfirm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepConfirm"],
+                "box_index": 0
+            }
+        },
+        "timeout": 45000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EventFarmComplete"],
+        "anchor": {
+            "EventFarmResume": "EventFarmSweepOpen"
+        }
+    },
+    "EventFarmComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EnergyNotEnough_Daily_Event_Battle", "EventFarmContinue", "SweepFinished", "EventFarmCompleteAgain"],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        },
+        "desc": "先等结算列表稳定再点完成。仅在同一结算面板仍可见时复按完成，不能复按速通确认。"
+    },
+    "EventFarmContinue": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["AdventureEventReady", "BattleThreeStars"]
+            }
+        },
+        "timeout": 9000,
+        "rate_limit": 250,
+        "next": ["FarmReserve", "SweepFinished", "BattleDailyEnd"],
+        "desc": "速通完成或手动三星才申请下一场，票不足转入逐场模式。",
+        "anchor": {
+            "FarmStep": "FarmEventAgain"
+        }
+    },
+    "EventFarmFight": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["AdventureEventReady"],
+                "box_index": 0
+            }
+        },
+        "timeout": 300000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 500,
+        "next": ["EventFarmResult"],
+        "desc": "只点白色 10 体力价签。确认未满三星时不继续。"
+    },
+    "EventFarmResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 7000,
+        "rate_limit": 250,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "EventFarmStars"]
+    },
+    "EventFarmStars": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["EventFarmContinue", "BattleDailyEnd"]
+    },
+    "EventFarmFightAgain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleThreeStars", "BattleRepeatReady"],
+                "box_index": 1
+            }
+        },
+        "timeout": 30000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["BattleRefillStop", "EnergyNotEnough_Daily_Event_Battle", "EventFarmFight"]
+    },
+    "EventFarmCompleteAgain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SweepResult"],
+                "box_index": 0
+            }
+        },
+        "timeout": 3400,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "rate_limit": 250,
+        "next": ["EnergyNotEnough_Daily_Event_Battle", "EventFarmContinue", "SweepFinished", "EventFarmCompleteAgain"],
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [176, 1171, 380, 86],
+            "timeout": 2800
+        },
+        "pre_wait_freezes": {
+            "time": 520,
+            "target": [113, 281, 494, 470],
+            "timeout": 3200
+        },
+        "desc": "动画可能吃掉首次关闭点击。复核合计区与完成键，最多再收起两次。",
+        "max_hit": 2
+    }
+}

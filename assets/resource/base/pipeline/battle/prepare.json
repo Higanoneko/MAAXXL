@@ -1,0 +1,228 @@
+{
+    "BattlePrepareHeader": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle_anchor.png"
+                ],
+                "roi": [
+                    530,
+                    160,
+                    115,
+                    78
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTeamLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/team_left.png",
+                    "battle/team_left_edge.png"
+                ],
+                "roi": [
+                    0,
+                    988,
+                    65,
+                    80
+                ],
+                "threshold": 0.9
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleStartEnergy": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "battle/start_energy.png"
+                ],
+                "roi": [
+                    455,
+                    1194,
+                    64,
+                    34
+                ],
+                "threshold": 0.9
+            }
+        },
+        "desc": "只接受居中的单行体力图标。素材关卡的闪电在出击键上半行，不允许通过本入口消耗票券。",
+        "timeout": 10000
+    },
+    "BattleStartLit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    376,
+                    1184,
+                    160,
+                    54
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        247,
+                        219,
+                        64
+                    ]
+                ],
+                "upper": [
+                    [
+                        255,
+                        228,
+                        70
+                    ]
+                ],
+                "count": 800,
+                "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEnergyCostWhite": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    497,
+                    1200,
+                    28,
+                    23
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        236,
+                        227,
+                        214
+                    ]
+                ],
+                "upper": [
+                    [
+                        255,
+                        255,
+                        255
+                    ]
+                ],
+                "count": 20,
+                "connected": false
+            }
+        },
+        "timeout": 10000
+    },
+    "BattlePreparePage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattlePrepareHeader",
+                    "BattleTeamLeft"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattlePrepare": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "BattleStandardPrepare",
+                    "BattleTrialZero"
+                ]
+            }
+        },
+        "desc": "仅支持单行体力费用和全能试炼 0 体力，带票素材关走独立入口。",
+        "timeout": 10000
+    },
+    "BattleStandardPrepare": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleStartEnergy",
+                    "BattlePreparePage",
+                    "BattleStartLit",
+                    "BattleEnergyCostWhite"
+                ],
+                "box_index": 0
+            }
+        },
+        "desc": "仅在队伍准备页且出击键亮起、费用为白色时命中。输出闪电框，远离左侧速通。",
+        "timeout": 10000
+    },
+    "BattleSingle": {
+        "desc": "从已选关卡准备页出击一次。仅三星回主页，其他结果保留现场。",
+        "timeout": 10000,
+        "next": [
+            "BattleEnergyLow",
+            "BattleSingleStart"
+        ]
+    },
+    "BattleSingleStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattlePrepare"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 300000,
+        "rate_limit": 500,
+        "max_hit": 1,
+        "next": [
+            "BattleSingleResult"
+        ]
+    },
+    "BattleSingleResult": {
+        "desc": "等待星级动画。识别到非三星结果就停止。未知结果仅复核画面，超过重试次数报错。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "BattleZeroStars",
+            "BattleOneStar",
+            "BattleTwoStars",
+            "BattleSingleFinish"
+        ]
+    },
+    "BattleSingleFinish": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleThreeStars"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "CheckHomepage_Template"
+        ]
+    }
+}

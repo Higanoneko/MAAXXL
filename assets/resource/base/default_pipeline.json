@@ -1,0 +1,57 @@
+{
+    "Click": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": true
+            }
+        }
+    },
+    "Default": {
+        // 硬延迟会掩盖识别问题：用户设备延迟高时它照样不稳定。
+        // 需要等画面稳定时用 pre_wait_freezes / post_wait_freezes，或插入确认节点。
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 10000,
+        "rate_limit": 0,
+        // 原候选超时后最多复核两轮。显式 on_error 优先，保留已有取消、收尾与业务否决。
+        "on_error": ["FlowRetryFirst"]
+    },
+    "LongPress": {
+        "action": {
+            "type": "LongPress",
+            "param": {
+                "target": true,
+                "duration": 1000
+            }
+        }
+    },
+    "OCR": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "replace": [],
+                "threshold": 0.7,
+                "order_by": "Horizontal"
+            }
+        }
+    },
+    "Swipe": {
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "duration": 200
+            }
+        }
+    },
+    "TemplateMatch": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "",
+                "method": 5,
+                "threshold": 0.8
+            }
+        }
+    }
+}

@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>MAAXXL · 功能清单</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f6f9;
+        --card: #fff;
+        --ink: #182537;
+        --muted: #536579;
+        --line: #dce3eb;
+        --accent: #006954;
+        --soft: #ddf4eb;
+        --tint: #f1f5f8;
+        --note: #805115;
+        --paper: #fff5df;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.6 "Segoe UI Variable",
+          "Segoe UI",
+          "Microsoft YaHei UI",
+          system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button,
+      select,
+      input {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      header {
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      .bar,
+      .frame {
+        width: min(1430px, 100%);
+        padding-inline: clamp(18px, 4vw, 62px);
+        margin: auto;
+      }
+      .bar {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        min-height: 77px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        white-space: nowrap;
+        margin-right: auto;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+      }
+      .find {
+        display: flex;
+        align-items: center;
+        position: relative;
+        max-width: 470px;
+        flex: 1;
+      }
+      .find svg {
+        position: absolute;
+        left: 14px;
+        width: 19px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      input,
+      select {
+        min-width: 0;
+        height: 42px;
+      }
+      select {
+        font-size: 14px;
+        padding: 0 11px;
+      }
+      input {
+        width: 100%;
+        padding: 0 12px 0 43px;
+        background: var(--bg);
+      }
+      input::placeholder {
+        color: var(--muted);
+      }
+      .frame {
+        display: grid;
+        grid-template-columns: clamp(200px, 19vw, 245px) minmax(0, 1fr);
+        gap: clamp(22px, 3vw, 50px);
+        padding-top: 32px;
+        padding-bottom: 80px;
+      }
+      nav {
+        position: sticky;
+        top: 109px;
+        align-self: start;
+        max-height: calc(100vh - 130px);
+        overflow: auto;
+        padding: 4px;
+      }
+      nav button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-align: left;
+        padding: 11px 13px;
+        width: 100%;
+        margin-bottom: 5px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-weight: 550;
+      }
+      nav button:hover {
+        background: var(--card);
+        color: var(--ink);
+      }
+      nav button[aria-pressed="true"] {
+        color: var(--accent);
+        background: var(--soft);
+        font-weight: 700;
+      }
+      nav small {
+        font-variant-numeric: tabular-nums;
+        margin-left: auto;
+        padding: 1px 7px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      nav button[aria-pressed="true"] small {
+        color: var(--card);
+        background: var(--accent);
+      }
+      main {
+        min-width: 0;
+      }
+      .heading {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 2.25vw, 33px);
+        line-height: 1.35;
+        font-weight: 730;
+        letter-spacing: -0.025em;
+      }
+      #count {
+        font-size: 14px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      #intro {
+        color: var(--muted);
+        margin: 6px 0 18px;
+      }
+      #notice {
+        border-left: 3px solid #db9227;
+        border-radius: 3px 10px 10px 3px;
+        padding: 10px 16px;
+        color: var(--note);
+        background: var(--paper);
+        font-size: 14px;
+      }
+      h2 {
+        margin: 30px 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      h2 small {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+        gap: 15px;
+        align-items: start;
+      }
+      article {
+        border-radius: 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 20px;
+        min-width: 0;
+      }
+      h3 {
+        font-size: 17px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        line-height: 1.4;
+        font-weight: 680;
+      }
+      h3 span {
+        display: grid;
+        place-items: center;
+        background: var(--tint);
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        font-size: 20px;
+        border-radius: 12px;
+      }
+      p.description {
+        margin: 12px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      code {
+        display: block;
+        font:
+          12px/1.5 Consolas,
+          monospace;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+      details,
+      .defaults {
+        border-top: 1px solid var(--line);
+        margin-top: 15px;
+      }
+      .defaults {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding-top: 12px;
+      }
+      .defaults > span {
+        font-size: 12px;
+        color: var(--muted);
+        margin-right: 2px;
+      }
+      .chip,
+      .choice {
+        font-size: 13px;
+        border-radius: 6px;
+        padding: 3px 8px;
+        line-height: 1.55;
+        background: var(--tint);
+      }
+      .chip {
+        color: var(--ink);
+      }
+      .chip strong {
+        color: var(--accent);
+        font-weight: 650;
+      }
+      details {
+        border: 0;
+        margin-top: 10px;
+      }
+      summary {
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .item {
+        padding-top: 12px;
+        margin-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .item p {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .choices {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .choice img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+      .choice.on {
+        color: var(--accent);
+        background: var(--soft);
+        font-weight: 600;
+      }
+      .empty {
+        padding: 55px 0;
+        text-align: center;
+        color: var(--muted);
+      }
+      .empty button {
+        display: block;
+        margin: 16px auto;
+        padding: 6px 20px;
+        color: var(--accent);
+      }
+      @media (max-width: 820px) {
+        .frame {
+          display: block;
+          padding-top: 0;
+        }
+        .bar {
+          gap: 9px;
+          min-height: 65px;
+        }
+        nav {
+          display: flex;
+          position: static;
+          gap: 5px;
+          overflow: auto;
+          padding: 12px 3px;
+          margin: 0 -3px 13px;
+        }
+        nav button {
+          white-space: nowrap;
+          font-size: 14px;
+          width: auto;
+          flex-shrink: 0;
+          padding: 8px 10px;
+          margin: 0;
+        }
+        nav small {
+          padding: 0 3px;
+        }
+        .grid {
+          gap: 12px;
+        }
+      }
+      @media (max-width: 580px) {
+        .bar {
+          flex-wrap: wrap;
+          padding-block: 11px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand img {
+          width: 30px;
+          height: 30px;
+        }
+        .find {
+          min-width: 100%;
+          order: 3;
+        }
+        input,
+        select {
+          height: 38px;
+          font-size: 16px;
+        }
+        article {
+          padding: 16px;
+        }
+        #notice {
+          font-size: 13px;
+        }
+        h2 {
+          margin: 23px 0 9px;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #101820;
+          --card: #18232f;
+          --ink: #f3f6ff;
+          --muted: #b4c2d2;
+          --line: #324050;
+          --accent: #86e7c8;
+          --soft: #19483d;
+          --tint: #253342;
+          --note: #ffd899;
+          --paper: #392c1e;
+        }
+      }
+      @media print {
+        header,
+        nav {
+          display: none;
+        }
+        .frame {
+          display: block;
+          padding: 0;
+        }
+        .grid {
+          display: block;
+        }
+        article {
+          break-inside: avoid;
+          margin-bottom: 10px;
+        }
+        details:not([open]) {
+          display: none;
+        }
+        h2 {
+          break-after: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <img alt="" width="34" height="34" src="@@MAAXXL_ICON@@" />
+          MAAXXL
+        </div>
+        <div class="find">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+          <input id="search" type="search" autocomplete="off" spellcheck="false" />
+        </div>
+        <select id="language"></select>
+      </div>
+    </header>
+    <div class="frame">
+      <nav id="groups"></nav>
+      <main>
+        <div class="heading">
+          <h1 id="title"></h1>
+          <span id="count" aria-live="polite"></span>
+        </div>
+        <p id="intro"></p>
+        <p id="notice"></p>
+        <div id="list"></div>
+      </main>
+    </div>
+    <!-- prettier-ignore -->
+    <script id="catalog" type="application/json">@@MAAXXL_DATA@@</script>
+    <script>
+      "use strict";
+      const { groups, options, languages } = JSON.parse(document.querySelector("#catalog").textContent);
+      const ui = {
+        zh_cn: [
+          "简体中文",
+          "zh-CN",
+          "功能清单",
+          "全部功能",
+          "搜索任务、选项、Emoji 或入口",
+          "仅供查阅。下方显示新任务的默认值，已保存的队列可能不同。",
+          "只领免费商品时，请关闭每日市集的金币和折扣购买。折扣可能消耗虹石，自动抽取 XP 卡可能用完紫券。活动刷取默认刷到体力不足 10 点，缺票会继续逐场战斗。",
+          "默认",
+          "可选值与说明",
+          "没有找到相关任务",
+          "清除筛选",
+          "语言",
+          "个任务",
+        ],
+        zh_tw: [
+          "繁體中文",
+          "zh-TW",
+          "功能清單",
+          "全部功能",
+          "搜尋任務、選項、Emoji 或入口",
+          "僅供查閱。下方顯示新任務的預設值，已儲存的佇列可能不同。",
+          "只領免費商品時，請關閉每日市集的金幣和折扣購買。折扣可能消耗虹石，自動抽取 XP 卡可能用完紫券。活動刷取預設刷到體力不足 10 點，缺票會繼續逐場戰鬥。",
+          "預設",
+          "可選值與說明",
+          "找不到相關任務",
+          "清除篩選",
+          "語言",
+          "個任務",
+        ],
+        en_us: [
+          "English",
+          "en-US",
+          "Task guide",
+          "All tasks",
+          "Search tasks, options, emoji or entry IDs",
+          "Read-only guide to new task defaults. Saved queues may use different settings.",
+          "For free items only, turn off gold and discount purchases in Daily Market. Discounts may cost Rainbow Gems. Auto XP Cards can use all your purple tickets. By default, Farm Event runs until you have less than 10 energy, switching to battles if Fast Passes run out.",
+          "Default",
+          "Choices and notes",
+          "No matching tasks",
+          "Clear filters",
+          "Language",
+          "tasks",
+        ],
+        ja_jp: [
+          "日本語",
+          "ja-JP",
+          "タスク一覧",
+          "すべて",
+          "タスク、設定、絵文字、入口 ID を検索",
+          "閲覧専用です。新規タスクの初期値を表示しています。保存済みの設定とは異なる場合があります。",
+          "無料商品のみ受け取る場合は、デイリー商店でコイン購入と割引購入をオフにしてください。割引購入でレインボージェムを消費したり、XP カードの自動抽選で紫の交換券を使い切ったりすることがあります。イベント周回は初期設定で体力が10未満になるまで続きます。ファストパスがなくなると通常戦闘に切り替えます。",
+          "初期値",
+          "選択肢と説明",
+          "該当するタスクがありません",
+          "絞り込みを解除",
+          "言語",
+          "件",
+        ],
+        ko_kr: [
+          "한국어",
+          "ko-KR",
+          "작업 목록",
+          "전체 작업",
+          "작업, 옵션, 이모지 또는 진입점 검색",
+          "읽기 전용입니다. 새 작업의 기본값을 표시하며 저장한 설정과 다를 수 있습니다.",
+          "무료 상품만 받으려면 일일 마켓에서 코인 구매와 할인 구매를 끄세요. 할인 구매로 보석을 쓰거나 XP 카드 자동 뽑기로 보라색 교환권을 모두 쓸 수 있습니다. 이벤트 반복은 기본적으로 에너지가 10 미만이 될 때까지 계속됩니다. 프리패스가 떨어지면 일반 전투로 전환합니다.",
+          "기본값",
+          "선택지 및 설명",
+          "일치하는 작업이 없습니다",
+          "필터 지우기",
+          "언어",
+          "개 작업",
+        ],
+      };
+      const get = (id) => document.getElementById(id);
+      const make = (tag, text = "", cls = "") => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (cls) el.className = cls;
+        return el;
+      };
+      const language = get("language"),
+        query = get("search"),
+        nav = get("groups"),
+        list = get("list");
+      const total = groups.reduce((n, g) => n + g.tasks.length, 0);
+      const normal = (s) =>
+        s
+          .normalize("NFKC")
+          .replace(/\uFE0F/g, "")
+          .toLowerCase();
+      let active = -1;
+      for (const lang of Object.keys(languages)) language.add(new Option(ui[lang][0], lang));
+      const preferred = navigator.language.toLowerCase();
+      language.value =
+        preferred.startsWith("zh") && /tw|hk|hant|mo/.test(preferred)
+          ? "zh_tw"
+          : Object.keys(languages).find((l) => l.startsWith(preferred.split("-")[0] + "_")) || "zh_cn";
+
+      const contents = new Map();
+      for (const group of groups) {
+        for (const task of group.tasks) {
+          const keys = [group.label, task.label, task.description];
+          for (const k of Object.keys(task.defaults)) {
+            const opt = options[k];
+            keys.push(k, opt.description, ...opt.choices);
+            for (const child of Object.values(opt.children).flat()) {
+              const nested = options[child];
+              keys.push(child, nested.description, ...nested.choices, ...nested.fields.flatMap(f => [f.label, f.hint]));
+            }
+          }
+          const labels = Object.values(languages).flatMap((words) => keys.map((k) => words[k]));
+          contents.set(task, normal([task.entry, ...labels].join(" ")));
+        }
+      }
+
+      function render() {
+        const lang = language.value;
+        const words = languages[lang];
+        const [, locale, title, all, search, intro, warning, defaults, more, none, reset, langLabel, unit] =
+          ui[lang];
+        document.documentElement.lang = locale;
+        document.title = "MAAXXL · " + title;
+        get("title").textContent = title;
+        get("intro").textContent = intro;
+        get("notice").textContent = warning;
+        query.placeholder = search;
+        query.setAttribute("aria-label", search);
+        language.setAttribute("aria-label", langLabel);
+        nav.setAttribute("aria-label", all);
+        const terms = normal(query.value.trim()).split(/\s+/);
+        function match(task) {
+          return terms.every((term) => contents.get(task).includes(term));
+        }
+        function card(task) {
+          const el = make("article");
+          const label = words[task.label],
+            space = label.indexOf(" ");
+          const h = make("h3");
+          h.append(make("span", label.slice(0, space)), label.slice(space + 1));
+          el.append(h, make("p", words[task.description], "description"), make("code", task.entry));
+          if (!Object.keys(task.defaults).length) return el;
+          const chips = make("div", "", "defaults"),
+            details = make("details");
+          chips.append(make("span", defaults));
+          const summary = make("summary", more);
+          summary.setAttribute("aria-label", label + " · " + more);
+          details.append(summary);
+          for (const [key, selected] of Object.entries(task.defaults)) {
+            const opt = options[key],
+              values = make("div", "", "choices");
+            const value = opt.multi ? selected.length + " / " + opt.choices.length : words[selected[0]];
+            const chip = make("div", words[key] + " · ", "chip");
+            chip.append(make("strong", value));
+            chips.append(chip);
+            const item = make("div", "", "item");
+            item.append(make("b", words[key]));
+            if (opt.description) item.append(make("p", words[opt.description]));
+            for (const choice of opt.choices) {
+              const picked = selected.includes(choice);
+              const tag = make("span", (picked ? "✓ " : "") + words[choice], picked ? "choice on" : "choice");
+              if (opt.icons[choice]) {
+                const img = document.createElement("img");
+                img.src = opt.icons[choice];
+                img.alt = "";
+                tag.prepend(img);
+              }
+              values.append(tag);
+            }
+            for (const [choice, children] of Object.entries(opt.children)) {
+              for (const child of children) {
+                const nested = options[child];
+                if (task.defaults[child]) continue;
+                const text = nested.fields.map(f => words[f.label] + " " + f.default + " · " + words[f.hint]);
+                values.append(make("span", [words[choice] + " → " + words[child], ...text].join(" · "), "choice"));
+              }
+            }
+            item.append(values);
+            details.append(item);
+          }
+          el.append(chips, details);
+          return el;
+        }
+        const filtered = groups.map((g) => g.tasks.filter(match));
+        const counts = filtered.map((rows) => rows.length);
+        const allCount = counts.reduce((n, k) => n + k, 0);
+        const visible = active === -1 ? allCount : counts[active];
+        get("count").textContent = visible + " / " + total + " " + unit;
+        if (!nav.children.length) {
+          for (let i = -1; i < groups.length; i++) {
+            const button = make("button");
+            button.onclick = () => {
+              active = i;
+              render();
+              window.scrollTo(0, 0);
+            };
+            nav.append(button);
+          }
+        }
+        Array.from(nav.children).forEach((button, j) => {
+          const i = j - 1;
+          button.setAttribute("aria-pressed", String(i === active));
+          button.replaceChildren(
+            i < 0 ? all : words[groups[i].label],
+            make("small", String(i < 0 ? allCount : counts[i])),
+          );
+        });
+        list.replaceChildren();
+        groups.forEach((g, i) => {
+          if ((active !== -1 && active !== i) || !counts[i]) return;
+          const section = make("section"),
+            grid = make("div", "", "grid");
+          const h = make("h2", words[g.label]);
+          h.append(make("small", String(counts[i])));
+          grid.append(...filtered[i].map(card));
+          section.append(h, grid);
+          list.append(section);
+        });
+        if (!visible) {
+          const empty = make("div", none, "empty"),
+            button = make("button", reset);
+          button.onclick = () => {
+            active = -1;
+            query.value = "";
+            render();
+            query.focus();
+          };
+          empty.append(button);
+          list.append(empty);
+        }
+      }
+      query.oninput = () => {
+        active = -1;
+        render();
+        window.scrollTo(0, 0);
+      };
+      language.onchange = () => {
+        render();
+        window.scrollTo(0, 0);
+      };
+      render();
+    </script>
+  </body>
+</html>

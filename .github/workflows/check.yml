@@ -1,0 +1,73 @@
+name: check
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      framework:
+        value: ${{ jobs.resource.outputs.framework }}
+
+permissions:
+  contents: read
+
+jobs:
+  resource:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      framework: ${{ steps.resolve.outputs.framework }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Resolve the latest published MaaFramework and synchronize Python
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install uv packaging
+          python tools/maafw_release.py sync --export "$RUNNER_TEMP/framework"
+          version=$(.venv/bin/python tools/maafw_release.py verify --build "$RUNNER_TEMP/framework")
+          echo "framework=$version" >> "$GITHUB_OUTPUT"
+          echo "MAAFW_VERSION=$version" >> "$GITHUB_ENV"
+          echo "MaaFramework $version / maafw $(jq -r .python "$RUNNER_TEMP/framework/maafw.json")" >> "$GITHUB_STEP_SUMMARY"
+          python tools/maafw_release.py stage "$RUNNER_TEMP/framework" linux x86_64 "$RUNNER_TEMP/sdk"
+
+      - name: Verify native SDK, configure OCR and validate resources
+        run: |
+          source .venv/bin/activate
+          MAAFW_BINARY_PATH="$RUNNER_TEMP/sdk/bin" python tools/maafw_release.py verify --build "$RUNNER_TEMP/framework"
+          python tools/configure.py
+          python tools/validate_refs.py assets/resource
+          python tools/validate_schema.py --schema-dir "$RUNNER_TEMP/sdk/tools" --resource-dirs assets/resource --interface-files assets/interface.json
+          npm ci
+          node tools/app_icon.mjs
+          npm run maa:prepare
+          npx --no-install @nekosu/maa-tools check
+
+      - name: Run device-free tests without private game screenshots
+        env:
+          MAAXXL_CI_EVIDENCE_INDEX: "1"
+        run: |
+          source .venv/bin/activate
+          python -m pytest -q -p no:cacheprovider @tests/ci.txt
+          python tools/check_interface.py
+          python tools/pipeline_catalog.py --check
+
+      - name: Share this build's verified lock and SDK digests
+        uses: actions/upload-artifact@v7
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

@@ -1,0 +1,273 @@
+{
+    "WorkDispatch": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkClaimDone"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["DispatchScan"],
+        "post_wait_freezes": {
+            "time": 270,
+            "target": [173, 1176, 371, 73],
+            "timeout": 2250
+        },
+        "desc": "领取键已灰，在原列表建立本轮状态。派遣后直接重扫，不重新初始化。",
+        "attach": {
+            "limit": 5
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        },
+        "max_hit": 1
+    },
+    "DispatchScan": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "WorkAutoMatch", "DispatchShortfall"],
+        "attach": {
+            "routes": ["DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "WorkAutoMatch", "DispatchShortfall"]
+        }
+    },
+    "DispatchUp": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkPageReady"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [360, 520],
+                "end": [360, 820],
+                "duration": 650
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchScan"],
+        "max_hit": 240,
+        "post_delay": 350,
+        "desc": "滑动后由 DispatchScan 按整屏行内容和位置连续两帧确认停稳。内容未前进只重试两次。"
+    },
+    "DispatchDown": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkPageReady"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [360, 820],
+                "end": [360, 520],
+                "duration": 650
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchScan"],
+        "max_hit": 240,
+        "post_delay": 350,
+        "desc": "滑动后由 DispatchScan 按整屏行内容和位置连续两帧确认停稳。内容未前进只重试两次。"
+    },
+    "DispatchOpenRow": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchEmpty"],
+        "max_hit": 80,
+        "post_wait_freezes": {"time": 300, "target": [173, 1176, 371, 73], "timeout": 2250}
+    },
+    "DispatchEmpty": {
+        "desc": "只读空队条件、主奖和保底。非首选直接退回列表，仅首选按一次系统编队。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchForm", "DispatchLeaveTeam"],
+        "attach": {
+            "routes": ["DispatchForm", "DispatchLeaveTeam"]
+        }
+    },
+    "DispatchGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [191, 1188, 153, 46],
+                "lower": [233, 205, 50],
+                "upper": [255, 239, 85],
+                "connected": false,
+                "count": 4600,
+                "method": 4
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200
+    },
+    "DispatchForm": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DispatchGold", "DispatchFormAllowed"],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchFilled"],
+        "max_hit": 75,
+        "post_wait_freezes": 300
+    },
+    "DispatchFormAllowed": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200
+    },
+    "DispatchFilled": {
+        "desc": "复读实际队员、条件进度、黄绿加成和编队后奖励，确认后才派遣。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchLeaveTeam", "DispatchSubmit"],
+        "attach": {
+            "routes": ["DispatchLeaveTeam", "DispatchSubmit"]
+        }
+    },
+    "DispatchLeaveTeam": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["DispatchCanLeave", "NavBack"],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["DispatchScan"],
+        "post_wait_freezes": 300
+    },
+    "DispatchCanLeave": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200
+    },
+    "DispatchSubmit": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 14000,
+        "rate_limit": 200,
+        "next": ["DispatchScan"],
+        "enabled": true,
+        "max_hit": 5,
+        "desc": "仅提交本轮首选。确认伙伴 1～5 名、橙色按钮、条件、奖励与加成稳定。重扫全表，核实目标进入计时，禁止重复提交。",
+        "post_delay": 650,
+        "post_wait_freezes": 500
+    },
+    "DispatchFinish": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkPageReady"]
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["CheckHomepage_Template"]
+    },
+    "DispatchShortfall": {
+        "desc": "可派候选耗尽但未满员，记录缺额并让客户端继续下个任务。",
+        "timeout": 1500,
+        "on_error": [],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        }
+    }
+}

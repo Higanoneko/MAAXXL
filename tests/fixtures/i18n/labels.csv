@@ -1,0 +1,168 @@
+section,id,key,zh_CN,zh_TW,en_US,ja_JP,ko_KR
+initial,552,StartupProxyMessage,代理服务器连线失败，将尝试重新建立连线。,代理伺服器連線失敗，將嘗試重新建立連線。,Proxy server connection failed. Attempting to reconnect.,プロキシサーバーの接続に失敗しました。再接続を試みます。,"프록시 서버 연결 실패, 재연결 시도 중입니다."
+initial,564,RegionLoginUnavailable,连线失败，您所在的国家/地区不在我方游戏服务范围。,連線失敗，您所在的國家/地區不在我方遊戲服務範圍。,Connection failed. Service is unavailable in your country/region.,接続が失敗しました。このゲームはあなたの国／地域ではご利用いただけません。,연결에 실패했습니다. 현재 계신 국가/지역은 저희 게임 서비스 대상에 포함되어 있지 않습니다.
+common,115,SkipStory,跳过,跳過,Skip,スキップ,건너뛰기
+common,605,StartupTimeoutMessage,登入逾时，将回到登入界面,登入逾時，將回到登入介面,"Login timed out, returning to Title.",ログインタイムアウトのため、ログイン画面に戻ります。,로그인 시간 초과. 로그인 화면으로 돌아갑니다.
+common,17009,SessionMemoryText,"{0}有新回忆，是否立即观看？
+
+<color=#FF7B30>※可在图鉴重复观看</color>","{0}有新回憶，是否立即觀看？
+
+<color=#FF7B30>※可在圖鑑重複觀看</color>","{0} has a new memory. View now?
+<color=#FF7B30>※Replayable in Collection.</color>","{0}に新しい回想があります。
+今すぐ見ますか？
+<color=#FF7B30>※図鑑で繰り返し閲覧できます。</color>","{0}의 새로운 추억이 있습니다. 바로 관람하시겠습니까?
+
+<color=#FF7B30>※도감에서 중복 관람 가능합니다.</color>"
+common,17015,SessionDrawLabel,抽牌,抽牌,Draw,ドロー,카드 뽑기
+common,17017,SessionFastLabel,加速培欲,加速培慾,Speed Up,交漢加速,육성 가속
+common,17020,SessionOutfitText,"连续三次选到正确性癖！
+已获得：{0}
+
+可至【时装】界面解锁换装。","連續三次選到正確性癖！
+已獲得：{0}
+
+可至【時裝】介面解鎖換裝。","3 kinks matched in a row!
+Obtained: {0}
+Unlocked under Theme > Wardrobe","3回連続で正しい性癖を引き当てました！
+獲得：{0}
+
+【衣装】画面で着せ替えを解放できます。","연속으로 세 번 올바른 성벽을 선택하셨습니다!
+{0} 획득 완료!
+
+[스킨] 화면에서 잠금해제 후 스킨을 변경할 수 있습니다."
+common,17025,SessionLevelText,契合度等级提升！！,契合度等級提升！！,Bond LV. up!,相性度レベルアップ！！,적합도 레벨업!!
+common,21006,quantity,购买数量　{0}/{1},購買數量　{0}/{1},Amount {0}/{1},購入数{0}/{1},구매 수량 {0}/{1}
+common,21007,limit,限购：{0}/{1},限購：{0}/{1},Limit: {0}/{1},購入：{0}/{1},제한: {0}/{1}
+common,21008,sold_out,已售完,已售完,Sold Out,売り切れ,품절
+common,29002,GachaFreeText,FREE,FREE,FREE,FREE,FREE
+common,10001,playroom,培欲,培慾,Session,交漢,육성
+common,10003,guild,公会,公會,Guild,ギルド,길드
+common,10004,market,市集,市集,Market,商店,마켓
+common,10005,summon,召唤,召喚,Invite,召喚,소환
+common,10006,quests,任务,任務,Quests,クエスト,미션
+common,10007,work,打工,打工,Casual Work,バイト,알바
+common,13045,guildQuests,公会任务,公會任務,Guild Missions,ギルドクエスト,길드 미션
+common,21000,dailyMarket,每日市集,每日市集,Daily,デイリー,일일 마켓
+common,21003,workMarket,打工市集,打工市集,Part-Time,バイト,알바 마켓
+common,23000,mail,信箱,信箱,Mailbox,メール,우편함
+common,24000,dailyQuests,每日任务,每日任務,Daily,デイリー,일일 미션
+common,24001,weeklyQuests,每周任务,每週任務,Weekly,ウィークリー,주간 미션
+common,24002,eventQuests,活动任务,活動任務,Event,イベント,이벤트 미션
+common,24003,milestones,里程碑,里程碑,Achievements,トロフィー,마일스톤
+common,25001,mainStory,主线,主線,Main Quest,メインクエスト,메인 스토리
+common,25100,fastRun,速通,速通,Fast Run,クイック戦闘,프리패스
+common,25200,challenge,挑战,挑戰,Trials,チャレンジ,도전
+common,30000,quickSend,一键打工,一鍵打工,Quick Send,一括バイト,일괄 알바
+common,30007,workRewards,打工奖励,打工獎勵,Rewards,バイト報酬,알바 보상
+common,30008,WorkCondition.fire,派遣火属性伙伴 {0} 名,派遣火屬性夥伴 {0} 名,Send {0} Fire Buddy/Buddies,火属性の仲間を{0}名派遣,불속성 동료 {0}명 파견
+common,30009,WorkCondition.water,派遣水属性伙伴 {0} 名,派遣水屬性夥伴 {0} 名,Send {0} Water Buddy/Buddies,水属性の仲間を{0}名派遣,물속성 동료 {0}명 파견
+common,30010,WorkCondition.wood,派遣木属性伙伴 {0} 名,派遣木屬性夥伴 {0} 名,Send {0} Wood Buddy/Buddies,木属性の仲間を{0}名派遣,나무속성 동료 {0}명 파견
+common,30011,WorkCondition.fighter,派遣战士型伙伴 {0} 名,派遣戰士型夥伴 {0} 名,Send {0} Fighter Buddy/Buddies,戦士仲間を{0}名派遣,전사 동료 {0}명 파견
+common,30012,WorkCondition.guard,派遣守护型伙伴 {0} 名,派遣守護型夥伴 {0} 名,Send {0} Tank Buddy/Buddies,守護仲間を{0}名派遣,보호 동료 {0}명 파견
+common,30013,WorkCondition.healer,派遣治疗型伙伴 {0} 名,派遣治療型夥伴 {0} 名,Send {0} Healer Buddy/Buddies,治療仲間を{0}名派遣,치료 동료 {0}명 파견
+common,30014,WorkCondition.support,派遣辅助型伙伴 {0} 名,派遣輔助型夥伴 {0} 名,Send {0} Support Buddy/Buddies,支援仲間を{0}名派遣,보조 동료 {0}명 파견
+common,30015,WorkCondition.disrupt,派遣妨碍型伙伴 {0} 名,派遣妨礙型夥伴 {0} 名,Send {0} Vandal Buddy/Buddies,妨害仲間を{0}名派遣,방해 동료 {0}명 파견
+common,30016,WorkCondition.stars,派遣 {0} 星以上伙伴 {1} 名,派遣 {0} 星以上夥伴 {1} 名,Send {1} Buddy/Buddies of {0}-star or higher,星{0}以上の仲間を{1}名派遣,{0}스타 이상 동료 {1}명 파견
+common,30017,WorkCondition.any,派遣 {0} 名任意伙伴,派遣 {0} 名任意夥伴,Send {0} Buddy/Buddies,いずれの仲間を{0}名派遣,임의 동료 {0}명 파견
+common,30018,WorkCondition.M,派遣稀有度 M 以上伙伴 {0} 名,派遣稀有度 M 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity M or higher,レア度M以上の仲間を{0}名派遣,레어도 M 이상 동료 {0}명 파견
+common,30019,WorkCondition.L,派遣稀有度 L 以上伙伴 {0} 名,派遣稀有度 L 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity L or higher,レア度L以上の仲間を{0}名派遣,레어도 L 이상 동료 {0}명 파견
+common,30020,WorkCondition.XL,派遣稀有度 XL 以上伙伴 {0} 名,派遣稀有度 XL 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity XL or higher,レア度XL以上の仲間を{0}名派遣,레어도 XL 이상 동료 {0}명 파견
+common,30021,WorkCondition.XXL,派遣稀有度 XXL 以上伙伴 {0} 名,派遣稀有度 XXL 以上夥伴 {0} 名,Send {0} Buddy/Buddies of rarity XXL or higher,レア度XXL以上の仲間を{0}名派遣,레어도 XXL 이상 동료 {0}명 파견
+common,33003,BattleEventGo,出发,出發,Set Out,出発,출발
+common,33004,eventFirst,上期,上期, I,前半,전반기
+common,33005,eventSecond,下期,下期, II,後半,후반기
+common,27007,StorySkipQuestion,确定跳过事件吗？,確定跳過事件嗎？,Proceed with the skip?,このイベントをスキップしますか？,사건을 건너뛰시겠습니까?
+common,27008,StoryReplayNotice,※可在章节关卡或回忆内再度观看事件,※可在章節關卡或回憶內再度觀看事件,※Replayable in Chapters or Collections.,※スキップしたイベントは、各章のクエストまたは回想から再度見ることができます。,※챕터 스테이지 또는 추억에서 사건을 다시 볼 수 있습니다.
+common,25009,energyRefill,补充能量,補充能量,Energy Refill,エナジー補給,에너지 보충
+common,100,confirm,确定,確定,Confirm,確定,확인
+common,101,cancel,取消,取消,Cancel,キャンセル,취소
+common,104,PassClaim,领取,領取,Claim,受取る,수령
+common,105,PassClaimed,已领取,已領取,Claimed,受取り済み,수령 완료
+common,17002,SessionSetup,培欲配置,培慾配置,Room Setup,交漢配置,육성 배치
+common,17004,SessionBusy,培欲中,培慾中,Hooking Up,交漢中,육성 중
+common,17008,SessionRemoveWarning,当前培欲伙伴契合度等级未满，是否解除培欲？,當前培慾夥伴契合度等級未滿，是否解除培慾？,"Buddy's Bond LV. isn't full yet, stop anyway?",現在交漢を行っている仲間の相性度Lvが最大ではありません。交漢を解除しますか？,현재 육성 중인 동료의 적합도 레벨이 충분하지 않습니다. 육성을 해제하시겠습니까?
+common,17010,SessionCleanNotice,<color=#FF7B30>※解除后将进入{0}秒清洁中</color>,<color=#FF7B30>※解除後將進入{0}秒清潔中</color>,<color=#FF7B30>※It will enter a(n) {0}-second cleaning period.</color>,<color=#FF7B30>※解除後、{0}秒間清掃中に入ります。</color>,<color=#FF7B30>※ 해제 후 {0}초 동안 청소 중 상태에 들어갑니다.</color>
+common,17024,SessionBondLevel,契合度等级 {0},契合度等級 {0},Bond LV.{0},相性度Lv{0},적합도 레벨 {0}
+common,22004,MonthPass,月卡,月卡,Month Pass,マンスリーカード,월간 패스
+common,25101,EventFarmBuyTitle,购买速通票,購買速通票,Purchase Fast Pass,ファストパス購入,프리패스 구매
+common,29016,SessionSelected,选择中,選擇中,Selected,選択中,선택 중
+items,1,item.1,金币,金幣,Gold,コイン,코인
+items,2,item.2,虹石,虹石,Rainbow Gem,レインボージェム,보석
+items,5,item.5,经验果冻,經驗果凍,XP Jelly,経験ゼリー,경험 젤리
+items,10,item.10,好宝宝贴纸,好寶寶貼紙,Good Kid Sticker,ご褒美シール,참 잘했어요 스티커
+items,12,item.12,精华,精華,Essence,エッセンス,진액
+items,13,item.13,公会点数,公會點數,Guild Pt,ギルドポイント,길드 포인트
+items,20001,item.20001,银酒铃,銀酒鈴,Silver Bell,シルバーベル,실버벨
+items,20002,item.20002,金酒铃,金酒鈴,Golden Bell,ゴールデンベル,골든벨
+items,21001,item.21001,速通票,速通票,Fast Pass,ファストパス,프리패스
+items,21002,item.21002,能量大满罐,能量大滿罐,Mega Energy Drink,エナジードリンク･DX,에너지 빵빵 드링크
+items,21003,item.21003,培欲房卡,培慾房卡,Playroom Card,交漢ルームカード,육성 방 카드
+items,21004,item.21004,特卖型录,特賣型錄,Sale Catalog,特売カタログ,세일 카탈로그
+items,21005,item.21005,困难模式入场券,困難模式入場券,Hard Stage Ticket,ハードモード入場券,하드 모드 입장권
+items,21006,item.21006,观光工坊入场券,觀光工坊入場券,Workshop Ticket,観光工房入場券,관광 공방 입장권
+items,21007,item.21007,健身中心入场券,健身中心入場券,Gym Ticket,ジム入場券,헬스 센터 입장권
+items,21008,item.21008,征才广告,徵才廣告,Recruit Flyer,求人広告,구인 광고
+items,21013,item.21013,能量饮料,能量飲料,Energy Drink,エナジードリンク,에너지 드링크
+items,21016,item.21016,碎片重洗牌,碎片重洗牌,Essence Shuffle,欠片更新カード,조각 리셋 카드
+items,30005,item.30005,空白碎片惊喜包,空白碎片驚喜包,Shard Pack,空白の欠片パック,공백 조각 랜덤 팩
+items,30011,item.30011,符纹钥匙,符紋鑰匙,Sigil Key,符紋のカギ,도장 열쇠
+items,30012,item.30012,符纹墨水,符紋墨水,Sigil Ink,符紋のインク,도장 먹물
+items,31401,item.31401,入门营养惊喜包,入門營養驚喜包,Nutrition Pack E,入門･サプリサプライズパック,입문 영양 랜덤 팩
+items,31402,item.31402,初级营养惊喜包,初級營養驚喜包,Nutrition Pack D,初級･サプリサプライズパック,초급 영양 랜덤 팩
+items,31403,item.31403,中级营养惊喜包,中級營養驚喜包,Nutrition Pack C,中級･サプリサプライズパック,중급 영양 랜덤 팩
+items,31404,item.31404,进阶营养惊喜包,進階營養驚喜包,Nutrition Pack B,上級･サプリサプライズパック,진급 영양 랜덤 팩
+items,31405,item.31405,高级营养惊喜包,高級營養驚喜包,Nutrition Pack A,高級･サプリサプライズパック,고급 영양 랜덤 팩
+items,32001,item.32001,心得兑换券,心得兌換券,Skill Card Ticket,心得交換券,소감 교환권
+items,32601,item.32601,入门心得惊喜包,入門心得驚喜包,Skill Card Pack E,入門･心得サプライズパック,입문 소감 랜덤 팩
+items,32611,item.32611,初级心得惊喜包,初級心得驚喜包,Skill Card Pack D,初級･心得サプライズパック,초급 소감 랜덤 팩
+items,32621,item.32621,中级心得惊喜包,中級心得驚喜包,Skill Card Pack C,中級･心得サプライズパック,중급 소감 랜덤 팩
+items,32631,item.32631,进阶心得惊喜包,進階心得驚喜包,Skill Card Pack B,上級･心得サプライズパック,진급 소감 랜덤 팩
+items,32641,item.32641,高级心得惊喜包,高級心得驚喜包,Skill Card Pack A,高級･心得サプライズパック,고급 소감 랜덤 팩
+modes,1,workshop,观光工坊,觀光工坊,Workshop,観光工房,관광 공방
+modes,2,gym,健身中心,健身中心,Gym,ジム,헬스 센터
+modes,3,trial,全能试炼,全能試煉,Omni Trial,全能の試練,만능 시련
+modes,4,expedition,秘境探险,秘境探險,Mystic Realm,秘境冒険,비경 탐험
+modes,5,tower,集结之塔,集結之塔,Rallying Tower,集結の塔,집결의 탑
+missions,10001,quest.10001,登入1次,登入1次,Log in 1 time,1回ログインする,접속 1회 달성
+missions,10002,quest.10002,完成公会签到1次,完成公會簽到1次,Sign in to Guild 1 time,ギルドサインインを1回完了する,길드 출석 체크 1회 달성
+missions,10003,quest.10003,消耗能量60点,消耗能量60點,Use a total of 60 Energy,エナジーを60点消費する,에너지 60 포인트 소모 달성
+missions,10004,quest.10004,通过任意主线关卡1次,通過任意主線關卡1次,Clear any Main stage 1 time,メインクエストを1回クリア,임의의 메인 스테이지 1회 클리어
+missions,10005,quest.10005,通过任意困难关卡1次,通過任意困難關卡1次,Clear any Hard stage 1 time,ハードクエストを1回クリア,임의의 하드 스테이지 1회 클리어
+missions,10006,quest.10006,通过任意挑战关卡1次,通過任意挑戰關卡1次,Clear any Challenge 1 time,チャレンジクエストを1回クリア,임의의 도전 스테이지 1회 클리어
+missions,10007,quest.10007,在任意市集购买商品1次,在任意市集購買商品1次,Buy 1 item at any Market,商店で1回商品を購入する,임의의 마켓에서 상품 1회 구매
+missions,10008,quest.10008,进行召唤1次,進行召喚1次,Summon 1 time,召喚を1回行う,소환 1회 진행
+missions,10009,quest.10009,派遣伙伴进行打工1次,派遣夥伴進行打工1次,Do Part-Time Job 1 time,仲間をバイトに1回派遣する,동료 알바 1회 파견
+missions,10010,quest.10010,强化任意伙伴符纹1次,強化任意夥伴符紋1次,Enhance Buddy Sigil 1 time,仲間の符紋を1回強化する,임의의 동료 도장 1회 강화
+missions,10011,quest.10011,提升任意伙伴技能1次,提升任意夥伴技能1次,Upgrade Buddy Skill 1 time,仲間のスキルを1回強化,임의의 동료 스킬 레벨업 1회
+missions,10012,quest.10012,提升任意伙伴等级1级,提升任意夥伴等級1級,Upgrade Buddy 1 time,仲間のLvを1強化する,임의의 동료 레벨업 1회
+missions,10013,quest.10013,进化任意伙伴1次,進化任意夥伴1次,Evolve Buddy 1 time,仲間を1回進化させる,임의의 동료 1회 진화
+missions,10014,quest.10014,在培欲室「进去玩他」1次,在培慾室「進去玩他」1次,Play in the Playroom 1 time,交漢ルームで1回「交流する」,육성방에서 '만지기' 1회
+missions,10015,quest.10015,结算培欲契合度1次,結算培慾契合度1次,Add up Bond 1 time,交漢相性度を1回計算する,육성 적합도 결산 1회
+missions,11001,quest.11001,登入5次,登入5次,Log in 5 times,5回ログインする,접속 5회 달성
+missions,11002,quest.11002,完成公会签到5次,完成公會簽到5次,Sign in to Guild 5 times,ギルドサインインを5回完了する,길드 출석 체크 5회 달성
+missions,11003,quest.11003,消耗能量1000点,消耗能量1000點,Use a total of 1000 Energy,エナジーを1000点消費する,체력 1000 포인트 소모 달성
+missions,11004,quest.11004,通过任意主线关卡30次,通過任意主線關卡30次,Clear any Main stage 30 times,メインクエストを30回クリア,임의의 메인 스테이지 30회 클리어
+missions,11005,quest.11005,通过任意困难关卡30次,通過任意困難關卡30次,Clear any Hard stage 30 times,ハードクエストを30回クリア,임의의 하드 스테이지 30회 클리어
+missions,11006,quest.11006,通过任意挑战关卡30次,通過任意挑戰關卡30次,Clear any Challenge 30 times,チャレンジクエストを30回クリア,임의의 도전 스테이지 30회 클리어
+missions,11007,quest.11007,在任意市集购买商品5次,在任意市集購買商品5次,Buy 5 items at any Market,商店で5回商品を購入する,임의의 마켓에서 상품 5회 구매
+missions,11008,quest.11008,进行召唤20次,進行召喚20次,Summon 20 times,召喚を20回行う,소환 20회 진행
+missions,11009,quest.11009,派遣伙伴进行打工30次,派遣夥伴進行打工30次,Do Part-Time Job 30 times,仲間をバイトに30回派遣する,동료 알바 30회 파견
+missions,11010,quest.11010,强化任意伙伴符纹5次,強化任意夥伴符紋5次,Enhance Buddy Sigil 5 times,仲間の符紋を5回強化する,임의의 동료 도장 강화 5회
+missions,11011,quest.11011,提升任意伙伴技能5次,提升任意夥伴技能5次,Upgrade Buddy Skill 5 times,仲間のスキルを5回強化,임의의 동료 스킬 레벨업 5회
+missions,11012,quest.11012,累计提升任意伙伴等级5级,累計提升任意夥伴等級5級,Upgrade Buddy 5 times,仲間のLvを累計5まで強化する,임의의 동료 레벨업 누적 5회
+missions,11013,quest.11013,进化任意伙伴5次,進化任意夥伴5次,Evolve Buddy 5 times,仲間を5回進化させる,임의의 동료 5회 진화
+missions,11014,quest.11014,在培欲室「进去玩他」5次,在培慾室「進去玩他」5次,Play in the Playroom 5 times,交漢ルームで5回「交流する」,육성방에서 '만지기' 5회
+missions,11015,quest.11015,结算培欲契合度30次,結算培慾契合度30次,Add up Bond 30 times,交漢相性度を30回計算する,육성 적합도 결산 30회
+chapters,禁火屬,icefield,野露冰原,野露冰原,Frozen Tundra,野に暴かれた氷原,야외 노빙설원
+chapters,全屬-2隊,towerDuo,集结之塔,集結之塔,Rallying Tower,集結の塔,집결의 탑
+chapters,金幣,toys,玩具工坊,玩具工坊,Toy Workshop,玩具工房,토이 공방
+chapters,經驗,jelly,果冻工坊,果凍工坊,Jelly Workshop,ゼリー工房,젤리 공방
+chapters,火屬,fire,地热峡谷,地熱峽谷,Heat Canyon,地熱峡谷,지열 협곡
+chapters,水屬,water,激流群岛,激流群島,Torrent Isles,激流群島,격류 군도
+chapters,木屬,forest,古树林地,古樹林地,Valley Grove,古の樹林地,고대 수림
+chapters,全屬,mountain,极限山岳,極限山嶽,Extreme Peaks,極限山岳,극한 산악
+chapters,戰士,arena,搏击擂台,搏擊擂台,Boxing Ring,格闘リング,격투 무대
+chapters,守護,dojo,柔术道馆,柔術道館,Jujitsu Dojo,柔道道場,유도 도장
+chapters,妨礙,spin,飞轮冲刺,飛輪衝刺,Bike Dash,フライホイール,플라이휠 질주
+chapters,治療,cardio,心肺训练,心肺訓練,Cardio Core,心肺トレーニング,심폐 훈련
+chapters,輔助,yoga,瑜珈教室,瑜珈教室,Yoga Studio,ヨガ教室,요가 교실
