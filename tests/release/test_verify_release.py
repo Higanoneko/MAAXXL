@@ -31,37 +31,37 @@ def test_interface_builder_preserves_choices_and_brand():
 
 
 def sample(folder, target, filename, build, change):
-    portable = target == audit.PORTABLE
+    is_mxu = target == audit.MXU
     pi = {"name": "MAAXXL", "icon": "./MAAXXL.png", "version": TAG,
           "task": [{"entry": "EndSession"}], "agent": {"child_exec": "uv", "child_args": ["--locked"]}}
     payload = {"MAAXXL.png": (ROOT / "assets/MAAXXL.png").read_bytes(), "PIPELINES.html": '<script id="catalog"></script>',
                "resource/base/file.json": "{}", "i18n/zh_cn.json": "{}", "agent/main.py": "# test"}
     info = {"maafw": build.python, "framework": build.tag}
-    if portable:
+    if is_mxu:
         pi["agent"] = {"child_exec": "./python/python.exe", "child_args": ["-IB", "run_agent.py"]}
         payload["MAAXXL.exe"] = PUBLISHER + payload["MAAXXL.png"] + "MAAXXL.exe".encode("utf-16-le")
-        for path in audit.PORTABLE_FILES - {"MAAXXL.exe"}:
+        for path in audit.MXU_FILES - {"MAAXXL.exe"}:
             payload[path] = b"binary"
         payload["licenses/mxu.patch"] = audit.mxu.PATCH.read_bytes()
-        payload["使用说明.txt"] = f"{TAG} · MAAXXL.exe"
+        payload["使用说明.txt"] = f"MAAXXL {TAG} · MXU 2.5.3\nMAAXXL.exe"
         key = "maafw/version.json"
     else:
         payload["uv.lock"] = (folder / "uv.lock").read_bytes()
-        payload["README.md"] = TAG
-        if not target.startswith("android-"):
-            exe = "MFAAvalonia.exe" if target.startswith("win-") else "MFAAvalonia"
-            payload[exe] = PUBLISHER if target.startswith("win-") else b"client"
-            payload["README.md"] += f" · {exe}"
-        name = build.archive(*target.split("-"))
+        payload["README.md"] = f"# MAAXXL {TAG}"
+        if target.client == "MFA":
+            exe = "MFAAvalonia.exe" if target.platform == "win" else "MFAAvalonia"
+            payload[exe] = PUBLISHER if target.platform == "win" else b"client"
+            payload["README.md"] += f" · MFA\n{exe}"
+        name = build.archive(target.platform, target.arch)
         info.update(archive=name, digest=build.digests[name], lock=fw.digest(folder / "uv.lock"))
         key = "maafw-version.json"
     payload.update({"interface.json": json.dumps(pi), key: json.dumps(info)})
-    change_portable = any(k.lower().endswith(".exe") and k != "MFAAvalonia.exe" for k in change)
-    if target == (audit.PORTABLE if change_portable else "win-x86_64"):
+    change_mxu = any(k.lower().endswith(".exe") and k != "MFAAvalonia.exe" for k in change)
+    if target == (audit.MXU if change_mxu else audit.install_target("win", "x86_64")):
         payload.update(change)
     with ZipFile(folder / filename, "w") as z:
         for name, value in payload.items():
-            row = ZipInfo(("MAAXXL/" if portable else "") + name)
+            row = ZipInfo(("MAAXXL/" if is_mxu else "") + name)
             if name == "MFAAvalonia":
                 row.external_attr = 0o100755 << 16
             z.writestr(row, value)
@@ -71,7 +71,9 @@ def sample(folder, target, filename, build, change):
     {}, {"mxu.exe": b"obsolete"}, {"maaxxl.exe": b"wrong case"}, {"MAAXXL.exe": b"no icon"},
     {"MAAXXL.exe": (ROOT / "assets/MAAXXL.png").read_bytes() + "MAAXXL.exe\0CompanyName\0\0misteo\0".encode("utf-16-le")},
     {"MFAAvalonia.exe": "CompanyName\0\0Higanoneko\0".encode("utf-16-le")},
-    {"README.md": TAG}, {"README.md": "v0.5.0 · MFAAvalonia.exe"},
+    {"MFAAvalonia": b"wrong client"}, {"README.md": f"# MAAXXL {TAG} · MXU · MFAAvalonia.exe"},
+    {"README.md": f"# MAAXXL {TAG} · MFAA\nMFAAvalonia.exe"},
+    {"README.md": f"# MAAXXL {TAG} · MFA"}, {"README.md": "# MAAXXL v0.5.0 · MFA\nMFAAvalonia.exe"},
     {"config/test.json": "{}"}, {"agent/main.py": "# wrong"}, {"uv.lock": "different"},
     {"agent/UserData/profile.json": "private"}, {"resource/CONFIG/test.json": "private"},
     {"../outside/": ""}, {"notes.LoG": "private"}, {"MAAXXL.png": b"\x89PNG\r\n\x1a\nother"},
@@ -132,7 +134,7 @@ def test_native_cache_is_checked_even_offline(tmp_path, monkeypatch, mode):
 
 def test_unix_clients_require_an_executable_bit(tmp_path):
     release = fw.Release("v8.2.0", {})
-    target = "linux-x86_64"
+    target = audit.install_target("linux", "x86_64")
     release.digests[release.archive("linux", "x86_64")] = "sha256:" + "a" * 64
     (tmp_path / "uv.lock").write_bytes(b"lock")
     sample(tmp_path, target, "base.zip", release, {})
@@ -145,12 +147,24 @@ def test_unix_clients_require_an_executable_bit(tmp_path):
 
 
 def test_archive_name_stays_local_unless_a_valid_tag_is_supplied():
-    from tools.release import portable_name
+    assert audit.MXU.archive_name() == "MAAXXL-win-x86_64-local-MXU.zip"
+    for target in audit.archive_names(TAG).values():
+        with pytest.raises(ValueError):
+            target.archive_name("v1.0.0/../other")
 
-    assert portable_name() == "MAAXXL-win-x64-local.zip"
-    assert audit.archive_names(TAG)[portable_name(TAG)] == audit.PORTABLE
-    with pytest.raises(ValueError):
-        portable_name("v1.0.0/../other")
+
+@pytest.mark.parametrize("tag", ["v1.0.0", "v1.2.3-beta.2"])
+def test_release_names_distinguish_clients_on_every_desktop(tag):
+    files = audit.archive_names(tag)
+    assert set(files) == {
+        f"MAAXXL-win-x86_64-{tag}-MXU.zip",
+        *(f"MAAXXL-{os}-{arch}-{tag}-MFA.zip" for os in ("win", "linux", "macos")
+          for arch in ("aarch64", "x86_64")),
+        *(f"MAAXXL-android-{arch}-{tag}.zip" for arch in ("aarch64", "x86_64")),
+    }
+    assert files[f"MAAXXL-win-x86_64-{tag}-MXU.zip"] == audit.MXU
+    assert files[f"MAAXXL-win-x86_64-{tag}-MFA.zip"].client == "MFA"
+    assert files[f"MAAXXL-android-aarch64-{tag}.zip"].client is None
 
 
 def test_unicode_resource_paths_and_permissions_survive_archiving(tmp_path):

@@ -28,9 +28,9 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 if __package__:
-    from .release import client, native, portable_name, runtime, vision, windows, write_zip
+    from .release import MXU, client, native, runtime, vision, windows, write_zip
 else:
-    from release import client, native, portable_name, runtime, vision, windows, write_zip
+    from release import MXU, client, native, runtime, vision, windows, write_zip
 
 MXU_VERSION = client.TAG.removeprefix("v")
 OUTPUT = ROOT / "debug" / "MAAXXL-local"
@@ -54,10 +54,10 @@ def write_json(path: Path, data: object) -> None:
 
 def assemble(out: Path, framework: str, *, version: str | None = None, offline: bool = False) -> None:
     if __package__:
-        from .package_guide import write_portable_readme
+        from .package_guide import write_mxu_readme
         from .project_payload import copy_project
     else:
-        from package_guide import write_portable_readme
+        from package_guide import write_mxu_readme
         from project_payload import copy_project
 
     out.mkdir(exist_ok=True)
@@ -76,7 +76,7 @@ def assemble(out: Path, framework: str, *, version: str | None = None, offline: 
         'runpy.run_path("agent/main.py", run_name="__main__")\n',
         encoding="utf-8",
     )
-    write_portable_readme(out, pi["version"], MXU_VERSION, framework)
+    write_mxu_readme(out, pi["version"], MXU_VERSION, framework)
 
 
 def review_presets(out: Path) -> None:
@@ -141,8 +141,8 @@ def probe() -> None:
 
     exe = Path(CLIENT).read_bytes()
     require(not Path(LEGACY_CLIENT).exists() and Path("MAAXXL.png").read_bytes() in exe,
-            "便携包启动文件或内嵌图标不符")
-    require(windows.has_author(exe), "便携版启动器作者不符")
+            "MXU 包启动文件或内嵌图标不符")
+    require(windows.has_author(exe), "MXU 版启动器作者不符")
     require(f"ProductVersion\0{MXU_VERSION}\0".encode("utf-16-le") in exe, "MXU 版本不符")
     libs = [ctypes.WinDLL(str(p.resolve())) for p in map(Path, (
         "maafw/MaaFramework.dll", "maafw/MaaToolkit.dll",
@@ -174,7 +174,7 @@ def probe() -> None:
                 file = Path(path) / "model/ocr" / model / name
                 require(file.is_file() and file.stat().st_size > 0, f"缺 OCR 模型 {file}")
     print(f"MXU {MXU_VERSION} ({len(symbols)} symbols)")
-    handshake(Path.cwd(), pi, portable=True)
+    handshake(Path.cwd(), pi, mxu=True)
 
 
 def fingerprint(folder: Path, *, allow_previous_layout: bool = False) -> dict[str, str]:
@@ -279,7 +279,7 @@ def archive(out: Path, version: str | None = None) -> Path:
     """仅归档通过检查的本机构建产物，不包含运行配置、缓存、日志或设备截图。"""
     files = fingerprint(out)
     require(files == json.loads((out / MANIFEST).read_text(encoding="utf-8")), "打包内容已变动")
-    target = out.parent / portable_name(version)
+    target = out.parent / MXU.archive_name(version)
     if version:
         pi = json.loads((out / "interface.json").read_text(encoding="utf-8"))
         require(pi["version"] == version, "归档版本与任务版本不一致")
@@ -301,7 +301,7 @@ def archive(out: Path, version: str | None = None) -> Path:
 def main(*, make_zip: bool = False, offline: bool = False, fresh: Path | None = None,
          version: str | None = None) -> None:
     if version is not None:
-        portable_name(version)  # 在下载或写入输出目录之前拒绝无效的版本。
+        MXU.archive_name(version)  # 在下载或写入输出目录之前拒绝无效的版本。
     dest = OUTPUT if fresh is None else fresh.absolute()
     if fresh is not None:
         require(not (dest.exists() or dest.is_symlink() or dest.is_junction()), f"新客户端目录已存在：{dest}")

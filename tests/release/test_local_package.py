@@ -163,7 +163,7 @@ def test_archive_replaces_checksum_only_after_validation(installed):
 @pytest.mark.parametrize("prior", [False, True])
 @pytest.mark.parametrize("blocked", [".zip", ".zip.sha256"])
 def test_archive_publication_failure_keeps_the_previous_pair(installed, monkeypatch, prior, blocked):
-    path = package.OUTPUT.parent / "MAAXXL-win-x64-local.zip"
+    path = package.OUTPUT.parent / "MAAXXL-win-x86_64-local-MXU.zip"
     sidecar = path.with_suffix(".zip.sha256")
     if prior:
         package.archive(package.OUTPUT)

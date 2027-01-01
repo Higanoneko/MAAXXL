@@ -110,17 +110,19 @@ def desktop_runtime(folder: Path, platform: str) -> str:
 
 
 def write_install_readme(folder: Path, platform: str, version: str) -> None:
+    edition = "Android 集成包"
     if platform == "android":
         launch = ("此包用于已有 Android 宿主的集成，不能直接当 APK 安装。"
                   "请由宿主加载 [interface.json](interface.json)，并为 Python Agent 提供兼容运行环境。")
     else:
         exe = "MFAAvalonia.exe" if platform == "win" else "./MFAAvalonia"
         bundled = (folder / exe).is_file()
+        edition = "MFA" if bundled else "PI V2 资源"
         client = f"启动 `{exe}`" if bundled else "使用已安装的 PI V2 客户端"
         runtime = desktop_runtime(folder, platform) if bundled else ""
         launch = (f"{runtime}安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确保客户端能从 PATH 找到它。"
                   f"首次运行 Agent 需要联网下载依赖。{client}，选择本目录的 [interface.json](interface.json) 和设备。XXL 仅有官服。")
-    guide = f"""# MAAXXL {version}
+    guide = f"""# MAAXXL {version} · {edition}
 
 {launch}
 
@@ -138,9 +140,9 @@ def usage() -> str:
     return path.read_text(encoding="utf-8").split("\n", 1)[1].strip()
 
 
-def write_portable_readme(folder: Path, version: str, mxu: str, framework: str) -> None:
+def write_mxu_readme(folder: Path, version: str, mxu: str, framework: str) -> None:
     body = re.sub(r"^## (.+)$", r"【\1】", usage(), flags=re.MULTILINE).replace("**", "")
-    text = f"""MAAXXL {version} 便携版 · MXU {mxu} · MaaFramework {framework}
+    text = f"""MAAXXL {version} · MXU {mxu} · MaaFramework {framework}
 
 请完整解压，启动 MAAXXL.exe。需要 Windows x64、WebView2 和设备可用的 ADB。Python、OCR 模型和 Agent 已内置。
 

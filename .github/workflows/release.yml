@@ -1,4 +1,5 @@
 name: Release
+run-name: ${{ github.event_name == 'push' && 'Release' || 'Build' }} ${{ github.ref_name }} · MXU / MFA / Android
 
 on:
   push:
@@ -54,6 +55,7 @@ jobs:
           printf 'mfaa_digests=%s\n' "$digests" >> "$GITHUB_OUTPUT"
 
   install:
+    name: ${{ matrix.os == 'android' && 'Android SDK' || format('MFA · {0}', matrix.os) }} · ${{ matrix.arch }}
     needs: [meta, check]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -92,7 +94,7 @@ jobs:
         if: matrix.os == 'win'
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Download and verify MFAAvalonia
+      - name: Download and verify MFA (MFAAvalonia)
         if: matrix.os != 'android'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -126,9 +128,11 @@ jobs:
           export SOURCE_DATE_EPOCH
           python tools/install.py "$TAG" "$TARGET_OS" "$ARCH" \
             --build "$RUNNER_TEMP/framework" --frontend "$RUNNER_TEMP/mfa" --framework "$MAAFW_VERSION" \
-            --archive "dist/MAAXXL-$TARGET_OS-$ARCH-$TAG.zip"
-          python -m zipfile -t "dist/MAAXXL-$TARGET_OS-$ARCH-$TAG.zip"
-          echo "$TARGET_OS/$ARCH · MaaFramework $MAAFW_VERSION" >> "$GITHUB_STEP_SUMMARY"
+            --archive-dir dist
+          archives=(dist/MAAXXL-*.zip)
+          [[ ${#archives[@]} == 1 ]]
+          python -m zipfile -t "${archives[0]}"
+          echo "${archives[0]#dist/} · MaaFramework $MAAFW_VERSION" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Load the packaged SDK, resource and Python Agent without a device
         if: matrix.os == 'linux' && matrix.arch == 'x86_64'
@@ -144,15 +148,16 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  portable:
+  mxu:
+    name: MXU
     needs: [meta, check]
-    uses: ./.github/workflows/portable.yml
+    uses: ./.github/workflows/mxu.yml
     with:
       tag: ${{ needs.meta.outputs.tag }}
       framework: ${{ needs.check.outputs.framework }}
 
   verify:
-    needs: [meta, check, install, portable]
+    needs: [meta, check, install, mxu]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -188,7 +193,7 @@ jobs:
           else
             printf 'MAAXXL %s\n' "$TAG" > dist/notes.md
           fi
-          printf '\n[MaaFramework %s](https://github.com/MaaXYZ/MaaFramework/tree/%s) · [MFAAvalonia %s 源码](https://github.com/MaaXYZ/MFAAvalonia/archive/refs/tags/%s.zip) · [MXU 原始源码](https://github.com/MaaXYZ/MXU/archive/refs/tags/v2.5.3.zip) · [便携版源码与补丁](https://github.com/Higanoneko/MAAXXL/tree/%s/tools/release)\n' "$MAAFW" "$MAAFW" "$MFA" "$MFA" "$TAG" >> dist/notes.md
+          printf '\n[MaaFramework %s](https://github.com/MaaXYZ/MaaFramework/tree/%s) · [MFA（MFAAvalonia %s）源码](https://github.com/MaaXYZ/MFAAvalonia/archive/refs/tags/%s.zip) · [MXU 原始源码](https://github.com/MaaXYZ/MXU/archive/refs/tags/v2.5.3.zip) · [MXU 构建与补丁](https://github.com/Higanoneko/MAAXXL/tree/%s/tools/release)\n' "$MAAFW" "$MAAFW" "$MFA" "$MFA" "$TAG" >> dist/notes.md
       - uses: actions/upload-artifact@v7
         with:
           name: release-metadata

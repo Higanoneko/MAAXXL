@@ -6,8 +6,8 @@ import { Data, NtExecutable, NtExecutableResource, Resource } from "resedit";
 
 const [source, target, author, logo] = process.argv.slice(2);
 assert(source && target && author);
-const portable = basename(target) === "MAAXXL.exe";
-assert(portable ? !!logo : !logo && basename(target) === "MFAAvalonia.exe");
+const isMxu = basename(target) === "MAAXXL.exe";
+assert(isMxu ? !!logo : !logo && basename(target) === "MFAAvalonia.exe");
 
 const one = (entries) => {
   assert.equal(entries.length, 1, "客户端资源布局发生变化");
@@ -23,11 +23,11 @@ const resources = NtExecutableResource.from(exe);
 const version = versionOf(resources.entries);
 const locale = one(version.getAllLanguagesForStringValues());
 const previous = version.getStringValues(locale);
-assert.equal(previous.ProductName, portable ? "mxu" : "MFAAvalonia");
+assert.equal(previous.ProductName, isMxu ? "mxu" : "MFAAvalonia");
 
 const identity = { CompanyName: author };
 const icons = [];
-if (portable) {
+if (isMxu) {
   Object.assign(identity, { FileDescription: "MAAXXL", ProductName: "MAAXXL", OriginalFilename: basename(target) });
   const group = groupOf(resources.entries);
   // Pillow 生成小尺寸，256 像素直接复用客户端 PNG，保留原图的连续圆角和透明通道。
@@ -47,7 +47,7 @@ const { entries } = NtExecutableResource.from(result);
 assert.deepEqual(versionOf(entries).getStringValues(locale), expected);
 assert.deepEqual(program(result), original, "客户端程序段变化");
 assert.deepEqual(result.getExtraData(), exe.getExtraData(), "客户端附加数据变化");
-if (portable) {
+if (isMxu) {
   const written = groupOf(entries).getIconItemsFromEntries(entries);
   assert.equal(written.length, icons.length);
   for (const icon of icons) {

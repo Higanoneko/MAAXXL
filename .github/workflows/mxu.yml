@@ -1,4 +1,4 @@
-name: Windows portable
+name: MXU
 
 on:
   workflow_call:
@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  portable:
+  windows:
+    name: Windows x86_64
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -62,14 +63,14 @@ jobs:
       - name: Identify native inputs by source, patch, recipe and ABI
         id: native
         run: |
-          .venv/Scripts/python.exe -c "from tools.release import client, native, vision; print('mxu=' + native.identity(client)); print('revision=' + client.COMMIT); print('opencv=' + native.identity(vision))" >> $env:GITHUB_OUTPUT
+          .venv/Scripts/python.exe -c "from pathlib import Path; from tools.release import client, native, vision; print('cache=' + native.CACHE.relative_to(Path.cwd()).as_posix()); print('mxu=' + native.identity(client)); print('revision=' + client.COMMIT); print('opencv=' + native.identity(vision))" >> $env:GITHUB_OUTPUT
       - uses: actions/cache@v5
         with:
-          path: deps/portable/MXU-${{ steps.native.outputs.mxu }}
+          path: ${{ steps.native.outputs.cache }}/MXU-${{ steps.native.outputs.mxu }}
           key: mxu-win-x64-${{ steps.native.outputs.mxu }}-${{ hashFiles('tests/release/onboarding.mjs', 'package-lock.json') }}
       - uses: actions/cache@v5
         with:
-          path: deps/portable/opencv-${{ steps.native.outputs.opencv }}
+          path: ${{ steps.native.outputs.cache }}/opencv-${{ steps.native.outputs.opencv }}
           key: opencv-win-x64-${{ steps.native.outputs.opencv }}
       - name: Build native components and test onboarding on a cache miss
         env:
@@ -83,9 +84,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .venv/Scripts/python.exe tools/package_local_mxu.py --offline --zip --version $env:TAG --fresh-dir dist/MAAXXL
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $archive = Get-Item -LiteralPath "dist/MAAXXL-win-x86_64-portable-$env:TAG.zip"
+          $archive = Get-Item -LiteralPath "dist/MAAXXL-win-x86_64-$env:TAG-MXU.zip"
           $installed = (Get-ChildItem dist/MAAXXL -File -Recurse | Measure-Object -Property Length -Sum).Sum
-          "Windows portable · ZIP {0:N1} MiB · installed {1:N1} MiB" -f ($archive.Length/1MB), ($installed/1MB) >> $env:GITHUB_STEP_SUMMARY
+          "MXU · Windows x86_64 · ZIP {0:N1} MiB · installed {1:N1} MiB" -f ($archive.Length/1MB), ($installed/1MB) >> $env:GITHUB_STEP_SUMMARY
       - name: Read the matching MXU preset and option code
         uses: actions/checkout@v7
         with:
@@ -102,7 +103,7 @@ jobs:
           node tools/check_mxu_panel.mjs .gate-mxu dist/MAAXXL "$env:RUNNER_TEMP/panel"
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/*.zip
+          path: dist/*-MXU.zip
           archive: false
           if-no-files-found: error
           overwrite: true

@@ -13,12 +13,12 @@ if __package__:
     from . import maafw_release as fw
     from .package_guide import write_install_readme
     from .project_payload import copy_project
-    from .release import windows, write_zip
+    from .release import install_target, windows, write_zip
 else:
     import maafw_release as fw
     from package_guide import write_install_readme
     from project_payload import copy_project
-    from release import windows, write_zip
+    from release import install_target, windows, write_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 DOTNET_OS = {"win": "win", "macos": "osx", "linux": "linux"}
@@ -34,8 +34,8 @@ def install_runtime(sdk: Path, dest: Path, os_name: str, arch: str, frontend: Pa
 
     rid = f"{DOTNET_OS[os_name]}-{DOTNET_ARCH[arch]}"
     if frontend is not None:
-        exe = "MFAAvalonia.exe" if os_name == "win" else "MFAAvalonia"
-        if not (frontend / exe).is_file():
+        exe = install_target(os_name, arch).launcher
+        if not exe or not (frontend / exe).is_file():
             raise ValueError(f"桌面客户端缺少 {exe}")
         # 客户端自带另一份框架、插件及两套 ADB 工具，均改用本次 SDK。
         excluded = ["runtimes", "plugins", "MaaAgentBinary"]
@@ -129,9 +129,17 @@ def main() -> None:
     parser.add_argument("--framework", help="与上游检查任务的输出交叉核对")
     parser.add_argument("--frontend", type=Path, help="解压后的 MFAAvalonia 目录")
     parser.add_argument("--output", type=Path, default=ROOT / "install")
-    parser.add_argument("--archive", type=Path, help="将安装目录写入新的 ZIP 文件")
+    archives = parser.add_mutually_exclusive_group()
+    archives.add_argument("--archive", type=Path, help="指定本地 ZIP 文件路径")
+    archives.add_argument("--archive-dir", type=Path, help="按平台、架构、版本和客户端生成发行包")
     parser.add_argument("--cache", type=Path, default=ROOT / "debug/maafw-downloads")
     args = parser.parse_args()
+    archive = args.archive
+    if args.archive_dir is not None:
+        target = install_target(args.os, args.arch)
+        if target.client == "MFA" and args.frontend is None:
+            parser.error("MFA 发行包需要 --frontend 指向解压后的 MFAAvalonia")
+        archive = args.archive_dir / target.archive_name(args.version)
     with tempfile.TemporaryDirectory() as tmp:
         inputs = args.build
         if inputs is None:
@@ -140,9 +148,9 @@ def main() -> None:
             inputs = Path(tmp)
             fw.export_build(release, inputs)
         build(args.version, args.os, args.arch, inputs, args.output, args.cache, args.frontend, args.framework)
-    if args.archive:
+    if archive:
         files = (p.relative_to(args.output).as_posix() for p in args.output.rglob("*") if p.is_file())
-        write_zip(args.output, args.archive, files)
+        write_zip(args.output, archive, files)
 
 
 if __name__ == "__main__":

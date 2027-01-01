@@ -13,7 +13,7 @@ import tempfile
 import time
 import zipfile
 
-from release import portable_name
+from release import MXU
 from package_local_mxu import MANIFEST, OUTPUT, ROOT, fingerprint, require
 from maafw_release import check_runtime
 from check_packaged_activity import pi_environment
@@ -41,9 +41,9 @@ class Slides(LoginSlides):
 
 def extract(root: Path, source: Path = OUTPUT) -> tuple[Path, str]:
     pi = json.loads((source / "interface.json").read_text(encoding="utf8"))
-    archive = source.parent / portable_name(pi["version"])
+    archive = source.parent / MXU.archive_name(pi["version"])
     if not archive.is_file():
-        archive = source.parent / portable_name()
+        archive = source.parent / MXU.archive_name()
     expected = json.loads((source / MANIFEST).read_text(encoding="utf8"))
     require(expected == fingerprint(source), "生成目录与原始清单不符")
     with archive.open("rb") as stream:

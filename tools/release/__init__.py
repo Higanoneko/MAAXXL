@@ -1,22 +1,48 @@
 """发布包组装与原生依赖。仅供构建机使用。"""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 import os
 from pathlib import Path, PurePosixPath
 import re
 import time
+from typing import Literal
 import zipfile
 
-PORTABLE = "win-x86_64-portable"
 VERSION = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.+_-]+)?")
 
 
-def portable_name(version: str | None = None) -> str:
-    if version is None:
-        return "MAAXXL-win-x64-local.zip"
-    if not VERSION.fullmatch(version):
-        raise ValueError(f"非法版本 {version!r}")
-    return f"MAAXXL-{PORTABLE}-{version}.zip"
+@dataclass(frozen=True)
+class Target:
+    """客户端是发行包身份的一部分。Android 只带 SDK、资源与 Agent。"""
+
+    platform: str
+    arch: str
+    client: Literal["MXU", "MFA"] | None
+
+    @property
+    def launcher(self) -> str | None:
+        if self.client == "MXU":
+            return "MAAXXL.exe"
+        if self.client == "MFA":
+            return "MFAAvalonia.exe" if self.platform == "win" else "MFAAvalonia"
+        return None
+
+    def archive_name(self, version: str | None = None) -> str:
+        if version is not None and not VERSION.fullmatch(version):
+            raise ValueError(f"非法版本 {version!r}")
+        suffix = f"-{self.client}" if self.client else ""
+        return f"MAAXXL-{self.platform}-{self.arch}-{version or 'local'}{suffix}.zip"
+
+    def __str__(self) -> str:
+        return f"{self.platform}-{self.arch} · {self.client or 'Android 集成包'}"
+
+
+MXU = Target("win", "x86_64", "MXU")
+
+
+def install_target(platform: str, arch: str) -> Target:
+    return Target(platform, arch, None if platform == "android" else "MFA")
 
 
 def _zip_timestamp() -> tuple[int, ...] | None:

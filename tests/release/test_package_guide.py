@@ -106,6 +106,7 @@ def test_packaged_instructions_link_to_included_files(tmp_path, kind, launch):
     guide.write_install_readme(tmp_path, kind, "v0.1.0")
     text = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert "v0.1.0" in text and launch in text and "DevDocs" not in text
+    assert (" · MFA" in text.splitlines()[0]) is (kind != "android")
     assert ("MFAAvalonia" in text) is (kind != "android")
     assert (".NET 10.0" in text) is (kind != "android")
     assert ("Desktop Runtime" in text) is (kind == "win")
@@ -131,8 +132,9 @@ def test_desktop_without_bundled_client_reports_the_external_requirement(tmp_pat
 
 def test_both_installers_share_queue_and_spending_warnings(tmp_path):
     guide.write_install_readme(tmp_path, "win", "v1.0.0")
-    guide.write_portable_readme(tmp_path, "v1.0.0", "2.5.3", "v6.1.0")
+    guide.write_mxu_readme(tmp_path, "v1.0.0", "2.5.3", "v6.1.0")
     text = (tmp_path / "使用说明.txt").read_text(encoding="utf-8-sig")
+    assert " · MXU 2.5.3" in text.splitlines()[0]
     assert "MAAXXL.exe" in text and "Python、OCR 模型和 Agent 已内置" in text
     for value in (text, (tmp_path / "README.md").read_text(encoding="utf-8")):
         for item in ("日常Lite", "关闭游戏和当前模拟器", "可能消耗虹石", "用药默认关闭", "只领免费商品", guide.GUIDE):

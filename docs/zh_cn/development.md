@@ -20,7 +20,7 @@ MAAXXL 使用 MaaFramework ProjectInterface V2。游戏包名为 `com.nightfun.x
 
 ## 初始化与构建
 
-在仓库根目录执行。需要 Git、uv、Node.js 24 和 npm。源码检查使用 Python 3.12 或 3.14。下面以 Windows PowerShell 和便携版使用的 64 位 CPython 3.14 为例。
+在仓库根目录执行。需要 Git、uv、Node.js 24 和 npm。源码检查使用 Python 3.12 或 3.14。下面以 Windows PowerShell 和 MXU 使用的 64 位 CPython 3.14 为例。
 
 ```powershell
 git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
@@ -31,7 +31,7 @@ npm ci
 
 普通开发使用仓库锁文件。更新依赖时运行 `.venv/Scripts/python.exe tools/maafw_release.py sync`。默认打包和 CI 都解析最新已公开的 MaaFramework，包括预发布版。构建时用 `sync --export <目录>` 保存本次的 `maafw.json` 和 `uv.lock`，Python 绑定与各平台 SDK 同步，下载后验证 SHA-256。上游尚未提供匹配的 Python 包或 SDK 时停止构建。见[依赖解析](../../tools/maafw_release.py)。
 
-### Windows x64 便携版
+### Windows x64 MXU
 
 首次构建需要联网。准备带开发用头文件和导入库的 CPython、Visual Studio 2022 或 2026 的 x64 C++ 生成工具和 Windows SDK、CMake、Rust MSVC 工具链、Corepack 或 pnpm 10.28.0，以及用于检查界面的 Microsoft Edge。请给源码与临时构建目录预留磁盘空间，建议使用较短的工作路径。
 
@@ -62,11 +62,11 @@ node tools/check_mxu_panel.mjs .gate-mxu dist/v1.0.0/MAAXXL debug/panel-v1
 
 ### GitHub Actions 与版本
 
-1. [check](../../.github/workflows/check.yml) 检查主分支、PR 和手动构建。Linux 执行引用、Schema、Maa Tools、公开测试、PI、清单及已安装 Agent 检查。涉及打包、资源或业务逻辑的变更还运行 [Windows 便携版](../../.github/workflows/portable.yml) 构建和离线界面测试。
-2. 修改 `assets/interface.json`、`pyproject.toml` 和 `uv.lock` 中的项目版本，准备 `.github/release-notes/<版本标签>.md`。先手动触发 [Release](../../.github/workflows/release.yml) 演练，核对八个通用包和一个 Windows x64 便携包。四种系统各有 x86_64 和 aarch64 两种架构。Android 仅供已有宿主集成。
-3. 手动演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会进入发布流程。各包共用同一份依赖快照，桌面通用版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 核对路径、隐私文件、框架版本、图标、PI、资源、手册和 Agent 的一致性，检查便携版解压体积，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
+1. [check](../../.github/workflows/check.yml) 检查主分支、PR 和手动构建。Linux 执行引用、Schema、Maa Tools、公开测试、PI、清单及已安装 Agent 检查。涉及打包、资源或业务逻辑的变更还运行 [Windows MXU](../../.github/workflows/mxu.yml) 构建和离线界面测试。
+2. 修改 `assets/interface.json`、`pyproject.toml` 和 `uv.lock` 中的项目版本，准备 `.github/release-notes/<版本标签>.md`。先手动触发 [Release](../../.github/workflows/release.yml) 演练，核对九个 ZIP。Windows x64 提供 MXU，Windows、macOS 和 Linux 各有 x86_64、aarch64 两个 MFA 包。桌面包名为 `MAAXXL-系统-架构-版本-MXU.zip` 或 `MAAXXL-系统-架构-版本-MFA.zip`。两个 Android 集成包不含桌面客户端，沿用 `MAAXXL-android-架构-版本.zip`。文件名由[发行目标](../../tools/release/__init__.py)统一生成。
+3. 手动演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会进入发布流程。各包共用同一份依赖快照，MFA 版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 核对路径、隐私文件、框架版本、图标、PI、资源、手册和 Agent 的一致性，检查客户端标识、启动程序与 MXU 解压体积，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
 
-CI 将提交时间传给 `SOURCE_DATE_EPOCH`，统一发行 ZIP 和便携版内嵌 Python 标准库 ZIP 的时间戳。相同版本的工具、原生组件、模型、源码和依赖快照重打包时，可以逐字节比较。要在本机复核，请在运行打包命令前执行 `$env:SOURCE_DATE_EPOCH = git log -1 --format=%ct`。未设置时保留文件修改时间。上游更新、编译器或压缩库不同都可能改变校验值。
+CI 将提交时间传给 `SOURCE_DATE_EPOCH`，统一发行 ZIP 和 MXU 内嵌 Python 标准库 ZIP 的时间戳。相同版本的工具、原生组件、模型、源码和依赖快照重打包时，可以逐字节比较。要在本机复核，请在运行打包命令前执行 `$env:SOURCE_DATE_EPOCH = git log -1 --format=%ct`。未设置时保留文件修改时间。上游更新、编译器或压缩库不同都可能改变校验值。
 
 ## Pipeline 与 Agent
 
@@ -79,7 +79,7 @@ CI 将提交时间传给 `SOURCE_DATE_EPOCH`，统一发行 ZIP 和便携版内�
 - [活动市集](../../assets/resource/base/pipeline/market/event.json)从活动页进入，先取消隐藏售罄，收尾还原。[画面识别](../../agent/market/event_vision.py)每轮重新截取首两格的付款图标，并与对方商品图和数量交叉验证。顶栏余额仅作辅助。[跨屏选购](../../agent/market/event.py)按整行图标和报价拼接到末三件商品，先用 `pending_tier` 找到仍有已选商品在售的最高档，再在档内判断红价和本轮提交记录。付款后原货位变红只确认扣款，不解锁下一档。余币单向兑换后重新扫描。自选包与惊喜包共用同档美术，常规商品下单前还须核对五语完整标题。
 - 本机证据放在 `DevDocs/evidence/event-market-20261231/`。用 `.venv/Scripts/python.exe tools/measure/event_market.py` 复核价签、面板和模板，用 `.venv/Scripts/python.exe -m tools.measure.event_replay` 在内存控制器上回放入口、订单、失败保护和五语跳转。公开策略测试位于 [test_event_market.py](../../tests/market/test_event_market.py)，不含实拍的检出会跳过本机用例。
 - 连续换货共用 [refresh.json](../../assets/resource/base/pipeline/market/refresh.json)。[保留量与扣券顺序](../../agent/market/cycle.py)和[数字识别](../../agent/market/wallet.py)独立测试。初次查券只取消，确认使用一张后必须复核券数和货架变化。最后一张用完后只看货架，不再打开可能改为收费的弹窗。
-- 有私有实拍时，`.venv/Scripts/python.exe -m tools.measure.market_cycles --prices` 复核券种、余额和商品。用 `.venv/Scripts/python.exe -m pytest tests/market/test_cycle_replay.py -q -p no:cacheprovider` 做独立内存回放。便携包验收器 `tools/check_packaged_goal.py` 支持 `--market-only`，同时指定 `--package`、`--mxu-source` 和新的 `--out`。 如需计时，可单独指定 `--market-timing before` 或 `--market-timing after`，配合 `--package` 和新的 `--out`，按每日、打工、碎片的顺序回放无订单场景。两种模式分别验证旧版翻页和新版首屏售罄后返回。
+- 有私有实拍时，`.venv/Scripts/python.exe -m tools.measure.market_cycles --prices` 复核券种、余额和商品。用 `.venv/Scripts/python.exe -m pytest tests/market/test_cycle_replay.py -q -p no:cacheprovider` 做独立内存回放。MXU 包验收器 `tools/check_packaged_goal.py` 支持 `--market-only`，同时指定 `--package`、`--mxu-source` 和新的 `--out`。 如需计时，可单独指定 `--market-timing before` 或 `--market-timing after`，配合 `--package` 和新的 `--out`，按每日、打工、碎片的顺序回放无订单场景。两种模式分别验证旧版翻页和新版首屏售罄后返回。
 - [打工](../../agent/work)在收报酬后建立一次列表，核对目标和相邻行的回执。只有回执无法唯一确认时重扫，禁止再次提交。逐项派遣必须验证绿字。官方批量派遣仅可在「全打工」启用，无法逐项确认。
 - [公会](../../agent/guild)把三色分配与数字复核分开。公会顶部和密室共用捐赠面板判据，分别检查来源、个人计数和回执。公会每日任务只处理顶部公会卡与本人的金框许愿单。特殊功能的 [会员赠送](../../agent/guild/wishes.py) 按青框和蓝星定位会员卡，用昵称和碎片图核对跨页重叠与赠送面板，按剩余额度分配，用三色余额复核扣减。每行进度要求两次读数一致，只有某个框未读到时才换第三个框补读。读数冲突或进度越界时停止。
 - [商城限时金酒铃](../../assets/resource/base/pipeline/market/bells.json) 按底部礼包横幅去重，分别验证三档的库存、货币、金额、包装和件数。选择一档同时开启该档检查与付款，付费档两次读取虹石余额。支付回执后需确认同一格售罄。

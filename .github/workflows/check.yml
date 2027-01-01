@@ -30,7 +30,7 @@ jobs:
     outputs:
       framework: ${{ steps.resolve.outputs.framework }}
       version: ${{ steps.resolve.outputs.version }}
-      portable: ${{ steps.changes.outputs.portable }}
+      mxu: ${{ steps.changes.outputs.mxu }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,7 +49,7 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Select Windows smoke test
+      - name: Select the Windows MXU smoke test
         id: changes
         if: ${{ !inputs.full_release }}
         env:
@@ -57,16 +57,16 @@ jobs:
         run: |
           set -euo pipefail
           if [[ $GITHUB_EVENT_NAME == pull_request ]]; then BASE=HEAD^1; fi
-          portable=true
+          mxu=true
           # A multi-commit push can have a base outside the shallow checkout. Build in doubt.
           if [[ -n $BASE ]] && git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
             if git diff --quiet "$BASE" HEAD -- .github/workflows .gitmodules .gitattributes \
               agent assets docs/zh_cn/usage.md tests/release tools/release 'tools/*.mjs' 'tools/*.html' 'tools/*.py' pyproject.toml uv.lock \
               package.json package-lock.json licenses LICENSE; then
-              portable=false
+              mxu=false
             fi
           fi
-          echo "portable=$portable" >> "$GITHUB_OUTPUT"
+          echo "mxu=$mxu" >> "$GITHUB_OUTPUT"
 
       - name: Resolve the latest published MaaFramework and synchronize Python
         id: resolve
@@ -126,10 +126,11 @@ jobs:
           retention-days: 7
           overwrite: true
 
-  package-smoke:
+  mxu-smoke:
+    name: MXU
     needs: resource
-    if: needs.resource.outputs.portable == 'true'
-    uses: ./.github/workflows/portable.yml
+    if: needs.resource.outputs.mxu == 'true'
+    uses: ./.github/workflows/mxu.yml
     with:
       tag: ${{ needs.resource.outputs.version }}
       framework: ${{ needs.resource.outputs.framework }}

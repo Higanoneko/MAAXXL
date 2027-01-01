@@ -11,15 +11,15 @@ import zipfile
 
 if __package__:
     from . import maafw_release as fw
-    from .release import PORTABLE, client as mxu, runtime, vision, windows
+    from .release import MXU, Target, client as mxu, install_target, runtime, vision, windows
 else:
     import maafw_release as fw
-    from release import PORTABLE, client as mxu, runtime, vision, windows
+    from release import MXU, Target, client as mxu, install_target, runtime, vision, windows
 
 
 PRIVATE = {"config", "userdata", "debug", "cache", ".git", ".env", ".venv", "__pycache__", "devdocs",
            "test", "tests", ".pytest_cache", "node_modules"}
-PORTABLE_FILES = {"MAAXXL.exe", "MXU-LICENSE", "python/python.exe", "maafw/MaaFramework.dll",
+MXU_FILES = {"MAAXXL.exe", "MXU-LICENSE", "python/python.exe", "maafw/MaaFramework.dll",
                   "python/Lib/site-packages/cv2.pyd", "run_agent.py", "licenses/mxu.patch",
                   *(f"licenses/{name}" for name in vision.LICENSES)}
 MIB = 1024 * 1024
@@ -31,9 +31,9 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def archive_names(tag: str) -> dict[str, str]:
-    targets = [f"{os_name}-{arch}" for os_name in fw.TARGETS for arch in fw.ARCHES]
-    return {f"MAAXXL-{target}-{tag}.zip": target for target in (*targets, PORTABLE)}
+def archive_names(tag: str) -> dict[str, Target]:
+    targets = [install_target(platform, arch) for platform in fw.TARGETS for arch in fw.ARCHES]
+    return {target.archive_name(tag): target for target in (*targets, MXU)}
 
 
 def members(package: zipfile.ZipFile, prefix: str) -> dict[str, str]:
@@ -58,13 +58,13 @@ def members(package: zipfile.ZipFile, prefix: str) -> dict[str, str]:
     return result
 
 
-def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash: str):
-    portable = target == PORTABLE
+def inspect(archive: Path, target: Target, tag: str, release: fw.Release, lock_hash: str):
+    is_mxu = target.client == "MXU"
     with zipfile.ZipFile(archive) as package:
-        files = members(package, "MAAXXL/" if portable else "")
+        files = members(package, "MAAXXL/" if is_mxu else "")
         expanded = sum(row.file_size for row in package.infolist())
         print(f"{target} · ZIP {archive.stat().st_size / MIB:.1f} MiB · 解压 {expanded / MIB:.1f} MiB")
-        check(not portable or expanded < 300 * MIB, "便携包超过 300 MiB，请检查重复依赖")
+        check(not is_mxu or expanded < 300 * MIB, "MXU 包超过 300 MiB，请检查重复依赖")
         check(package.testzip() is None, f"压缩包损坏 {target}")
 
         def read(name):
@@ -78,43 +78,47 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
               f"应用图标与项目文件不一致 {target}")
         check(b'id="catalog"' in read("PIPELINES.html"), "离线手册不完整")
         check("EndSession" in {task["entry"] for task in pi["task"]}, "缺少队尾任务")
-        info = json.loads(read("maafw/version.json" if portable else "maafw-version.json"))
+        info = json.loads(read("maafw/version.json" if is_mxu else "maafw-version.json"))
         check(info["framework"] == release.tag and info["maafw"] == release.python, f"框架不一致 {target}")
-        guide = "使用说明.txt" if portable else "README.md"
+        guide = "使用说明.txt" if is_mxu else "README.md"
         check(guide in files, f"缺少安装说明 {target}")
         instructions = read(guide).decode("utf-8-sig")
-        check(tag in instructions, f"安装说明与版本不一致 {target}")
-        if portable:
-            check("MAAXXL.exe" in instructions, "便携版使用说明缺少启动文件名")
+        title = instructions.partition("\n")[0].removeprefix("# ")
+        project, _, edition = title.partition(" · ")
+        check(project == f"MAAXXL {tag}", f"安装说明与版本不一致 {target}")
+        exe = target.launcher
+        clients = {"MAAXXL.exe", "MFAAvalonia", "MFAAvalonia.exe"} & files.keys()
+        check(clients == ({exe} if exe else set()), f"{target} 客户端入口不符 {sorted(clients)}")
+        if exe:
+            check(edition.partition(" ")[0] == target.client and exe in instructions,
+                  f"安装说明的客户端或启动文件不符 {target}")
+        if is_mxu:
             check(pi["agent"] == {"child_exec": "./python/python.exe", "child_args": ["-IB", "run_agent.py"]}
-                  and PORTABLE_FILES <= files.keys(), f"便携包不完整 {PORTABLE_FILES - files.keys()}")
+                  and MXU_FILES <= files.keys(), f"MXU 包不完整 {MXU_FILES - files.keys()}")
             check(read("licenses/mxu.patch") == mxu.PATCH.read_bytes(), "MXU 源码补丁不符")
             site = "python/Lib/site-packages/"
             extra = [path for path in files if path.startswith(site)
                      and not runtime.runtime_file(PurePosixPath(path.removeprefix(site)))]
-            check(not extra, f"便携包包含开发文件 {extra[:4]}")
+            check(not extra, f"MXU 包包含开发文件 {extra[:4]}")
             check(not any("opencv_videoio" in path.casefold() or path.startswith(
                 ("python/Lib/site-packages/PIL/", "python/Lib/site-packages/cv2/")) for path in files),
                 "混入了开发环境的完整图像依赖")
             check([p for p in files if "/" not in p and p.lower().endswith(".exe")] == ["MAAXXL.exe"],
-                  "便携包应只有一个启动入口 MAAXXL.exe")
+                  "MXU 包应只有一个启动入口 MAAXXL.exe")
             client = read("MAAXXL.exe")
-            check(windows.has_author(client), "便携版启动器作者不符")
+            check(windows.has_author(client), "MXU 版启动器作者不符")
             check(icon in client and "MAAXXL.exe".encode("utf-16-le") in client,
-                  "便携版缺少灰猫图标或 MAAXXL 文件属性")
+                  "MXU 版缺少灰猫图标或 MAAXXL 文件属性")
         else:
-            sdk = release.archive(*target.split("-"))
+            sdk = release.archive(target.platform, target.arch)
             check(info["archive"] == sdk and info["digest"] == release.digests[sdk]
                   and info["lock"] == lock_hash == "sha256:" + hashlib.sha256(read("uv.lock")).hexdigest(),
                   f"SDK 或 Python 快照不符 {target}")
             check(pi["agent"]["child_exec"] == "uv" and "--locked" in pi["agent"]["child_args"],
-                  "通用包未使用依赖快照")
-            if not target.startswith("android-"):
-                exe = "MFAAvalonia.exe" if target.startswith("win-") else "MFAAvalonia"
-                check(exe in files, f"缺少桌面客户端 {target}")
-                check(exe in instructions, f"安装说明没有指向包内客户端 {target}")
-                if target.startswith("win-"):
-                    check(windows.has_author(read(exe)), f"通用版启动器作者不符 {target}")
+                  f"{target} 未使用依赖快照")
+            if exe:
+                if target.platform == "win":
+                    check(windows.has_author(read(exe)), f"MFA 启动器作者不符 {target}")
                 else:
                     check(package.getinfo(files[exe]).external_attr >> 16 & 0o111,
                           f"{target} 客户端丢失可执行权限")

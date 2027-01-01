@@ -22,7 +22,7 @@
 
 ## 快速开始
 
-**Windows x64 推荐使用便携版。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases) 中选择文件名带 `portable` 的 ZIP。以 1.0 版为例，下载 `MAAXXL-win-x86_64-portable-v1.0.0.zip`，完整解压到新目录后运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
+**Windows x64 推荐使用 MXU。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 选择以 `-MXU.zip` 结尾的包，例如 [MAAXXL-win-x86_64-v1.0.0-MXU.zip](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-win-x86_64-v1.0.0-MXU.zip)。完整解压到新目录，进入 `MAAXXL` 文件夹运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
 1. 打开《XXL WOOFIA》官服，核对账号。模拟器使用 **9∶16 竖屏**，推荐 1080 × 1920，开启 ADB。
 2. 启动 MAAXXL，按引导选择设备。也可以点「跳过」后自行设置。多开时请核对实例，同一实例只运行一个控制器。
@@ -38,22 +38,22 @@
 
 | 发行包 | 使用方式 |
 | --- | --- |
-| Windows、Linux、macOS 通用版 | 按系统和 CPU 选择 `x86_64` 或 `aarch64`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
+| MFA（Windows、Linux、macOS） | 选择系统和 CPU 架构匹配的 `-MFA.zip`，例如 `MAAXXL-win-x86_64-v1.0.0-MFA.zip`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
 | Android 集成包 | 提供原生库与资源，需要能运行 Python Agent 的宿主，无法直接作为 APK 安装 |
 
 在 Windows 上，打开下载目录中的 PowerShell，运行以下命令。将输出的哈希值与发行附件 `SHA256SUMS` 中同名文件的值对照。
 
 ```powershell
-Get-FileHash .\MAAXXL-win-x86_64-portable-v1.0.0.zip -Algorithm SHA256
+Get-FileHash .\MAAXXL-win-x86_64-v1.0.0-MXU.zip -Algorithm SHA256
 ```
 
-MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载相同平台和类型的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
+MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
 
 </details>
 
 ## 功能列表
 
-1.0 版共 **9 组、30 个任务**。可按需添加单项，或在便携版首次启动时创建的四个标签页中调整队列。
+1.0 版共 **9 组、30 个任务**。可按需添加单项，或在 MXU 首次启动时创建的四个标签页中调整队列。
 
 | 预设 | 项数 | 包含的任务 |
 | --- | ---: | --- |
@@ -81,7 +81,7 @@ MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Relea
 - [首次运行与各项设置](docs/zh_cn/usage.md)涵盖起始画面、队伍准备、消耗与停止条件。
 - [完整任务清单](docs/zh_cn/tasks.md)列出选项默认值和已验证范围。安装目录里的 `PIPELINES.html` 支持离线搜索五种语言的任务说明。
 - [市集设置](docs/zh_cn/markets.md)说明商品名单、刷新券、兑换和保留量。[队尾操作](docs/zh_cn/emulators.md)说明支持的模拟器与多开时的关闭范围。
-- 遇到异常可[提交反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)，请附上版本、客户端、游戏语言、任务选项和停留画面。便携版可在「系统与日志」导出日志，Agent 记录在 `debug/agent.log`。分享前请遮盖账号、昵称和设备地址。
+- 遇到异常可[提交反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)，请附上版本、客户端、游戏语言、任务选项和停留画面。MXU 可在「系统与日志」导出日志，Agent 记录在 `debug/agent.log`。分享前请遮盖账号、昵称和设备地址。
 
 ## 开发相关
 
@@ -89,12 +89,12 @@ MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Relea
 
 请从[开发指南](docs/zh_cn/development.md)开始。全新克隆可以直接使用公开样本完成[离线检查](docs/zh_cn/development.md#无设备检查)。贡献代码时请说明改动影响的任务、默认值和验证范围。
 
-[持续集成](.github/workflows/check.yml) · [Windows 便携版构建](.github/workflows/portable.yml) · [发行流程](.github/workflows/release.yml)
+[持续集成](.github/workflows/check.yml) · [Windows MXU 构建](.github/workflows/mxu.yml) · [发行流程](.github/workflows/release.yml)
 
 ## 鸣谢
 
 - [MaaFramework](https://github.com/MaaXYZ/MaaFramework)、[MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets) 与 [MaaPracticeBoilerplate](https://github.com/MaaXYZ/MaaPracticeBoilerplate) 提供自动化框架、OCR 模型和项目模板。
-- [MXU](https://github.com/MaaXYZ/MXU) 与 [MFAAvalonia](https://github.com/MaaXYZ/MFAAvalonia) 提供桌面客户端。
+- [MXU](https://github.com/MaaXYZ/MXU) 与 [MFA（MFAAvalonia）](https://github.com/MaaXYZ/MFAAvalonia) 提供桌面客户端。
 - [M9A](https://github.com/MAA1999/M9A) 为本项目的构建流程和文档组织提供了参考。感谢提供反馈、复现步骤和测试记录的玩家。
 
 ## 许可与声明
