@@ -37,14 +37,16 @@ def handshake(folder: Path, pi: dict, *, mxu: bool = False) -> None:
     missing = {task["entry"] for task in pi["task"]} - set(resource.node_list)
     if missing:
         raise RuntimeError(f"安装包缺少入口 {sorted(missing)}")
-    client = AgentClient()
+    program = pi["agent"]["child_exec"]
+    # MaaFwApp 的 MaaRunner 用 MaaAgentClientCreateTcp(0)。Android 不允许在默认目录创建 IPC 文件。
+    mobile = program == "python3"
+    client = AgentClient.create_tcp(0) if mobile else AgentClient()
     if not client.bind(resource) or not client.set_timeout(20000):
         raise RuntimeError("AgentClient 无法初始化")
-    program = pi["agent"]["child_exec"]
     cmd = [str((folder / program).resolve()) if mxu else program, *pi["agent"]["child_args"], client.identifier]
     # 独立子进程自行解析原生库路径。自包含包走启动脚本，其他桌面包使用 uv 锁定的 wheel。
     env = os.environ.copy()
-    if program != "python3":  # Android 宿主和 Agent 共享 APK 内的原生库。
+    if not mobile:  # Android 宿主和 Agent 共享 APK 内的原生库。
         env.pop("MAAFW_BINARY_PATH", None)
     process = subprocess.Popen(cmd, cwd=folder, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
