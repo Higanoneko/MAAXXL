@@ -32,6 +32,45 @@ index ceb2c51..8ed4f64 100644
 +    val updateSource: UpdateSource = UpdateSource.GITHUB,
      val mirrorchyanCdk: String = "",
      val autoCheckUpdate: Boolean = true,
+diff --git a/app/src/main/java/com/aliothmoon/maafw/ui/tasks/TasksPreviewSection.kt b/app/src/main/java/com/aliothmoon/maafw/ui/tasks/TasksPreviewSection.kt
+index 67fa875..63760cb 100644
+--- a/app/src/main/java/com/aliothmoon/maafw/ui/tasks/TasksPreviewSection.kt
++++ b/app/src/main/java/com/aliothmoon/maafw/ui/tasks/TasksPreviewSection.kt
+@@ -7,5 +7,4 @@ import android.content.Context
+ import android.content.ContextWrapper
+ import android.content.pm.ActivityInfo
+-import android.content.res.Configuration
+ import android.graphics.Rect
+ import androidx.activity.compose.BackHandler
+@@ -62,4 +61,5 @@ import com.aliothmoon.maafw.privileged.WatchdogState
+ import com.aliothmoon.maafw.runner.DisplayResolution
+ import com.aliothmoon.maafw.runner.PreviewTouchMarker
++import com.aliothmoon.maafw.runner.ResolutionPresets
+ import com.aliothmoon.maafw.session.PreviewTouchAction
+ import com.aliothmoon.maafw.theme.MaaDesignTokens
+@@ -172,5 +172,5 @@ internal fun LivePreview(
+     // 先按高度定、放不下再回退按宽度，与原先那个分支等价
+     Box(modifier = modifier, contentAlignment = Alignment.Center) {
+-        val aspect = resolution?.aspectRatio ?: (16f / 9f)
++        val aspect = (resolution ?: ResolutionPresets.default.resolution).aspectRatio
+         val cardModifier = Modifier.aspectRatio(aspect, matchHeightConstraintsFirst = true)
+         val boundsReporting = Modifier.onGloballyPositioned {
+@@ -286,9 +286,11 @@ internal fun FullscreenPreview(
+     }
+ 
+-    // 虚拟屏是横的，竖着看只有中间一条；退出时还原用户原本的方向设置
+-    DisposableEffect(activity) {
++    // 全屏预览跟随虚拟屏方向，退出时还原用户原本的方向设置。
++    DisposableEffect(activity, resolution) {
+         val original = activity?.requestedOrientation
+-        if (activity?.resources?.configuration?.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
++        activity?.requestedOrientation = if (resolution.height > resolution.width) {
++            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
++        } else {
++            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+         }
+         onDispose { if (original != null) activity.requestedOrientation = original }
 diff --git a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt b/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt
 index 00c0020..400d603 100644
 --- a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt

@@ -72,7 +72,7 @@ node tools/check_mxu_panel.mjs .gate-mxu dist/v1.0.0/MAAXXL debug/panel-v1
 
 #### Android APK
 
-[Android 工作流](../../.github/workflows/android.yml) 也可独立手动执行。使用 [MaaFwApp 配置](../../tools/android/profile.yaml) 和项目专用的应用标识 `io.github.higanoneko.maaxxl`，Android 版本号取主项目提交计数。Python、NumPy 和 OpenCV 随包提供，MaaFramework 绑定和原生库来自同一份构建清单。手机 PI 保留原有任务，只把队尾操作缩小到原生控制器的关闭游戏。更新源默认为本仓库的 GitHub Releases。未配置 Mirror酱资源 ID。
+[Android 工作流](../../.github/workflows/android.yml) 也可独立手动执行。使用 [MaaFwApp 配置](../../tools/android/profile.yaml) 和项目专用的应用标识 `io.github.higanoneko.maaxxl`，Android 版本号取主项目提交计数。Python、NumPy 和 OpenCV 随包提供，MaaFramework 绑定和原生库来自同一份构建清单。手机 PI 保留原有任务，只把队尾操作缩小到原生控制器的关闭游戏。全屏预览跟随虚拟屏方向，退出时恢复原方向。打包后会检查 APK 中实际编入的 720×1280 和 1080×1920 两档竖屏预设。更新源默认为本仓库的 GitHub Releases。未配置 Mirror酱资源 ID。
 
 签名作业只下载未签名 APK，使用 Actions Secrets `ANDROID_KEYSTORE_BASE64`（PKCS12）和 `ANDROID_KEYSTORE_PASSWORD`，别名为 `maaxxl`。更新沿用同一密钥。发行证书的公开 SHA-256 见 [CERT_SHA256](../../tools/android/__init__.py)。CI 临时模拟器验证 x86_64 版安装、启动、图像解码及 Agent 握手。没有测试游戏交互或 root、Shizuku 授权。
 

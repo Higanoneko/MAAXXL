@@ -46,6 +46,19 @@ def android_tools(archive: Path, variant: str, tag: str, build_tools: Path, sign
     return manifest[2]
 
 
+def check_display_presets(apk: ZipFile) -> None:
+    """核对宿主实际编入的 BuildConfig。加载错 profile 会回退到横屏预设。"""
+    missing = {b"720P|720|1280|240", b"1080P|1080|1920|360"}
+    for name in apk.namelist():
+        if re.fullmatch(r"classes\d*\.dex", name):
+            dex = apk.read(name)
+            # DEX 的 ASCII 字符串前缀是单字节长度，结尾是 NUL。
+            missing = {p for p in missing if bytes([len(p)]) + p + b"\0" not in dex}
+            if not missing:
+                return
+    raise ValueError(f"APK 缺少竖屏预设 {sorted(missing)}")
+
+
 def elf(blob: bytes, abi: str, path: str) -> None:
     machine = int.from_bytes(blob[18:20], "little")
     require(blob.startswith(b"\x7fELF\x02\x01") and machine == {"arm64-v8a": 183, "x86_64": 62}[abi],
@@ -79,6 +92,7 @@ def verify(archive: Path, tag: str, variant: str, release: fw.Release, tools: Pa
         require(apk.testzip() is None and len(apk.namelist()) == len(set(apk.namelist())), "APK 损坏或存在重名文件")
         require({p.split("/")[1] for p in apk.namelist() if p.startswith("lib/")} == supported,
                 "APK 原生库列表错误")
+        check_display_presets(apk)
         descriptor = json.loads(apk.read("assets/agent/agent-runtime.json"))
         item, = descriptor["runtimes"]
         require(item["location"] == "bundle" and item["executable"] == "bin/python3"

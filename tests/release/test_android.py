@@ -3,7 +3,9 @@
 import json
 import subprocess
 from copy import deepcopy
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import jsonc
 import pytest
@@ -11,7 +13,7 @@ import pytest
 from tests import ROOT
 from tools.android import CERT_SHA256, PACKAGE, VARIANTS, abis, apk_name
 from tools.android.project import AGENT, END, mobile_interface, mobile_texts
-from tools.android.verify import android_tools, elf
+from tools.android.verify import android_tools, check_display_presets, elf
 
 
 def test_android_uses_only_the_terminal_native_stop_app():
@@ -64,6 +66,18 @@ def test_android_asset_names_and_abis():
     elf(binary, "x86_64", "cv2.so")
     with pytest.raises(ValueError):
         elf(binary, "arm64-v8a", "cv2.so")
+
+
+def test_android_screen_presets_must_be_compiled_into_the_host():
+    portrait = b"\x131080P|1080|1920|360\0"
+    with ZipFile(BytesIO(), "w") as apk:
+        apk.writestr("classes.dex", b"\x11720P|720|1280|240\0")
+        apk.writestr("classes2.dex", b"\x131080P|1920|1080|360\0")
+        apk.writestr("assets/project.dex", portrait)
+        with pytest.raises(ValueError, match="竖屏预设"):
+            check_display_presets(apk)
+        apk.writestr("classes3.dex", portrait)
+        check_display_presets(apk)
 
 
 def test_apk_gate_checks_signer_manifest_and_abi(monkeypatch):
