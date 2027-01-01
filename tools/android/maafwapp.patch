@@ -33,33 +33,30 @@ index ceb2c51..8ed4f64 100644
      val mirrorchyanCdk: String = "",
      val autoCheckUpdate: Boolean = true,
 diff --git a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt b/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt
-index 00c0020..7e9e904 100644
+index 00c0020..400d603 100644
 --- a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt
 +++ b/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/AndroidApplicationConventionPlugin.kt
-@@ -12,7 +12,7 @@ import org.gradle.kotlin.dsl.register
- import java.io.File
+@@ -13,5 +13,5 @@ import java.io.File
  
  /** The package every build sits under; a profile only appends to it, it never replaces it */
 -private const val BASE_APPLICATION_ID = "com.aliothmoon.maafw"
 +private const val BASE_APPLICATION_ID = "io.github.higanoneko"
  
  /**
-  * A profile's app.id becomes package segments, so it takes package rules rather than free text
-@@ -68,7 +68,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
+@@ -68,6 +68,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
              android.defaultConfig {
                  applicationId = maafwApplicationId()
++                minSdk = 29 // MAAXXL uses the virtual display for every task
                  targetSdk = TARGET_SDK
 -                versionCode = gitVersionCode()
 +                versionCode = textSetting("build.versionCode", "BUILD_VERSION_CODE")?.toInt() ?: gitVersionCode()
                  val pinnedVersionName = textSetting("build.versionName", "BUILD_VERSION_NAME")
                  versionName = pinnedVersionName ?: gitVersionName()
- 
 diff --git a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/BuildProfile.kt b/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/BuildProfile.kt
 index 765472d..6f838f9 100644
 --- a/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/BuildProfile.kt
 +++ b/build-logic/convention/src/main/kotlin/com/aliothmoon/maafw/gradle/BuildProfile.kt
-@@ -224,9 +224,9 @@ private fun Map<*, *>.toResolutionPreset(): ResolutionPresetSpec {
-     val width = int("width")
+@@ -225,7 +225,7 @@ private fun Map<*, *>.toResolutionPreset(): ResolutionPresetSpec {
      val height = int("height")
      val dpi = int("dpi")
 -    require(width > height) { "display.presets[] must be landscape, got ${width}x$height" }
@@ -69,4 +66,3 @@ index 765472d..6f838f9 100644
 +    val label = text("label") ?: "${width}P"
      // The label is one field of a pipe separated BuildConfig string literal
      require(label.none { it == '"' || it == '|' || it.code == 92 || it.isISOControl() }) {
-         "display.presets[].label must not contain quotes, pipes, backslashes or control characters: $label"

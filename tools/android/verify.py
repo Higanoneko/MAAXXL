@@ -30,7 +30,9 @@ def android_tools(archive: Path, variant: str, tag: str, build_tools: Path, sign
     manifest = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info, re.MULTILINE)
     require(manifest and manifest[1] == PACKAGE and manifest[3] == tag.removeprefix("v") and int(manifest[2]) > 0,
             "Android 包名或版本错误")
-    require("application-label:'MAAXXL'" in info and "launchable-activity:" in info
+    require("sdkVersion:'29'" in info, "Android 后台虚拟屏要求最低 Android 10")
+    require(("application-label:'MAAXXL'" in info or "application: label='MAAXXL'" in info)
+            and "launchable-activity: name='com.aliothmoon.maafw.MainActivity'" in info
             and "application-debuggable" not in info, "APK 缺少正式启动入口")
     native = re.search(r"^native-code: (.*)$", info, re.MULTILINE)
     require(native and set(re.findall("'([^']+)'", native[1])) == set(abis(variant)), "APK ABI 声明不匹配")
@@ -106,6 +108,9 @@ def verify(archive: Path, tag: str, variant: str, release: fw.Release, tools: Pa
                     "APK 项目文件清单与源码不一致")
             require({"licenses/MaaFwApp.txt", "licenses/maafwapp.patch", "licenses/opencv.patch"} <= files.keys(),
                     "APK 缺少宿主许可或补丁")
+            for patch in ("maafwapp.patch", "opencv.patch"):
+                require(pi.read("licenses/" + patch) == Path(__file__).with_name(patch).read_bytes(),
+                        f"Android 源码补丁不符 {patch}")
             for name in required:
                 require(pi.read(name) == (folder / name).read_bytes(), f"APK 项目内容变化 {name}")
     print(f"{archive.name} · {PACKAGE} · {code} · {release.tag} · {', '.join(sorted(supported))}")

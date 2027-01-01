@@ -23,7 +23,8 @@ const resources = NtExecutableResource.from(exe);
 const version = versionOf(resources.entries);
 const locale = one(version.getAllLanguagesForStringValues());
 const previous = version.getStringValues(locale);
-assert.equal(previous.ProductName, isMxu ? "mxu" : "MFAAvalonia");
+// MXU 的产品名在编译补丁中已设好，写入图标和发行者之前先校验构建来源。
+assert.equal(previous.ProductName, isMxu ? "MAAXXL" : "MFAAvalonia");
 
 const identity = { CompanyName: author };
 const icons = [];

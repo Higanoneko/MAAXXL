@@ -26,9 +26,10 @@
 
 **Windows x64 推荐使用 MXU。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 选择以 `-MXU.zip` 结尾的包，例如 [MAAXXL-win-x86_64-v1.0.0-MXU.zip](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-win-x86_64-v1.0.0-MXU.zip)。完整解压到新目录，进入 `MAAXXL` 文件夹运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-1. 打开《XXL WOOFIA》官服，核对账号。使用桌面版时，模拟器设置为 **9∶16 竖屏**，推荐 1080 × 1920，开启 ADB。
-2. 桌面端选择 ADB 设备。MXU 可点「跳过」后自行设置。Android 端确认后台服务已连接。多开时请核对实例，同一实例只运行一个控制器。
-3. 第一次先到游戏主页，单独运行「领取邮件」。确认识别正常后再选预设，检查每项任务的勾选状态和资源消耗。
+- **桌面端**将模拟器设为 **9∶16 竖屏**，推荐 1080 × 1920。开启 ADB，选择设备后打开《XXL WOOFIA》官服。MXU 可点「跳过」后自行设置。多开时请核对实例，同一实例只运行一个控制器。
+- **Android 端**确认后台服务已连接，先运行「启动与登录」让游戏进入虚拟屏。任务运行中请勿在前台打开游戏。
+
+进入游戏主页后先核对账号，单独运行「领取邮件」。确认识别正常后再选预设，检查每项任务的勾选状态和资源消耗。
 
 > [!WARNING]
 > **「日常」和「日常Lite」都会刷活动、购物和捐赠，可能消耗虹石、体力、票券与许愿星。** Android 版队尾只关闭游戏。桌面版默认还会尝试关闭当前模拟器，想保留时请取消队尾的「关闭模拟器」。
@@ -51,7 +52,7 @@
 Get-FileHash .\MAAXXL-win-x86_64-v1.0.0-MXU.zip -Algorithm SHA256
 ```
 
-Android 版使用 `io.github.higanoneko.maaxxl`，可在设置里检查 GitHub 版本，更新时安装同一签名的 APK。桌面端目前手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
+Android 版使用 `io.github.higanoneko.maaxxl`，默认在启动时检查 GitHub 版本，下载和安装由你确认。桌面端目前手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
 
 </details>
 

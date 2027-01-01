@@ -31,6 +31,8 @@ def test_android_uses_only_the_terminal_native_stop_app():
         for step in preset["task"]:
             if step["name"] == end["name"]:
                 assert step == {"name": end["name"]} and step == preset["task"][-1]
+    startup = jsonc.loads((ROOT / "assets/resource/base/pipeline/startup.json").read_text(encoding="utf8"))
+    assert startup["Startup"]["action"] == {"type": "StartApp", "param": {"package": "com.nightfun.xxlwoofia"}}
     pipeline = jsonc.loads((ROOT / "assets/resource/base/pipeline/finish.json").read_text(encoding="utf8"))
     node = {**pipeline[END], **end["pipeline_override"][END]}
     assert node["action"] == {"type": "StopApp", "param": {"package": "com.nightfun.xxlwoofia"}}
@@ -43,6 +45,7 @@ def test_mobile_labels_keep_cost_and_author_and_omit_emulator(lang):
     source = json.loads((ROOT / f"assets/i18n/{lang}.json").read_text(encoding="utf8"))
     mobile = mobile_texts(lang, source)
     assert mobile["app.contact"] == source["app.contact"]
+    assert mobile["task.Startup.label"] in mobile["app.welcome"]
     for key in ("app.welcome", "preset.daily.description", "preset.lite.description"):
         assert mobile[key] != source[key] and mobile[key][:36] == source[key][:36]
     assert "option.closeEmulator.label" not in mobile
@@ -65,7 +68,8 @@ def test_android_asset_names_and_abis():
 
 def test_apk_gate_checks_signer_manifest_and_abi(monkeypatch):
     info = (f"package: name='{PACKAGE}' versionCode='34' versionName='1.0.0'\n"
-            "application-label:'MAAXXL'\nlaunchable-activity: name='x'\nnative-code: 'arm64-v8a'\n")
+            "sdkVersion:'29'\napplication-label:'MAAXXL'\n"
+            "launchable-activity: name='com.aliothmoon.maafw.MainActivity'\nnative-code: 'arm64-v8a'\n")
     valid = f"Verified using v2 scheme (APK Signature Scheme v2): true\nSigner #1 certificate SHA-256 digest: {CERT_SHA256}"
     responses = [info.encode(), valid]
     monkeypatch.setattr(subprocess, "check_output", lambda cmd, **kw: responses[0 if cmd[1] == "dump" else 1])
@@ -79,7 +83,8 @@ def test_apk_gate_checks_signer_manifest_and_abi(monkeypatch):
         inspect()
     responses[1] = valid
     for bad in (info.replace("arm64-v8a", "x86_64"), info.replace(PACKAGE, "x.test"),
-                info.replace("1.0.0", "0.9.0"), info + "application-debuggable"):
+                info.replace("1.0.0", "0.9.0"), info.replace("29", "28"),
+                info.replace("MainActivity", "OtherActivity"), info + "application-debuggable"):
         responses[0] = bad.encode()
         with pytest.raises(ValueError):
             inspect()
