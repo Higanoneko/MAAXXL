@@ -117,6 +117,15 @@ jobs:
             --framework "$MAAFW_VERSION" --output "$RUNNER_TEMP/installed"
           python tools/verify_install.py "$RUNNER_TEMP/installed"
 
+      - name: Share only the OCR models and notices used by the project
+        uses: actions/upload-artifact@v7
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
       - name: Share this build's verified lock and SDK digests
         uses: actions/upload-artifact@v7
         with:

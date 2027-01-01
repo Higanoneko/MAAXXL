@@ -123,9 +123,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: true
           fetch-depth: 0
           persist-credentials: false
+      - name: Use the OCR models validated by the resource job
+        uses: actions/download-artifact@v8
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr
       - uses: actions/checkout@v7
         with:
           repository: Aliothmoon/MaaFwApp

@@ -64,7 +64,7 @@ node tools/check_mxu_panel.mjs .gate-mxu dist/v1.0.0/MAAXXL debug/panel-v1
 
 1. [check](../../.github/workflows/check.yml) 检查主分支、PR 和手动构建。Linux 执行引用、Schema、Maa Tools、公开测试、PI、清单及已安装 Agent 检查。涉及打包、资源或业务逻辑的变更还运行 [Windows MXU](../../.github/workflows/mxu.yml) 构建和离线界面测试。
 2. 修改 `assets/interface.json`、`pyproject.toml` 和 `uv.lock` 中的项目版本，准备 `.github/release-notes/<版本标签>.md`。先手动触发 [Release](../../.github/workflows/release.yml) 演练，核对 12 个桌面 ZIP 和 3 个 Android APK。Windows、macOS 和 Linux 的 x86_64、aarch64 均有 MXU 和 MFA。[桌面文件名](../../tools/release/__init__.py)包含系统、架构、版本和客户端。[Android 文件名](../../tools/android/__init__.py)使用 arm64-v8a、x86_64 或 universal。
-3. 演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会公开发布。各包共用同一份 MaaFramework 清单，MFA 版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 检查启动器和原生框架的 CPU、作者、图标、文件权限、资源和 Agent，核对 Android 项目、签名及三包版本号，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
+3. 演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会公开发布。资源检查作业只把项目实际使用的 OCR 模型、字典和说明作为 `ocr-models` 传给各平台，避免重复拉取整个模型子模块。各包共用同一份 MaaFramework 清单，MFA 版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 检查启动器和原生框架的 CPU、作者、图标、文件权限、资源和 Agent，核对 Android 项目、签名及三包版本号，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
 
 #### 其他 MXU 目标
 

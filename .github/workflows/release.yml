@@ -72,8 +72,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: true
           persist-credentials: false
+      - name: Use the OCR models validated by the resource job
+        uses: actions/download-artifact@v8
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -173,8 +177,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: true
           persist-credentials: false
+      - name: Use the OCR models validated by the resource job
+        uses: actions/download-artifact@v8
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

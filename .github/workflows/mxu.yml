@@ -31,8 +31,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Check out OCR models with LF text files
-        run: git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
+      - name: Use the OCR models validated by the resource job
+        uses: actions/download-artifact@v8
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -141,8 +144,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Check out OCR models with LF text files
-        run: git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
+      - name: Use the OCR models validated by the resource job
+        uses: actions/download-artifact@v8
+        with:
+          name: ocr-models
+          path: assets/resource/base/model/ocr
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
