@@ -182,7 +182,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          args=()
+          args=(.gate-mxu .gate-client)
           case "$PLATFORM" in
             win)
               rustup target add aarch64-pc-windows-msvc
@@ -193,7 +193,7 @@ jobs:
               sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
               ;;
           esac
-          python -m tools.release.client .gate-mxu .gate-client "${args[@]}"
+          python -m tools.release.client "${args[@]}"
           if [[ $PLATFORM == macos ]]; then
             codesign --force --sign - --identifier io.github.higanoneko.maaxxl .gate-client/mxu
             codesign --verify .gate-client/mxu

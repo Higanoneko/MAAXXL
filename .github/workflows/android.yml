@@ -168,7 +168,9 @@ jobs:
       - name: Build unsigned APK with MaaFwApp
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" "cmake;3.22.1" "build-tools;$BUILD_TOOLS" "platforms;android-37"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" "cmake;3.22.1" "build-tools;$BUILD_TOOLS" "platforms;android-37.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
           export BUILD_NDK_VERSION="$NDK"
           export BUILD_VERSION_NAME="${TAG#v}"
           BUILD_VERSION_CODE=$(git rev-list --count HEAD)
