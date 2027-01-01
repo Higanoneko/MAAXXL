@@ -47,7 +47,7 @@
 Get-FileHash .\MAAXXL-win-x86_64-portable-v1.0.0.zip -Algorithm SHA256
 ```
 
-升级时先备份 `config` 和 `userdata`，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
+MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载相同平台和类型的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
 
 </details>
 

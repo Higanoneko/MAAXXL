@@ -1,5 +1,6 @@
 {
     "app.description": "MaaFramework で XXL WOOFIA の日課を自動化します。",
+    "app.contact": "プロジェクト作者 · [higanoneko](https://github.com/Higanoneko)",
     "app.welcome": "9∶16 の縦画面で端末と選択項目を確認してください。「日課」と「日課ライト」はイベント周回、寄付、買い物を行います。レインボージェムを消費する場合があり、終了時にゲームと現在のエミュレーターを閉じます。特殊機能は必要なものを選んでください。",
     "controller.android": "Android 端末",
     "resource.official": "公式サーバー",

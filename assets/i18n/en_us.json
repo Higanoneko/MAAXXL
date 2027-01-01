@@ -1,5 +1,6 @@
 {
     "app.description": "A MaaFramework assistant for XXL WOOFIA.",
+    "app.contact": "Project author · [higanoneko](https://github.com/Higanoneko)",
     "app.welcome": "Use 9∶16 portrait mode. Check the device and selected tasks before starting. Daily and Daily Lite farm events, donate and shop. They may spend Rainbow Gems and will close the game and current emulator instance. Select special tasks individually.",
     "controller.android": "Android",
     "resource.official": "Official server",

@@ -11,6 +11,7 @@ from tests import ROOT
 from tools import maafw_release as fw, project_payload, verify_release as audit
 
 TAG = "v1.0.0"
+PUBLISHER = "CompanyName\0\0higanoneko\0".encode("utf-16-le")
 
 
 def test_interface_builder_preserves_choices_and_brand():
@@ -21,6 +22,10 @@ def test_interface_builder_preserves_choices_and_brand():
     project = fw.tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert Version(pi["version"]) == Version(project["version"]) != Version(other["version"])
     assert project_payload.source_version(ROOT) == pi["version"]
+    assert audit.windows.project_author() == "higanoneko"
+    for path in pi["languages"].values():
+        texts = json.loads((ROOT / "assets" / path).read_text(encoding="utf-8"))
+        assert "[higanoneko](https://github.com/Higanoneko)" in texts[pi["contact"].removeprefix("$")]
     with pytest.raises(ValueError):
         project_payload.interface_for(dict(pi, icon="../test.png"), {})
 
@@ -34,7 +39,7 @@ def sample(folder, target, filename, build, change):
     info = {"maafw": build.python, "framework": build.tag}
     if portable:
         pi["agent"] = {"child_exec": "./python/python.exe", "child_args": ["-IB", "run_agent.py"]}
-        payload["MAAXXL.exe"] = payload["MAAXXL.png"] + "MAAXXL.exe".encode("utf-16-le")
+        payload["MAAXXL.exe"] = PUBLISHER + payload["MAAXXL.png"] + "MAAXXL.exe".encode("utf-16-le")
         for path in audit.PORTABLE_FILES - {"MAAXXL.exe"}:
             payload[path] = b"binary"
         payload["licenses/mxu.patch"] = audit.mxu.PATCH.read_bytes()
@@ -45,13 +50,14 @@ def sample(folder, target, filename, build, change):
         payload["README.md"] = TAG
         if not target.startswith("android-"):
             exe = "MFAAvalonia.exe" if target.startswith("win-") else "MFAAvalonia"
-            payload[exe] = b"client"
+            payload[exe] = PUBLISHER if target.startswith("win-") else b"client"
             payload["README.md"] += f" · {exe}"
         name = build.archive(*target.split("-"))
         info.update(archive=name, digest=build.digests[name], lock=fw.digest(folder / "uv.lock"))
         key = "maafw-version.json"
     payload.update({"interface.json": json.dumps(pi), key: json.dumps(info)})
-    if target == (audit.PORTABLE if any(k.lower().endswith(".exe") for k in change) else "win-x86_64"):
+    change_portable = any(k.lower().endswith(".exe") and k != "MFAAvalonia.exe" for k in change)
+    if target == (audit.PORTABLE if change_portable else "win-x86_64"):
         payload.update(change)
     with ZipFile(folder / filename, "w") as z:
         for name, value in payload.items():
@@ -63,6 +69,8 @@ def sample(folder, target, filename, build, change):
 
 @pytest.mark.parametrize("change", [
     {}, {"mxu.exe": b"obsolete"}, {"maaxxl.exe": b"wrong case"}, {"MAAXXL.exe": b"no icon"},
+    {"MAAXXL.exe": (ROOT / "assets/MAAXXL.png").read_bytes() + "MAAXXL.exe\0CompanyName\0\0misteo\0".encode("utf-16-le")},
+    {"MFAAvalonia.exe": "CompanyName\0\0Higanoneko\0".encode("utf-16-le")},
     {"README.md": TAG}, {"README.md": "v0.5.0 · MFAAvalonia.exe"},
     {"config/test.json": "{}"}, {"agent/main.py": "# wrong"}, {"uv.lock": "different"},
     {"agent/UserData/profile.json": "private"}, {"resource/CONFIG/test.json": "private"},

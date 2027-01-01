@@ -11,10 +11,10 @@ import zipfile
 
 if __package__:
     from . import maafw_release as fw
-    from .release import PORTABLE, client as mxu, runtime, vision
+    from .release import PORTABLE, client as mxu, runtime, vision, windows
 else:
     import maafw_release as fw
-    from release import PORTABLE, client as mxu, runtime, vision
+    from release import PORTABLE, client as mxu, runtime, vision, windows
 
 
 PRIVATE = {"config", "userdata", "debug", "cache", ".git", ".env", ".venv", "__pycache__", "devdocs",
@@ -99,6 +99,7 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
             check([p for p in files if "/" not in p and p.lower().endswith(".exe")] == ["MAAXXL.exe"],
                   "便携包应只有一个启动入口 MAAXXL.exe")
             client = read("MAAXXL.exe")
+            check(windows.has_author(client), "便携版启动器作者不符")
             check(icon in client and "MAAXXL.exe".encode("utf-16-le") in client,
                   "便携版缺少灰猫图标或 MAAXXL 文件属性")
         else:
@@ -112,7 +113,9 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
                 exe = "MFAAvalonia.exe" if target.startswith("win-") else "MFAAvalonia"
                 check(exe in files, f"缺少桌面客户端 {target}")
                 check(exe in instructions, f"安装说明没有指向包内客户端 {target}")
-                if not target.startswith("win-"):
+                if target.startswith("win-"):
+                    check(windows.has_author(read(exe)), f"通用版启动器作者不符 {target}")
+                else:
                     check(package.getinfo(files[exe]).external_attr >> 16 & 0o111,
                           f"{target} 客户端丢失可执行权限")
         shared = {name: hashlib.sha256(read(name)).hexdigest() for name in files

@@ -61,7 +61,7 @@ def read_unique(pairs):
 
 def fields(pi: dict) -> Iterator[tuple[str, str | None]]:
     """只检查 UI 可本地化字段。递归遍历 pipeline_override 会把节点名、模板和参数误作 UI。"""
-    for key in ("description", "welcome"):
+    for key in ("description", "contact", "welcome"):
         yield key, pi.get(key)
     for category in ("controller", "resource", "group", "task", "preset"):
         for item in pi[category]:

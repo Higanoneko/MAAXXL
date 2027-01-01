@@ -1,5 +1,6 @@
 {
     "app.description": "《XXL WOOFIA》的 MaaFramework 自动化助手。",
+    "app.contact": "项目作者 · [higanoneko](https://github.com/Higanoneko)",
     "app.welcome": "请使用 9∶16 竖屏，运行前核对设备和勾选项。「日常」和「日常Lite」都会刷活动、捐赠和购物，可能消耗虹石，结束时关闭游戏和当前模拟器。「特殊功能」请按需勾选。",
     "controller.android": "安卓端",
     "resource.official": "官服",

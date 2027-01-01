@@ -9,6 +9,7 @@
     },
     "name": "MAAXXL",
     "description": "$app.description",
+    "contact": "$app.contact",
     "license": "MIT",
     "welcome": "$app.welcome",
     "version": "v1.0.0",

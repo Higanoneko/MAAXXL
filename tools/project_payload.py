@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -54,10 +55,11 @@ def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = N
     for name in ("GPL-3.0.txt", "MaaCommonAssets.txt"):
         shutil.copyfile(root / "licenses" / name, dest / "licenses" / name)
     sources = (root / "licenses/SOURCES.md").read_text(encoding="utf-8")
-    # 发行包始终指向随本次构建发布的源码，避免主分支后续升级覆盖构建配方。
-    if version:
+    # 演练和后续 main 构建可能沿用上个版本号，CI 源码链接应指向实际构建提交。
+    ref = os.environ.get("GITHUB_SHA") or version
+    if ref:
         for route in ("tree", "blob"):
-            sources = sources.replace(f"/MAAXXL/{route}/main/", f"/MAAXXL/{route}/{version}/")
+            sources = sources.replace(f"/MAAXXL/{route}/main/", f"/MAAXXL/{route}/{ref}/")
     (dest / "licenses/SOURCES.md").write_text(sources, encoding="utf-8", newline="\n")
     shutil.copyfile(assets / ICON, dest / ICON)
     (dest / "i18n").mkdir(exist_ok=True)

@@ -169,11 +169,34 @@ def test_package_does_not_use_frontend_framework_or_other_lock(tmp_path, monkeyp
         path = frontend / file
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"frontend")
+    # 构造仅含版本资源的 .NET 启动器替身，实际执行与 Windows 通用包相同的资源编辑器。
+    source = frontend / "MFAAvalonia.exe"
+    subprocess.run(["node", "--input-type=module", "-e", """
+        import {writeFileSync} from 'node:fs';
+        import {NtExecutable, NtExecutableResource, Resource} from 'resedit';
+        const exe = NtExecutable.createEmpty(false, false);
+        const resources = NtExecutableResource.from(exe);
+        const values = {CompanyName: 'MFAAvalonia', ProductName: 'MFAAvalonia', ProductVersion: '2.18.0',
+                        LegalCopyright: 'Upstream', OriginalFilename: 'MFAAvalonia.dll'};
+        Resource.VersionInfo.create(0, {}, [{lang: 0, codepage: 1200, values}])
+            .outputToResourceEntries(resources.entries);
+        resources.outputResource(exe);
+        writeFileSync(process.argv[1], Buffer.from(exe.generate()));
+    """, source], cwd=install.ROOT, check=True)
+    original = source.read_bytes()
+    revision = "d" * 40
+    monkeypatch.setenv("GITHUB_SHA", revision)
     monkeypatch.setattr(project_payload, "configure_ocr_model", lambda _: None)
     with pytest.raises(ValueError, match="期望"):
         install.build("v1.2.3", "win", "x86_64", inputs, dest, tmp_path, frontend, "v7.0.0")
     assert not dest.exists()
     install.build("v1.2.3", "win", "x86_64", inputs, dest, tmp_path, frontend, release.tag)
+    sources = (dest / "licenses/SOURCES.md").read_text(encoding="utf-8")
+    assert f"/blob/{revision}/tools/brand_windows.mjs" in sources and "/tree/main/" not in sources
+    launcher = (dest / source.name).read_bytes()
+    assert source.read_bytes() == original and not install.windows.has_author(original)
+    assert install.windows.has_author(launcher)
+    assert all(value.encode("utf-16-le") in launcher for value in ("MFAAvalonia.dll", "Upstream", "2.18.0"))
     assert (dest / "runtimes/win-x64/native/MaaFramework.dll").read_bytes() == b"native"
     assert (dest / "plugins/win-x64/other.dll").read_bytes() == b"plugin"
     assert (dest / "uv.lock").read_bytes() == (inputs / "uv.lock").read_bytes()

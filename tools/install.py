@@ -13,12 +13,12 @@ if __package__:
     from . import maafw_release as fw
     from .package_guide import write_install_readme
     from .project_payload import copy_project
-    from .release import write_zip
+    from .release import windows, write_zip
 else:
     import maafw_release as fw
     from package_guide import write_install_readme
     from project_payload import copy_project
-    from release import write_zip
+    from release import windows, write_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 DOTNET_OS = {"win": "win", "macos": "osx", "linux": "linux"}
@@ -38,8 +38,12 @@ def install_runtime(sdk: Path, dest: Path, os_name: str, arch: str, frontend: Pa
         if not (frontend / exe).is_file():
             raise ValueError(f"桌面客户端缺少 {exe}")
         # 客户端自带另一份框架、插件及两套 ADB 工具，均改用本次 SDK。
-        shutil.copytree(frontend, dest, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("runtimes", "plugins", "MaaAgentBinary"))
+        excluded = ["runtimes", "plugins", "MaaAgentBinary"]
+        if os_name == "win":
+            excluded.append(exe)
+        shutil.copytree(frontend, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*excluded))
+        if os_name == "win":
+            windows.brand_launcher(frontend / exe, dest / exe)
         shutil.copytree(agents, dest / "MaaAgentBinary")
     shutil.copytree(sdk / "bin", dest / "runtimes" / rid / "native",
                     ignore=shutil.ignore_patterns("*MaaDbgControlUnit*", "*MaaThriftControlUnit*",

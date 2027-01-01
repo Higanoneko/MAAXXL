@@ -173,7 +173,7 @@ def plan_step(item: dict, task: dict, options: dict, pool: list[str]) -> dict:
 
 def build_plan(pi: dict, name: str, nodes: dict) -> list[dict]:
     require(pi["interface_version"] == 2 and name in PRESETS, "仅支持本项目的免费预设")
-    fields(pi, {"interface_version", "languages", "name", "description", "license", "welcome", "version", "icon",
+    fields(pi, {"interface_version", "languages", "name", "description", "contact", "license", "welcome", "version", "icon",
                 "controller", "resource", "agent", "group", "task", "preset", "option"}, "PI")
     require(pi.get("icon") == "./MAAXXL.png", "仅支持本地 MAAXXL 图标")
     require(pi.get("languages") == LANGUAGE_FILES, "仅支持本地五语文件")

@@ -1,5 +1,6 @@
 [project]
 name = "maaxxl-agent"
+authors = [{ name = "higanoneko" }]
 version = "1.0.0"
 description = "MAAXXL 的 Pipeline 资源与 Python Agent（Custom 识别/动作）"
 requires-python = ">=3.10,<3.15"

@@ -1,5 +1,6 @@
 {
     "app.description": "《XXL WOOFIA》的 MaaFramework 自動化助手。",
+    "app.contact": "專案作者 · [higanoneko](https://github.com/Higanoneko)",
     "app.welcome": "請使用 9∶16 直向畫面，執行前核對裝置和勾選項目。「日常」和「日常Lite」都會刷活動、捐贈及購物，可能消耗虹石，結束時關閉遊戲和目前的模擬器。「特殊功能」請依需要勾選。",
     "controller.android": "Android 裝置",
     "resource.official": "官方伺服器",

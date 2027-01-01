@@ -42,7 +42,8 @@ $env:MAAXXL_CHECK_ONBOARDING = '1'
 
 - [原生构建](../../tools/release/native.py)按固定提交拉取 [MXU](../../tools/release/client.py) 和 [OpenCV](../../tools/release/vision.py)。MXU 应用[项目补丁](../../tools/release/mxu.patch)，保留五语引导和「跳过」。OpenCV 构建核心、图像处理、PNG 和 Python 绑定。Agent 新增图像格式或使用其他 OpenCV 模块时，要同步修改配方并用包内解释器回放。
 - 两个组件分别在 `deps/portable/` 下缓存。缓存身份包括上游提交、补丁、构建代码和适用的 Python / NumPy ABI。命令 `.venv/Scripts/python.exe -m tools.release.native --offline` 可校验已有缓存。设置 `MAAXXL_CHECK_ONBOARDING=1` 后，**重编 MXU 时**还会运行[九种引导情形](../../tests/release/onboarding.mjs)。需要重新测试引导时可直接对已应用补丁、已完成前端构建的 MXU 源码运行 `node tests/release/onboarding.mjs <MXU目录>`。
-- [打包脚本](../../tools/package_local_mxu.py)据锁文件筛选[运行依赖](../../tools/release/runtime.py)，使用[资源脚本](../../tools/brand_mxu.mjs)写入十档图标。归档前从独立解释器读入模板、核对框架符号、加载资源并连接 Agent。正式 ZIP 和同名 `.sha256` 位于目标目录的上一级。
+- [打包脚本](../../tools/package_local_mxu.py)据锁文件筛选[运行依赖](../../tools/release/runtime.py)，使用[资源脚本](../../tools/brand_windows.mjs)写入十档图标。归档前从独立解释器读入模板、核对框架符号、加载资源并连接 Agent。正式 ZIP 和同名 `.sha256` 位于目标目录的上一级。
+- 两种 Windows 客户端共用[启动器打包逻辑](../../tools/release/windows.py)。在 `npm ci` 后打包，脚本从 `pyproject.toml` 读取项目作者，写入启动器的 `CompanyName`，再核对版本、程序段和附加数据。MFAAvalonia 的 DLL、产品名和版权保持原样。项目「关于」页读取 `interface.json` 的 `contact`，五种译文都必须指向同一作者。
 - 加 `--offline` 复用已同步的依赖和两个原生缓存，仍会校验版本和文件摘要。`--fresh-dir` 要求新目录。省略该参数时更新 `debug/MAAXXL-local` 中由脚本管理的文件，需先退出该副本并备份配置。省略 `--version` 时 ZIP 使用本地测试名。
 
 ### 按发布包复核

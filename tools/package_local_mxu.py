@@ -20,7 +20,6 @@ import tempfile
 import time
 import zipfile
 from importlib import metadata
-from io import BytesIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,9 +28,9 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 if __package__:
-    from .release import client, native, portable_name, runtime, vision, write_zip
+    from .release import client, native, portable_name, runtime, vision, windows, write_zip
 else:
-    from release import client, native, portable_name, runtime, vision, write_zip
+    from release import client, native, portable_name, runtime, vision, windows, write_zip
 
 MXU_VERSION = client.TAG.removeprefix("v")
 OUTPUT = ROOT / "debug" / "MAAXXL-local"
@@ -53,19 +52,6 @@ def write_json(path: Path, data: object) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def brand_client(source: Path, out: Path) -> None:
-    """为 Windows 各缩放档准备图标。原始 256 像素图由资源工具直接嵌入。"""
-    from PIL import Image
-
-    logo = out / "MAAXXL.png"
-    icons = BytesIO()
-    with Image.open(logo) as image:
-        require(image.size == (256, 256) and image.mode == "RGBA", "灰猫图标应为 256 × 256 RGBA")
-        image.save(icons, format="ICO", sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 96, 128)])
-    subprocess.run(["node", ROOT / "tools/brand_mxu.mjs", source, logo, out / CLIENT],
-                   input=icons.getvalue(), check=True, timeout=60)
-
-
 def assemble(out: Path, framework: str, *, version: str | None = None, offline: bool = False) -> None:
     if __package__:
         from .package_guide import write_portable_readme
@@ -83,7 +69,7 @@ def assemble(out: Path, framework: str, *, version: str | None = None, offline: 
     pi = copy_project(ROOT, out, agent=agent, version=version)
     shutil.copyfile(mxu / "MXU-LICENSE", out / "MXU-LICENSE")
     shutil.copyfile(client.PATCH, out / "licenses/mxu.patch")
-    brand_client(mxu / LEGACY_CLIENT, out)
+    windows.brand_launcher(mxu / LEGACY_CLIENT, out / CLIENT, logo=out / "MAAXXL.png")
     (out / "run_agent.py").write_text(
         'import os, runpy\n'
         'os.environ["MAAFW_BINARY_PATH"] = os.path.abspath("maafw")\n'
@@ -156,6 +142,7 @@ def probe() -> None:
     exe = Path(CLIENT).read_bytes()
     require(not Path(LEGACY_CLIENT).exists() and Path("MAAXXL.png").read_bytes() in exe,
             "便携包启动文件或内嵌图标不符")
+    require(windows.has_author(exe), "便携版启动器作者不符")
     require(f"ProductVersion\0{MXU_VERSION}\0".encode("utf-16-le") in exe, "MXU 版本不符")
     libs = [ctypes.WinDLL(str(p.resolve())) for p in map(Path, (
         "maafw/MaaFramework.dll", "maafw/MaaToolkit.dll",
