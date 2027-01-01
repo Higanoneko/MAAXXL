@@ -1,4 +1,4 @@
-"""把本机 ZIP 解到临时目录，按包内 PI 启动 Agent，在内存中验收仅领奖、免费日常及扩展日常。绝不调用 ADB。"""
+"""解压本机 ZIP，按包内 PI 启动 Agent。可验证日常队列、双班打工或市集。绝不调用 ADB。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import tempfile
 import time
 import zipfile
 
+from release import portable_name
 from package_local_mxu import MANIFEST, OUTPUT, ROOT, fingerprint, require
 from maafw_release import check_runtime
 from check_packaged_activity import pi_environment
@@ -23,7 +24,8 @@ if not __package__:
 from tools.replay.rewards import rewards
 from tools.replay.refresh import run_queue, verify_recheck
 from tools.measure.startup import LoginSlides
-from device import activity_summary, session_summary
+from device import WaitEvents
+from tools.node_reports import activity_summary, session_summary
 from maa import Library
 from maa.agent_client import AgentClient
 from maa.resource import Resource
@@ -38,7 +40,10 @@ class Slides(LoginSlides):
 
 
 def extract(root: Path, source: Path = OUTPUT) -> tuple[Path, str]:
-    archive = source.parent / "MAAXXL-win-x64-local.zip"
+    pi = json.loads((source / "interface.json").read_text(encoding="utf8"))
+    archive = source.parent / portable_name(pi["version"])
+    if not archive.is_file():
+        archive = source.parent / portable_name()
     expected = json.loads((source / MANIFEST).read_text(encoding="utf8"))
     require(expected == fingerprint(source), "生成目录与原始清单不符")
     with archive.open("rb") as stream:
@@ -69,26 +74,30 @@ def exercise(folder: Path, manifest: dict, client: AgentClient, resource: Resour
     patch = {}
     presets = mxu["presets"] if mxu else None
     if presets:
-        for name in ("免费日常", "扩展日常"):
+        for name in ("日常", "日常Lite"):
             step, = [s for s in presets[name] if s["entry"] == entry["entry"]]
             require(not step["patches"], "MXU 覆盖了领取奖励分支")
     require(client.connect() and client.connected, "Agent 连接失败")
     names = set(client.custom_action_list + client.custom_recognition_list)
     require({"Story.View", "Story.Route", "Expedition.Record", "Work.View", "Work.Route",
-             "Battle.SweepPlan", "Battle.SweepRoute"} <= names, "缺自定义节点")
+             "Battle.SweepPlan", "Battle.SweepRoute", "Flow.WaitStable"} <= names, "缺自定义节点或稳态检查")
     pictures = scenario()
     ctrl = Slides(pictures)
     ctrl.set_screenshot_target_short_side(720)
     tasker = Tasker()
     require(ctrl.post_connection().wait().succeeded and tasker.bind(resource, ctrl), "离线控制器连接失败")
-    job = tasker.post_task(entry["entry"], patch)
-    limit = time.monotonic() + 240
-    while not job.done and time.monotonic() < limit:
-        time.sleep(0.2)
-    if not job.done:
-        tasker.post_stop().wait()
-        raise RuntimeError("离线回放超时")
-    result = job.get()
+    with WaitEvents().monitor(tasker) as sink:
+        job = tasker.post_task(entry["entry"], patch)
+        limit = time.monotonic() + 240
+        while not job.done and time.monotonic() < limit:
+            time.sleep(0.2)
+        if not job.done:
+            tasker.post_stop().wait()
+            raise RuntimeError("离线回放超时")
+        result = job.get()
+    expected = {"QuestDailyInspect", "QuestWeeklyInspect", "QuestMilestonesInspect", "PassPage", "QuestEventInspect"}
+    checked = {w["node"] for w in sink.waits if w["phase"] == "context" and w["ok"]}
+    require(expected <= checked, f"领奖未通过稳态检查 {sorted(expected - checked)}")
     trace = [node.name for node in result.nodes]
     session = session_summary(entry["entry"], result.nodes)
     activity = activity_summary(result.nodes)
@@ -97,7 +106,7 @@ def exercise(folder: Path, manifest: dict, client: AgentClient, resource: Resour
     require("SessionDailyPlay" not in trace and session is None, "日活领奖不允许用卡")
     require(not set(trace).intersection({"DispatchSubmit", "WorkAutoMatch", "WorkAutoConfirm", "SessionDailyVoucher",
                                         "SessionDailyExchange", "SessionXP", "StoryPotionConfirm"}), "发生额外操作")
-    # 此处验的是一键领取、领取 100 档、返回后的勾选。只有 QuestAudit 读取活跃数值。
+    # 此处验的是一键领取、领取 100 档、返回后的勾选，不根据末档猜测具体活跃值。
     checkpoints = ("TaskStartHome", "QuestDailyClaim", "QuestCloseReward", "QuestDailyChest100",
                    "QuestDailyChest100Confirmed", "QuestDailyFinalClaimed", "QuestWeeklyFinalClaimed",
                    "QuestMilestonesDone", "PassBothDone", "QuestEventDone")
@@ -108,7 +117,7 @@ def exercise(folder: Path, manifest: dict, client: AgentClient, resource: Resour
     require(len(ctrl.inputs) == len(pictures) - 1, "输入次数和取证帧不符")
     # 仍用同一个 Agent 与 Tasker。独立领奖的运行状态不能影响后续日常任务。
     first_inputs = len(ctrl.inputs)
-    daily = run_queue(folder, ctrl, tasker, presets)
+    daily = run_queue(folder, ctrl, tasker)
     recheck = verify_recheck(ctrl, tasker, mxu) if mxu else None
     require(not any((folder / "userdata/daily").glob("*.json")), "体力或单抽仍在写入本机完成记录")
     extra = {}
@@ -134,13 +143,24 @@ def exercise(folder: Path, manifest: dict, client: AgentClient, resource: Resour
         extra["entries"] = sorted(seen)
     return {"mode": "offline-composite", "adb": False, "package": folder.name, "framework": Library.version(),
             "entry": entry["entry"], "option": {},
-            "customs": sorted(names), "nodes": trace, "inputs": first_inputs,
+            "customs": sorted(names), "nodes": trace, "inputs": first_inputs, "waits": sink.waits,
             "session": session, "activity": activity, "daily_presets": daily, "recheck": recheck,
             "succeeded": True, **extra}
 
 
 def main(out: Path, mxu_source: Path | None = None, *, session_store: bool = False, all_entries: bool = False,
-         work_visit: Path | None = None, source: Path = OUTPUT) -> None:
+         work_visit: Path | None = None, source: Path = OUTPUT, work_only: bool = False,
+         market_only: bool = False, market_timing: str | None = None) -> None:
+    if market_timing:
+        require(market_timing in ("before", "after") and
+                not (mxu_source or market_only or work_only or session_store or all_entries or work_visit),
+                "--market-timing 固定使用相同的选品条件，不与其他回放选项混用")
+    if market_only:
+        require(mxu_source and not (work_only or session_store or all_entries or work_visit),
+                "--market-only 需要 --mxu-source，不能与其他回放选项混用")
+    if work_only:
+        require(not (mxu_source or session_store or all_entries or work_visit),
+                "--work-only 只使用包内的打工默认值，不能与其他回放选项混用")
     if work_visit is not None:
         work_visit = work_visit.resolve()
         require(all_entries and work_visit.is_file() and work_visit.is_relative_to(ROOT / "DevDocs/evidence")
@@ -156,7 +176,7 @@ def main(out: Path, mxu_source: Path | None = None, *, session_store: bool = Fal
         folder, sha = extract(Path(staging).resolve(), source)
         pi = json.loads((folder / "interface.json").read_text(encoding="utf8"))
         mxu = None
-        variables = pi_environment(folder, pi, "en_us")
+        variables = pi_environment(folder, pi, "zh_cn" if work_only or market_timing else "en_us")
         if mxu_source:
             from check_mxu_options import audit, options_from_mxu
             mxu, stats = options_from_mxu(mxu_source, folder, pi)
@@ -173,11 +193,22 @@ def main(out: Path, mxu_source: Path | None = None, *, session_store: bool = Fal
         require(child == folder / "python/python.exe", "Agent 必须使用包内解释器")
         env = dict(os.environ, PYTHONUTF8="1", **variables)
         env.pop("MAAFW_BINARY_PATH", None)
+        env.pop("PYTHONPATH", None)
         process = subprocess.Popen([str(child), *agent["child_args"], client.identifier],
                                    cwd=folder, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            report = exercise(folder, pi, client, resource, mxu, session_store=session_store, all_entries=all_entries,
-                              work_visit=work_visit)
+            if market_timing:
+                from tools.measure.market_latency import package_idle_queue
+                report = package_idle_queue(client, resource, before=market_timing == "before")
+            elif market_only:
+                from tools.measure.market_replay import exercise_package
+                report = exercise_package(folder, client, resource, mxu)
+            elif work_only:
+                from tools.replay.work_shifts import exercise_package
+                report = exercise_package(folder, pi, client, resource, Slides)
+            else:
+                report = exercise(folder, pi, client, resource, mxu, session_store=session_store,
+                                  all_entries=all_entries, work_visit=work_visit)
         finally:
             client.disconnect()
             try:
@@ -195,7 +226,7 @@ def main(out: Path, mxu_source: Path | None = None, *, session_store: bool = Fal
         with out.open("x", encoding="utf8", newline="\n") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)
             f.write("\n")
-        print(out, sha, report["activity"])
+        print(out, sha, report["entry"] if work_only or market_only or market_timing else report["activity"])
 
 
 if __name__ == "__main__":
@@ -209,6 +240,13 @@ if __name__ == "__main__":
                         help="包含 --session-store，并用客户端选项回放其余全部公开入口，需 --mxu-source 和本机原图")
     parser.add_argument("--work-visit", type=Path,
                         help="追加从主页开始的默认逐项打工实录，与原始节点顺序对照。仅适用于 --all-entries")
+    parser.add_argument("--work-only", action="store_true",
+                        help="只回放打工。覆盖两种商务护照状态、先领取、候选不足与首笔回执，需本机原图")
+    parser.add_argument("--market-only", action="store_true",
+                        help="只回放市集。需 --mxu-source 和本机市集原图，使用包内 Python 及独立 Agent")
+    parser.add_argument("--market-timing", choices=("before", "after"),
+                        help="离线比较三个市集无订单场景。before 用旧包，after 验证勾选商品售罄时提前返回")
     args = parser.parse_args()
     main(args.out.resolve(), args.mxu_source, session_store=args.session_store, all_entries=args.all_entries,
-         work_visit=args.work_visit, source=args.package.resolve())
+         work_visit=args.work_visit, source=args.package.resolve(), work_only=args.work_only,
+         market_only=args.market_only, market_timing=args.market_timing)

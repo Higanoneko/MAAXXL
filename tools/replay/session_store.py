@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from tools.device import battle_summary, session_summary, sweep_summary, wait_for_task
+from tools.device import wait_for_task
+from tools.node_reports import battle_summary, session_summary, sweep_summary
 from tools.measure.event_list import LAST_STAGE
 from tools.measure.startup import LoginSlides
 from tools.package_local_mxu import require

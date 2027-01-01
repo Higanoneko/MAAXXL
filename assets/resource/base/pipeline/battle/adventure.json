@@ -217,6 +217,19 @@
         "timeout": 10000,
         "next": ["BattleEnergyLow"]
     },
+    "StoryRewardClose": {
+        "desc": "首通剧情的奖励用公共弹窗判据。同一任务可能读多段剧情，不占用回家清障的三次额度。关闭后先确认弹窗已经消失。",
+        "recognition": {"type": "And", "param": {"all_of": ["RewardPopupVisible_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target_method": "Center", "target": [360, 1216]}},
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["StoryRewardGone"]
+    },
+    "StoryRewardGone": {
+        "recognition": {"type": "And", "param": {"all_of": ["RewardPopupVisible_Template"]}},
+        "inverse": true,
+        "timeout": 10000
+    },
     "StoryBattleSkip": {
         "recognition": {
             "type": "And",
@@ -225,6 +238,7 @@
                 "box_index": 0
             }
         },
+        "pre_wait_freezes": {"time": 500, "target": [625, 47, 91, 89], "rate_limit": 120, "timeout": 1800},
         "timeout": 16000,
         "action": {
             "type": "Click",

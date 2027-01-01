@@ -17,21 +17,24 @@ class Room:
     level: int | None = None
 
 
-def card_target(rooms, fixed: int, accelerated: set[int]) -> tuple[str, int]:
-    """未确认的房间只可探测；全都加速时才比较等级。固定房间不替补。"""
+def card_target(rooms, fixed: int, accelerated: set[int], *, daily=False) -> tuple[str, int]:
+    """优先首个可抽牌舱。日常最后一舱若两种状态下都应入选，就直接进入使用流程。"""
     active = [room for room in rooms if room.status == "active"]
     if fixed:
         if any(r.number == fixed for r in active):
             return "SessionPlanUse", fixed
         return "SessionNoRoom", 0
-    for room in active:
-        if room.number not in accelerated:
-            return "SessionPlanProbe", room.number
     if not active:
         return "SessionNoRoom", 0
-    if len(active) > 1 and any(r.level is None for r in active):
+    pending = [r.number for r in active if r.number not in accelerated]
+    ranked = len(active) == 1 or all(r.level is not None for r in active)
+    if pending and (not daily or len(pending) > 1 or not ranked):
+        return "SessionPlanProbe", pending[0]
+    if not ranked:
         return "SessionPlanUnknownRank", 0
     best = min(active, key=lambda r: (r.level or 0, r.number))
+    if pending and best.number != pending[0]:
+        return "SessionPlanProbe", pending[0]
     return "SessionPlanUse", best.number
 
 
@@ -92,6 +95,7 @@ class Plan:
             raise ValueError("三舱状态未确认，禁止继续或重复提交")
         if self.submitted:
             self.changes += 1
+            self.accelerated.clear()
             self.submitted = self.after_release = self.release_requested = self.spare = False
             self.roster.clear()
         self.rooms = rooms
@@ -111,7 +115,7 @@ class Plan:
         if not self.manage and self.accelerated and all(
                 r.status != "active" or r.number in self.accelerated for r in rooms):
             return "SessionPlanAllFull"
-        route, self.target = card_target(rooms, self.fixed, self.accelerated)
+        route, self.target = card_target(rooms, self.fixed, self.accelerated, daily=self.manage)
         return route
 
     def on_roster(self, candidates: tuple, key: tuple) -> str:

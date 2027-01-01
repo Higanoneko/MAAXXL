@@ -1,32 +1,26 @@
 // 用同版 MXU 的真实 React 组件验证打包后的入口、折叠、搜索、点击和标题宽度。
-// 单独的开发检查。Node 24.4+ 和隔离的 npm 依赖见 DevDocs/spec/pipeline-workflow.md。
+// Node 24.4+。只读入上游组件，状态和点击使用内存存储。
 import assert from "node:assert/strict";
 import {stageEditor, checkEditor} from "./mxu_editor_probe.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync as read, writeFileSync as write, mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createRequire } from "node:module";
+import { buildSync } from "esbuild";
+import { chromium } from "playwright-core";
+import { readMxu, revision } from "./release/mxu_source.mjs";
 import { createHash } from "node:crypto";
 
-const [repo, folder, packages, output, channel = "msedge"] = process.argv.slice(2);
+const [repo, folder, output, channel = "msedge"] = process.argv.slice(2);
 assert(
   output,
-  "node tools/check_mxu_panel.mjs <MXU 仓库> <便携目录> <独立 npm 目录> <新输出目录> [msedge|chrome]",
+  "node tools/check_mxu_panel.mjs <MXU 仓库> <便携目录> <新输出目录> [msedge|chrome]",
 );
-const deps = resolve(packages),
-  base = resolve(folder),
-  dest = join(resolve(output), "panel");
-const require = createRequire(join(deps, "package.json"));
-const { buildSync } = require("esbuild");
-const { chromium } = require("playwright-core");
-const rev = "064fe22dcbcd03f7407705369e907cec34ba8a59";
-const src = (f) =>
-  execFileSync("git", ["-C", resolve(repo), "--no-replace-objects", "cat-file", "blob", rev + ":src/" + f], {
-    encoding: "utf8",
-    windowsHide: true,
-  });
+const deps = resolve(import.meta.dirname, "..");
+const base = resolve(folder);
+const dest = join(resolve(output), "panel");
+const src = readMxu(repo);
 mkdirSync(resolve(output));
-const stage = mkdtempDisposableSync(join(deps, ".panel-"));
+const stage = mkdtempDisposableSync(join(deps, ".gate-panel-"));
 const work = stage.path;
 try {
   const source = src("components/AddTaskPanel.tsx");
@@ -104,7 +98,7 @@ createRoot(document.querySelector('#root')).render(<AddTaskPanel/>)
     args: ["--disable-extensions", "--disable-background-networking"],
   });
   const result = {
-    mxu: rev,
+    mxu: revision,
     interfaceSha256: createHash("sha256").update(piBytes).digest("hex"),
     catalogs: Object.fromEntries(Object.entries(pi.languages).map(([lang, file]) => [
       lang, createHash("sha256").update(read(join(base, file))).digest("hex"),
@@ -160,7 +154,7 @@ createRoot(document.querySelector('#root')).render(<AddTaskPanel/>)
       await launch(lang, false);
       const groupedTitles = [];
       for (const group of pi.group) {
-        const id = "add-task-panel-section-" + group.name,
+        const id = "add-task-panel-section-" + encodeURIComponent(group.name),
           header = page.locator('[aria-controls="' + id + '"]');
         const expect = pi.task
           .filter((task) => task.group.includes(group.name))

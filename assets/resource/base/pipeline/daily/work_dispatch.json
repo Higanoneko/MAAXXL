@@ -9,15 +9,15 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["DispatchScan"],
+        "next": ["WorkRefreshGem", "DispatchScan"],
         "post_wait_freezes": {
             "time": 270,
             "target": [173, 1176, 371, 73],
             "timeout": 2250
         },
-        "desc": "领取键已灰，在原列表建立本轮状态。派遣后直接重扫，不重新初始化。",
+        "desc": "领取键已灰。多队优化边下滑边核实可派行和空队条件，判底前不编队。提交后仅复核原窗口，重排时重扫。",
         "attach": {
-            "limit": 5
+            "limit": "half"
         },
         "action": {
             "type": "Custom",
@@ -42,10 +42,8 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "WorkAutoMatch", "DispatchShortfall"],
-        "attach": {
-            "routes": ["DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "WorkAutoMatch", "DispatchShortfall"]
-        }
+        "next": ["WorkRefreshGem", "DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "DispatchShortfall"],
+        "attach": {"routes": ["DispatchUp", "DispatchDown", "DispatchOpenRow", "DispatchFinish", "DispatchShortfall"], "guard": "WorkRefreshGem"}
     },
     "DispatchUp": {
         "recognition": {
@@ -64,7 +62,7 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchScan"],
+        "next": ["WorkRefreshGem", "DispatchScan"],
         "max_hit": 240,
         "post_delay": 350,
         "desc": "滑动后由 DispatchScan 按整屏行内容和位置连续两帧确认停稳。内容未前进只重试两次。"
@@ -86,7 +84,7 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchScan"],
+        "next": ["WorkRefreshGem", "DispatchScan"],
         "max_hit": 240,
         "post_delay": 350,
         "desc": "滑动后由 DispatchScan 按整屏行内容和位置连续两帧确认停稳。内容未前进只重试两次。"
@@ -106,12 +104,12 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchEmpty"],
+        "next": ["WorkRefreshGem", "DispatchEmpty"],
         "max_hit": 80,
-        "post_wait_freezes": {"time": 300, "target": [173, 1176, 371, 73], "timeout": 2250}
+        "desc": "开行后由 DispatchEmpty 核实分隔栏、两格奖励、空队和原行主奖。"
     },
     "DispatchEmpty": {
-        "desc": "只读空队条件、主奖和保底。非首选直接退回列表，仅首选按一次系统编队。",
+        "desc": "预读空队条件和两格奖励。多队优化还读取任务类别。条件缺读时使用系统单项编队，仍须核实绿字。",
         "recognition": {
             "type": "Custom",
             "param": {
@@ -126,9 +124,9 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchForm", "DispatchLeaveTeam"],
+        "next": ["DispatchPickOpen", "DispatchForm", "DispatchLeaveTeam"],
         "attach": {
-            "routes": ["DispatchForm", "DispatchLeaveTeam"]
+            "routes": ["DispatchPickOpen", "DispatchForm", "DispatchLeaveTeam"]
         }
     },
     "DispatchGold": {
@@ -177,7 +175,7 @@
         "rate_limit": 200
     },
     "DispatchFilled": {
-        "desc": "复读实际队员、条件进度、黄绿加成和编队后奖励，确认后才派遣。",
+        "desc": "两帧复读已选队员、条件绿字与进度、同人双加成和奖励。未达标则退回列表补位。",
         "recognition": {
             "type": "Custom",
             "param": {
@@ -213,8 +211,8 @@
         },
         "timeout": 10000,
         "rate_limit": 200,
-        "next": ["DispatchScan"],
-        "post_wait_freezes": 300
+        "next": ["WorkRefreshGem", "DispatchScan"],
+        "desc": "返回后由 DispatchScan 复核两帧列表内容和位置。详情返回不计作翻页。"
     },
     "DispatchCanLeave": {
         "recognition": {
@@ -241,10 +239,10 @@
         },
         "timeout": 14000,
         "rate_limit": 200,
-        "next": ["DispatchScan"],
+        "next": ["WorkRefreshGem", "DispatchScan"],
         "enabled": true,
-        "max_hit": 5,
-        "desc": "仅提交本轮首选。确认伙伴 1～5 名、橙色按钮、条件、奖励与加成稳定。重扫全表，核实目标进入计时，禁止重复提交。",
+        "max_hit": 6,
+        "desc": "逐项核实伙伴、橙色按钮、条件绿字、奖励与加成。红字或颜色与人数冲突时不派遣。提交后复核原窗口的目标及相邻行，出现歧义时再核对全表，禁止重复提交。",
         "post_delay": 650,
         "post_wait_freezes": 500
     },

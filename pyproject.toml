@@ -1,13 +1,12 @@
 [project]
 name = "maaxxl-agent"
-version = "0.5.0b0"
+version = "1.0.0"
 description = "MAAXXL 的 Pipeline 资源与 Python Agent（Custom 识别/动作）"
 requires-python = ">=3.10,<3.15"
 dependencies = [
     "maafw",
     "numpy>=2.0",
     "opencv-python>=4.10",
-    "pillow>=11.0",
 ]
 
 [dependency-groups]
@@ -16,5 +15,11 @@ dev = [
     "jsonschema>=4.26",
     "maafw-cli==0.1.6",
     "packaging>=24",
+    "pillow>=11.0",
     "pytest>=8.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["evidence: 需要本机 DevDocs/evidence 下的实拍或识别记录"]

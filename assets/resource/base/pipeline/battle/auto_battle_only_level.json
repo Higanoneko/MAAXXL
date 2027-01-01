@@ -16,22 +16,55 @@
         "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleOnlyThreeStars"],
         "rate_limit": 250
     },
+    "BattleOnlyPreparePage": {
+        "desc": "全能试炼的单队可能没有两侧箭头，须核实试炼场景、五人和零体力。",
+        "recognition": {"type": "Or", "param": {"any_of": ["BattlePreparePage", "BattleTrialZero"]}},
+        "timeout": 10000
+    },
     "CheckIfAtBattleLevel_Auto_Battle_Only": {
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["BattlePreparePage"],
+                "all_of": ["BattleOnlyPreparePage"],
                 "box_index": 0
             }
         },
         "timeout": 10000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [376, 1196, 149, 30], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": [
-            "StoryPotionContinueEvent",
-            "StoryPotionContinueMain",
+            "AdventureEventZero",
+            "StoryPotionEventOpen",
+            "StoryPotionMainOpen",
             "BattleEnergyLow",
+            "BattleOnlyMainReady",
+            "BattleOnlyEventReady",
             "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"
         ],
-        "desc": "从纯战斗准备页启动，三星且下关可用才推进。"
+        "anchor": {
+            "BattleOnlySkip": "",
+            "BattleOnlyPrompt": "",
+            "StoryPotionResumeMain": "BattleOnlyMainReady",
+            "StoryPotionResumeEvent": "BattleOnlyEventReady"
+        },
+        "desc": "从准备页启动。每关重新核实模式，只有已确认的主线或活动才在三星后接回对应的剧情流程。"
+    },
+    "BattleOnlyMainReady": {
+        "recognition": {"type": "And", "param": {"all_of": ["StoryNormalPrepared"]}},
+        "anchor": {"BattleOnlySkip": "SkipStory", "BattleOnlyPrompt": "StoryMainPrompt"},
+        "timeout": 10000,
+        "next": ["StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"]
+    },
+    "BattleOnlyEventReady": {
+        "recognition": {"type": "And", "param": {"all_of": ["AdventureEventReady"]}},
+        "anchor": {"BattleOnlySkip": "SkipEventStory", "BattleOnlyPrompt": "StoryEventPrompt"},
+        "timeout": 10000,
+        "next": ["StartBattleCheckIfAtBattleLevel_Auto_Battle_Only"]
     },
     "NextLevel_Auto_Battle_Only": {
         "recognition": {
@@ -48,7 +81,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["CheckIfAtBattleLevel_Auto_Battle_Only"],
+        "next": ["CheckIfAtBattleLevel_Auto_Battle_Only", "[Anchor]BattleOnlySkip", "[Anchor]BattleOnlyPrompt"],
         "rate_limit": 250
     },
     "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only": {
@@ -66,7 +99,8 @@
                 "target_method": "Center"
             }
         },
-        "next": ["BattleRefillStop", "CheckBattleFinish_Auto_Battle_Only"],
+        "next": ["BattleRefillStop", "CheckBattleFinish_Auto_Battle_Only", "StoryBattleSkip", "StoryBattlePrompt"],
+        "anchor": {"StoryBattleResult": "CheckBattleFinish_Auto_Battle_Only"},
         "rate_limit": 500
     },
     "NoNextLevel_Auto_Battle_Only": {
@@ -79,18 +113,7 @@
         },
         "timeout": 10000,
         "next": ["Auto_Battle_Only_Finish"],
-        "desc": "只在三星后无可确认的下一关或达到连打上限时收尾。"
-    },
-    "CheckIfIsLoading": {
-        "desc": "只读探针。加载中不点击，主流程直接等待结算页。",
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [0, 1000, 720, 280],
-                "template": ["loading.png"]
-            }
-        },
-        "timeout": 10000
+        "desc": "只在三星后无可确认的下一关时收尾。"
     },
     "BattleOnlyThreeStars": {
         "recognition": {

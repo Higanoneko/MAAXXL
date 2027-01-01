@@ -15,6 +15,7 @@ import tempfile
 def handshake(folder: Path, pi: dict, *, portable: bool = False) -> None:
     from maa import Library
     from maa.agent_client import AgentClient
+    from maa.define import LoggingLevelEnum
     from maa.resource import Resource
     from maa.tasker import Tasker
 
@@ -24,6 +25,7 @@ def handshake(folder: Path, pi: dict, *, portable: bool = False) -> None:
         raise RuntimeError("安装包缺少项目名称或图标")
     if Library.version() != expected["framework"]:
         raise RuntimeError(f"实际加载了不同版本的原生框架 {Library.version()}")
+    Tasker.set_stdout_level(LoggingLevelEnum.Warn)
     Tasker.set_log_dir(folder / "debug")
     resource = Resource()
     definitions = []
@@ -50,8 +52,9 @@ def handshake(folder: Path, pi: dict, *, portable: bool = False) -> None:
         registered = {"action": client.custom_action_list, "recognition": client.custom_recognition_list}
         for kind, names in registered.items():
             required = set(re.findall(rf'"custom_{kind}"\s*:\s*"([^"]+)"', "\n".join(definitions)))
-            if not required or required - set(names):
-                raise RuntimeError(f"未注册的 Custom {kind} {sorted(required - set(names))}")
+            actual = set(names)
+            if not required or required != actual:
+                raise RuntimeError(f"Custom {kind} 缺少 {sorted(required - actual)}，多余 {sorted(actual - required)}")
         if not client.disconnect() or process.wait(timeout=15):
             raise RuntimeError("Agent 退出异常")
         print(json.dumps({"framework": Library.version(), "python": sys.version.split()[0],

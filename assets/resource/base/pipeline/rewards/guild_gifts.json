@@ -1,0 +1,225 @@
+{
+    "GuildGiveWishes": {
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]TaskStartHome", "GuildGiftLobby"],
+        "desc": "仅帮助其他会员完成碎片愿望。独立于公会每日任务，不保留许愿星。"
+    },
+    "GuildGiftLobby": {
+        "recognition": {"type": "And", "param": {"all_of": ["AtHomepage_Template", "GuildHomeFlag"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]NavGuildSignClose", "GuildGiftLobbyLoaded"],
+        "max_hit": 1
+    },
+    "GuildGiftLobbyLoaded": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildLobbyStar"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1500,
+                    "target": [186, 228, 87, 152],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 4700
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]NavGuildSignClose", "GuildGiftPool"]
+    },
+    "GuildGiftPool": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildLobbyStar"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftListLoaded"],
+        "max_hit": 1
+    },
+    "GuildGiftListLoaded": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildOwnCard"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 2500,
+                    "target": [90, 467, 540, 387],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 5700
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftOpen", "GuildGiftFinish", "GuildGiftSwipe"]
+    },
+    "GuildGiftStars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["guild/wish_blue.png"], "roi": [221, 456, 332, 697], "method": 10001, "threshold": 0.88}
+        },
+        "timeout": 8000
+    },
+    "GuildGiftPick": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftScroll": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftDone": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftOpen": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildGiftPick"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftPanelLoaded"],
+        "max_hit": 100
+    },
+    "GuildGiftFinish": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildGiftDone"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["CheckHomepage_Template"]
+    },
+    "GuildGiftSwipe": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildGiftScroll"], "box_index": 0}},
+        "action": {"type": "Swipe", "param": {"begin": [356, 1050], "end": [356, 845], "duration": 580}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftList"],
+        "max_hit": 96,
+        "post_wait_freezes": {"time": 520, "target": [102, 475, 516, 653], "rate_limit": 120, "timeout": 2800}
+    },
+    "GuildGiftList": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftOpen", "GuildGiftFinish", "GuildGiftSwipe"]
+    },
+    "GuildGiftPanelLoaded": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1500,
+                    "target": [202, 614, 98, 211],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 4700
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftReview"],
+        "on_error": ["GuildGiftAbort", "FlowTransitionFailed"]
+    },
+    "GuildGiftReview": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel"], "box_index": 0}},
+        "timeout": 5500,
+        "rate_limit": 180,
+        "next": ["GuildGiftSubmit", "GuildGiftAdjust", "GuildGiftNoMatch"],
+        "on_error": ["GuildGiftAbort", "FlowTransitionFailed"]
+    },
+    "GuildGiftAdd": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftReady": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftSkip": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftAdjust": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel", "GuildGiftAdd"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftReview"],
+        "max_hit": 300,
+        "post_wait_freezes": {"time": 220, "target": [202, 614, 98, 211], "rate_limit": 120, "timeout": 2800},
+        "on_error": ["GuildGiftAbort", "FlowTransitionFailed"]
+    },
+    "GuildGiftNoMatch": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel", "GuildPanelCancel", "GuildGiftSkip"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftAfterSkip"],
+        "max_hit": 100
+    },
+    "GuildGiftAbort": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel", "GuildPanelCancel"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftFailed"],
+        "max_hit": 1,
+        "on_error": []
+    },
+    "GuildGiftFailed": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["FlowTransitionFailed"],
+        "on_error": []
+    },
+    "GuildGiftSkipped": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftAfterSkip": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildGiftSkipped"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftList"],
+        "post_wait_freezes": {"time": 350, "target": [100, 470, 520, 375], "rate_limit": 120, "timeout": 2800}
+    },
+    "GuildGiftSubmit": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildDonationPanel", "GuildPanelConfirm", "GuildGiftReady"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 18000,
+        "rate_limit": 180,
+        "next": ["GuildGiftReward", "GuildGiftAfterSubmit"],
+        "max_hit": 100,
+        "desc": "同一会员只提交一次。可直接回池或先出现奖励层，两条路径都必须复核扣减。"
+    },
+    "GuildGiftReward": {
+        "recognition": {"type": "And", "param": {"all_of": ["RewardPopupVisible_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target": [362, 901], "target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftAfterSubmit"],
+        "max_hit": 100
+    },
+    "GuildGiftReceived": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.View"}},
+        "timeout": 8000
+    },
+    "GuildGiftAfterSubmit": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildGiftReceived"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildGiftList"],
+        "post_wait_freezes": {"time": 520, "target": [100, 470, 520, 375], "rate_limit": 120, "timeout": 2800}
+    }
+}

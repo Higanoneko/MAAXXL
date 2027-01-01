@@ -35,7 +35,8 @@ import cv2
 import numpy as np
 
 from utils.game_text import variants
-from .layout import CellRect, GridLayout, complete_frame_up
+from utils.images import read_image
+from .grid import CellRect, GridLayout, complete_frame_up
 from .price import price_region
 
 # 徽标命中阈值：实测真命中 0.95~1.00，取 0.90 留余量
@@ -99,8 +100,9 @@ def load_badge_templates(image_dir) -> dict[str, tuple[np.ndarray, int | None]]:
     result: dict[str, tuple[np.ndarray, int | None]] = {}
     for key, filename, percent in BADGE_FILES:
         path = Path(image_dir) / "daily" / filename
-        image = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
-        if image is None:
+        try:
+            image = read_image(path, cv2.IMREAD_UNCHANGED)
+        except ValueError:
             continue
         if image.ndim == 3 and image.shape[2] == 4:
             alpha = image[:, :, 3:4].astype(np.float32) / 255.0
@@ -143,6 +145,25 @@ def _cell_at_anchor(layout: GridLayout, x: int, y: int) -> int | None:
         if cell.y - up <= y <= cell.y + cell.h:
             return index
     return None
+
+
+def discount_digits(screen, templates, box):
+    """比较 50 和 20 的首位数字，排除共用的 0% 和 OFF 对整图得分的干扰。
+
+    34×34 的两种折扣徽标首位位于 (0, 4, 16, 18)，留两像素修正滑动后的亚像素偏差。
+    复核见 tools.measure.market 的 pass 命令。
+    """
+    x, y, w, h = box
+    scores = {}
+    for key, (template, percent) in templates.items():
+        if percent not in (20, 50) or template.shape[:2] != (h, w):
+            continue
+        top, bottom, right = round(h * 4 / 34), round(h * 22 / 34), round(w * 16 / 34)
+        digit = template[top:bottom, :right]
+        window = screen[max(0, y + top - 2):y + bottom + 2, max(0, x - 2):x + right + 2]
+        if window.shape[0] >= digit.shape[0] and window.shape[1] >= digit.shape[1]:
+            scores[key] = float(cv2.matchTemplate(window, digit, cv2.TM_CCOEFF_NORMED).max())
+    return scores
 
 
 def find_badges(
@@ -235,6 +256,10 @@ def find_badges(
                 best_key, best_score = key, score
         if best_key is None:
             continue
+        if best_key.startswith(f"{ZONE_DISCOUNT}:"):
+            scores = discount_digits(screen, templates, box)
+            if scores and max(scores.values()) >= BADGE_THRESHOLD:
+                best_key = max(scores, key=scores.get)
         index = _cell_at_anchor(layout, hx + box_w // 2, hy + box_h // 2)
         if index is None:
             continue

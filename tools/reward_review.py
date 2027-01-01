@@ -1,5 +1,10 @@
 """核对两个领奖入口的路由和可执行动作，供预设与打包前检查共用。"""
 
+if __package__:
+    from .pipeline_nodes import unique
+else:
+    from pipeline_nodes import unique
+
 PHASES = ("QuestDaily", "QuestWeekly", "QuestMilestones", "MonthPass", "QuestEvent")
 ENERGY_ANCHORS = {
     "QuestCheckFirst": "QuestEnergyAlready",
@@ -12,7 +17,10 @@ TAB_ENDS = {
 }
 ANCHORS = {
     "QuestDailyEnergy": ENERGY_ANCHORS,
-    "QuestRegularRewards": {"QuestStayOnTabs": "QuestTabComplete"},
+    "QuestRegularRewards": {
+        **dict.fromkeys(ENERGY_ANCHORS, "QuestSkipEnergy"),
+        "QuestStayOnTabs": "QuestTabComplete",
+    },
     "PassUpperClaim": {"PassReturn": "PassUpperAfter"},
     "PassLowerClaim": {"PassReturn": "PassLowerAfter"},
 }
@@ -24,6 +32,19 @@ ANCHOR_READERS = {
     "QuestCloseReward": "[Anchor]QuestAfterClaim",
     **dict.fromkeys(TAB_ENDS, "[Anchor]QuestStayOnTabs"),
 }
+
+
+def review_claims(pi: dict) -> None:
+    """日活领取与付出资源的任务互不跳转，不接受旧补足开关。"""
+    tasks = unique((t["entry"], t) for t in pi["task"])
+    retired = {"DailyOnce", "QuestAudit", "QuestGoal", "WorkClaimRewards", "BattleTrial",
+               "ExpeditionRewards", "CheckHomepage_Template", *PHASES}
+    if retired.intersection(tasks):
+        raise ValueError("已合并的内部任务不能公开")
+    if "日活补足方式" in pi["option"] or not all(
+        key in tasks and not tasks[key].get("option") and not tasks[key].get("pipeline_override")
+        for key in ("QuestRewards", "QuestDailyEnergy")):
+        raise ValueError("领取奖励和领取每日任务体力必须只领奖")
 
 
 def check_rewards(nodes: dict) -> None:
@@ -44,6 +65,7 @@ def check_rewards(nodes: dict) -> None:
     check("QuestRewards", next=["[JumpBack]TaskStartHome", "[JumpBack]QuestRegularRewards",
                                 "[JumpBack]MonthPass", "QuestEvent"])
     check("QuestRegularRewards", max_hit=1, next=["[JumpBack]QuestDaily", "[JumpBack]QuestWeekly", "QuestMilestones"])
+    check("QuestSkipEnergy", enabled=False)
     for name in ("QuestDaily", "QuestWeekly", "MonthPass"):
         check(name, max_hit=1)
     for name in TAB_ENDS:
@@ -62,6 +84,13 @@ def check_rewards(nodes: dict) -> None:
     guard("QuestDailyChest20Reward", "RewardPopupVisible_Template",
           next=["[JumpBack]QuestDailyChestClose", "QuestDailyChest20Confirmed"])
 
+    check("QuestEventTicket", next=["QuestEventInspect", "QuestEventFirstSwitch"])
+    guard("QuestEventDone", "QuestEventInspect", "QuestClaimEmpty", next=["QuestEventLocked", "QuestEventSecondSwitch"])
+    guard("QuestEventLocked", "QuestEventDone", "QuestEventLock", box=1, next=["CheckHomepage_Template"])
+    guard("QuestEventSecondInspect", "QuestEventPage", "QuestEventSecondTab",
+          next=["QuestEventSecondDone", "QuestEventSecondClaim"])
+    guard("QuestEventSecondDone", "QuestEventSecondInspect", "QuestClaimEmpty", next=["CheckHomepage_Template"])
+
     guard("PassMallOpen", "AtHomepage_Template", "PassMall", box=1, max_hit=2)
     guard("PassStore", "PassCart", "NavBack")
     guard("PassTab", "PassStore", "PassMonth", box=1, max_hit=2)
@@ -76,7 +105,10 @@ def check_rewards(nodes: dict) -> None:
         guard(prefix + "Active", *base, prefix + "Reward")
         guard(prefix + "Claim", prefix + "Active", prefix + "Alert", prefix + "Gold", prefix + "Label",
               box=2, max_hit=1, next=["PassReceipt"])
-        guard(prefix + "After", prefix + "Got", next=["PassPage"])
+        other = "Lower" if prefix == "PassUpper" else "Upper"
+        guard(prefix + "After", prefix + "Got", next=["PassBothDone", "PassContinue" + other, "PassPage"])
+        guard("PassContinue" + other, prefix + "Got", "Pass" + other + "Active",
+              "Pass" + other + "Alert", "Pass" + other + "Gold", next=["Pass" + other + "Claim", "PassPage"])
         guard(prefix + "Got", *base, prefix + "Tick", prefix + "Gray", box=4)
         check(prefix + "Alert", recognition={"type": "TemplateMatch", "param": {
             "template": ["have_notice.png"], "roi": [565, y - 26, 50, 52], "method": 10001,

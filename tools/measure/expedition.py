@@ -10,7 +10,7 @@ import cv2
 
 from tools.paths import EVIDENCE as EVIDENCE_DIR
 from tools.measure.local import measure, rebuild
-from tools.measure.quests import BASE, IMAGES, ROOT, read
+from tools.measure.quests import BASE, IMAGES, read
 
 
 EVIDENCE = EVIDENCE_DIR / "explore-20261227"

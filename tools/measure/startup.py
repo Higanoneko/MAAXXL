@@ -33,6 +33,9 @@ IMAGES = {
     "signed": START / "startup-signin-reward-after-popup-close.png",
     "event": START / "startup-event-reward-before.png",
     "event_after": START / "startup-event-reward-after-claim.png",
+    "event_winter": EVIDENCE / "event-login-20261231/01-mumu8-event.png",
+    "event_timeout": EVIDENCE / "event-login-20261231/2026.12.31-16.50.42.733_TapToStart.png",
+    "event_retry": EVIDENCE / "event-login-20261231/2026.12.31-16.50.47.420_FlowRetryFirst.png",
     "market": EVIDENCE / "daily-market/checkbox-checked.png",
     "mall": EVIDENCE / "mall-gift-pack.png",
 }
@@ -111,8 +114,8 @@ def measure(resource):
             "RewardPopupClose_Daily", "RewardPopupClose_Event",
             "SignInPage", "SignInGlow", "SignInDismissCaption", "SignInChecked",
             "SignInTopLeft", "SignInTopRight", "SignInBottomLeft", "SignInBottomRight",
-            "DailyLoginReward", "DailyLoginRewardClose", "EventLoginClock", "EventLoginPage",
-            "EventLoginReward", "EventLoginGlow", "EventLoginHeader", "EventLoginFooter",
+            "DailyLoginReward", "DailyLoginRewardClose", "EventLoginHeader", "EventLoginDays",
+            "EventLoginPage", "EventLoginReward",
         ]
         if name in ("proxy", "connecting", "blocked"):
             nodes += ["StartupProxyButton", "StartupProxyCancel", "StartupProxyLeft", "StartupProxyRight",
@@ -140,7 +143,7 @@ def replay(resource, frames, sequence):
     overrides = {node: {"timeout": 4000} for node in (
         "Startup", "ProxyConfirm", "RecommendationCheckbox", "RecommendationBack",
     )}
-    for name in ("DailyLoginReward", "EventLoginReward", "DailyLoginRewardClose", "EventLoginRewardClose"):
+    for name in ("DailyLoginReward", "EventLoginReward", "DailyLoginRewardClose", "RewardPopupClose_Event"):
         overrides[name] = {"timeout": 1200}
     result = tasker.post_task("Startup", overrides).wait().get()
     if result is None:
@@ -310,6 +313,10 @@ if __name__ == "__main__":
         "already_signed": ["signed", "home"],
         "stale_signin": ["signin"],
         "event_popup": ["event", "reward", "event_after", "home"],
+        "event_timeout": ["title", "event_timeout", "home"],
+        "event_chain": ["event_retry", "event", "reward", "event_winter", "reward", "home"],
+        "event_daily": ["event_winter", "signin", "reward", "signed", "event", "empty", "checked", "home"],
+        "daily_event": ["signin", "reward", "event_timeout", "home"],
         "event_stalled": ["event", "event_after"],
     }
     paths = {name: replay(bundle, frames, seq) for name, seq in scenarios.items()}

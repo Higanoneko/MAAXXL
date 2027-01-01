@@ -51,6 +51,8 @@ def evidence_index(rows, *, write=False) -> None:
     """本机核对原图。干净的 CI 检出可按清单核对引用，不需要上传带账号信息的整屏截图。"""
     target = FIXTURES / "recognition-images.sha256"
     names = sorted({value for row in rows for value in row["evidence"].split("|") if value.endswith(".png")})
+    # 全新克隆只有公开索引，已有本机证据库时仍要求相应原图齐全。
+    index_only = not EVIDENCE.exists() or os.environ.get("MAAXXL_CI_EVIDENCE_INDEX") == "1"
     indexed = {}
     if not write:
         for line in target.read_text(encoding="utf-8").splitlines():
@@ -65,7 +67,7 @@ def evidence_index(rows, *, write=False) -> None:
         if not path.resolve().is_relative_to(EVIDENCE.resolve()):
             raise ValueError(f"证据路径越界 {name}")
         if not path.is_file():
-            if not write and os.environ.get("MAAXXL_CI_EVIDENCE_INDEX") == "1":
+            if not write and index_only:
                 continue
             raise ValueError(f"未找到证据 {name}")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

@@ -61,16 +61,13 @@ def exercise(total: int, running: int, limit: int, *, quick: bool, partial: bool
         offset = starts[index]
         visible = tuple(replace(r, top=226 + pos * 164, click=(552, 297 + pos * 164))
                         for pos, r in enumerate(board[offset:offset+5]))
+        state.trailing_partial = offset + len(visible) < len(board)
         node = state.scan(visible)
         count[node] += 1
         if node == "DispatchUp":
             index = max(0, index - 1)
         elif node == "DispatchDown":
             index = min(len(starts) - 1, index + 1)
-        elif node == "WorkAutoMatch":
-            candidates = [i for i, row in enumerate(board) if row.status == "available"]
-            assert quick and count[node] == 1 and len(candidates) <= limit - state.running
-            send(candidates[:1] if partial else candidates)
         elif node == "DispatchOpenRow":
             row = state.row_for_click(visible)
             assert row and row.fingerprint == board[state.target].fingerprint
@@ -78,9 +75,11 @@ def exercise(total: int, running: int, limit: int, *, quick: bool, partial: bool
             empty = quote(row)
             observed.add(key)
             route = state.review(empty)
-            if route == "DispatchForm":
+            if route in ("DispatchForm", "DispatchPickOpen"):
                 count[route] += 1
-                full = replace(empty, members=5, base=4 + key % 2, extra=(key + state.sent) % 6, matched=4)
+                base, extra = 4 + key % 2, (key + state.sent) % 6
+                full = replace(empty, members=5, base=base, extra=extra, matched=4,
+                               green=True, paired=min(base, extra))
                 target = state.review(full)
                 count[target] += 1
                 assert target == "DispatchSubmit"
@@ -99,14 +98,14 @@ def exercise(total: int, running: int, limit: int, *, quick: bool, partial: bool
             assert node == ("DispatchFinish" if total >= limit else "DispatchShortfall"), notes
             assert state.running == max(running, min(total, limit))
             assert state.sent == state.running - running and not state.confirming
-            assert count["WorkAutoMatch"] == int(quick and running < total <= limit)
+            assert not count["WorkAutoMatch"]
             break
     else:
         raise AssertionError("打工规划未收敛")
     return {"total": total, "initial": running, "target": limit, "quick": quick, "partial": partial,
             "running": state.running, "new": state.sent, "exit": node, "operations": dict(count),
             "picked": selected_keys, "exhaustive_previews": full_previews,
-            "verified_previews": len(observed), "formations": count["DispatchForm"]}
+            "verified_previews": len(observed), "formations": count["DispatchForm"] + count["DispatchPickOpen"]}
 
 
 def scenarios():

@@ -87,6 +87,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [195, 1061, 362, 60], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["SausageClosed", "ClickGetEnergy", "RollSausageEnergy"]
     },
     "SausageFixedLabel": {
@@ -209,7 +216,7 @@
             "target": [0, 470, 720, 350],
             "timeout": 2200
         },
-        "next": ["SausageResultReturn", "SausageInspect"],
+        "next": ["SausageResultReturn", "SausageClosed", "SausageInspect"],
         "rate_limit": 250
     },
     "SausageCounter": {
@@ -260,14 +267,17 @@
         "timeout": 8000,
         "next": ["CheckHomepage_Template"]
     },
-    "SausagePower": {
+    "SausageGainBar": {
+        "desc": "普通和三同骰翻倍共用的紫色体力条。中部特效、体力数值和飘过的香肠不参与判断。",
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "ColorMatch",
             "param": {
-                "template": ["rewards/sausage_power.png"],
-                "roi": [184, 574, 150, 192],
-                "method": 10001,
-                "threshold": 0.9
+                "roi": [10, 995, 700, 47],
+                "lower": [140, 0, 180],
+                "upper": [205, 38, 255],
+                "connected": false,
+                "count": 20000,
+                "method": 4
             }
         },
         "timeout": 8000
@@ -288,13 +298,14 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["SausageBolt", "NavBack", "NavHome", "SausagePower", "SausageGain"],
+                "all_of": ["SausageBolt", "NavBack", "SausageGain", "SausageGainBar"],
                 "box_index": 0
             }
         },
         "timeout": 8000
     },
     "SausageResultReturn": {
+        "desc": "退出结果层后，空烤架和关闭提示齐全即可收尾。下一份仍须稳定柜台并重新检查免费按钮。",
         "recognition": {
             "type": "And",
             "param": {
@@ -310,7 +321,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["SausageInspect"]
+        "next": ["SausageClosed", "SausageInspect"]
     },
     "SausageWaitEntrance": {
         "desc": "主页已显示任务剪贴板但尚未识别到香肠伯，等待右侧菜单稳定后再次优先检查入口。",
@@ -323,11 +334,7 @@
         },
         "timeout": 4500,
         "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 1600,
-            "target": [638, 355, 43, 46],
-            "timeout": 2700
-        },
+        "post_wait_freezes": {"time": 1600, "target": [638, 355, 43, 46], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4800},
         "rate_limit": 250,
         "next": ["IntoSausageEnergy", "SausageEntryUnavailable"]
     },

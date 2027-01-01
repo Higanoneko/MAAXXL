@@ -5,13 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from maa.pipeline import JOCR
-
 from utils.game_text import variants
-from .currency import COIN, DIAMOND, WORK, PANEL_PRICE, panel_currency
-from .infra.text import ZONE_COIN, ZONE_DISCOUNT, ZONE_WORK
+from .ocr import read_lines
+from .currency import COIN, DIAMOND, ESSENCE, WORK, PANEL_PRICE, panel_currency
+from .infra.text import ZONE_COIN, ZONE_DISCOUNT, ZONE_ESSENCE, ZONE_WORK
 
-PAID_CURRENCIES = {ZONE_COIN: COIN, ZONE_DISCOUNT: DIAMOND, ZONE_WORK: WORK}
+PAID_CURRENCIES = {ZONE_COIN: COIN, ZONE_DISCOUNT: DIAMOND, ZONE_WORK: WORK, ZONE_ESSENCE: ESSENCE}
 QUANTITY_ROI = (280, 655, 230, 50)
 QUANTITY_PREFIX = "|".join(r"\s*".join(map(re.escape, text.split())) for text in variants()["text", "quantity"])
 QUANTITY = re.compile(
@@ -27,6 +26,17 @@ class Order:
     unit_price: int
     node: str
     quantity: int | None = None
+    # 受保留量约束时以打开面板前的余额为准，提交时须再次一致。
+    balance: int | None = None
+    reserve: int = 0
+    panel_limit: int | None = None
+
+    def allowed_count(self, cap: int) -> int:
+        if self.balance is None:
+            return cap
+        if self.unit_price <= 0 or self.reserve < 0:
+            return 0
+        return min(cap, max(0, self.balance - self.reserve) // self.unit_price)
 
 
 def parse_amount(lines: list[str]) -> int | None:
@@ -38,6 +48,10 @@ def parse_amount(lines: list[str]) -> int | None:
 
 
 def parse_quantity(lines: list[str]) -> tuple[int | None, int | None]:
+    # 同一行的「购买数量 4/5」有时拆成两个框。只合并完整标签和完整比例，
+    # 防止把两笔数量或被截开的数字拼成新的订单。
+    if len(lines) == 2 and re.fullmatch(QUANTITY_PREFIX, lines[0].strip(), re.I):
+        lines = [" ".join(lines)]
     if len(lines) == 1 and (match := QUANTITY.fullmatch(lines[0].strip())):
         count, cap = map(int, match.groups())
         if count <= cap:
@@ -45,17 +59,8 @@ def parse_quantity(lines: list[str]) -> tuple[int | None, int | None]:
     return None, None
 
 
-def read_number_lines(context, image, roi) -> list[str]:
-    detail = context.run_recognition_direct(
-        "OCR", JOCR(roi=roi, expected=[".+"], threshold=0.90), image
-    )
-    if not detail or not detail.hit:
-        return []
-    return [str(result.text) for result in detail.filtered_results]
-
-
 def read_quantity(context, image):
-    return parse_quantity(read_number_lines(context, image, QUANTITY_ROI))
+    return parse_quantity(read_lines(context, image, QUANTITY_ROI))
 
 
 def light_digit_pixels(image, roi) -> int:
@@ -78,5 +83,5 @@ def price_matches(context, image, order: Order, count: int) -> bool:
     roi = (start, y, x + w - start, h)
     if light_digit_pixels(image, roi) < 20:
         return False
-    lines = read_number_lines(context, image, roi)
+    lines = read_lines(context, image, roi)
     return parse_amount(lines) == order.unit_price * count

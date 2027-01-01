@@ -1,17 +1,4 @@
 {
-    "BattleTrial": {
-        "timeout": 10000,
-        "next": [
-            "BattleTrialMountainSelect",
-            "BattleTrialSelect",
-            "BattleTrialEnter",
-            "[JumpBack]BattleChallengeOpen",
-            "[JumpBack]BattleChallengeFromHome",
-            "[JumpBack]BackToHomepage_Template"
-        ],
-        "rate_limit": 250,
-        "desc": "全能试炼是一次性推关。这里只检查或预览所选区域的顶部三星零体力关，绝不出击。"
-    },
     "BattleTrialCard": {
         "recognition": {
             "type": "TemplateMatch",
@@ -42,7 +29,7 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["BattleTrialSelect"]
+        "next": ["BattleTrialHub"]
     },
     "BattleTrialMountainIcon": {
         "recognition": {
@@ -145,26 +132,6 @@
         },
         "timeout": 9000
     },
-    "BattleTrialFire": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialFireOpen"],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center",
-                "target_offset": [471, -2, 0, 0]
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": ["BattleTrialMountainSelect"]
-    },
     "BattleTrialFlame": {
         "recognition": {
             "type": "TemplateMatch",
@@ -211,26 +178,6 @@
         },
         "timeout": 9000
     },
-    "BattleTrialWater": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialWaterOpen"],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center",
-                "target_offset": [471, -2, 0, 0]
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": ["BattleTrialMountainSelect"]
-    },
     "BattleTrialWave": {
         "recognition": {
             "type": "TemplateMatch",
@@ -251,57 +198,6 @@
             }
         },
         "timeout": 10000
-    },
-    "BattleTrialSelect": {
-        "desc": "试炼区域只选择目标行，点击前再次确认该行已开放。未开放时不替换其他区域。",
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialHub"]
-            }
-        },
-        "timeout": 10000,
-        "rate_limit": 250,
-        "next": ["BattleTrialMountain"]
-    },
-    "BattleTrialMountain": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialMountainOpen"],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center",
-                "target_offset": [471, -2, 0, 0]
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": ["BattleTrialMountainSelect"]
-    },
-    "BattleTrialForest": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialForestOpen"]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center",
-                "target_offset": [471, -2, 0, 0]
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "timeout": 10000,
-        "next": ["BattleTrialMountainSelect"]
     },
     "BattleTrialFist": {
         "recognition": {
@@ -332,16 +228,6 @@
             "type": "Or",
             "param": {
                 "any_of": ["BattleTrialFist", "BattleTrialLeaf", "BattleTrialFlame", "BattleTrialWave"]
-            }
-        },
-        "timeout": 10000
-    },
-    "BattleTrialTargetCard": {
-        "desc": "和试炼区域联动，列表重入或切换画面后仍须是选定的图标。",
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialFist"]
             }
         },
         "timeout": 10000
@@ -384,101 +270,10 @@
         "recognition": {
             "type": "Or",
             "param": {
-                "any_of": ["BattleTrialHub", "BattleTrialLevels", "BattleTrialPreviewZero", "BattleTrialZero"]
+                "any_of": ["BattleTrialHub", "BattleTrialLevels", "TrialClimbList", "BattleTrialPreviewZero", "BattleTrialZero"]
             }
         },
         "timeout": 10000
-    },
-    "BattleTrialMountainSelect": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialLevels"],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000,
-        "next": ["BattleTrialCompleted"],
-        "desc": "四区共用的检查与预览开关。打开关卡前再次核对区域、三星和零体力。"
-    },
-    "BattleTrialTopShape": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": ["battle/trial_stars.png"],
-                "roi": [482, 205, 105, 44],
-                "method": 10001,
-                "threshold": 0.985
-            }
-        },
-        "timeout": 10000
-    },
-    "BattleTrialTopColor": {
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [490, 211, 89, 32],
-                "method": 4,
-                "lower": [
-                    [245, 117, 28]
-                ],
-                "upper": [
-                    [255, 141, 52]
-                ],
-                "count": 450,
-                "connected": false
-            }
-        },
-        "timeout": 10000
-    },
-    "BattleTrialTargetComplete": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": [
-                    "BattleTrialTargetCard",
-                    "BattleTrialZeroCost",
-                    "BattleTrialCostNumber",
-                    "BattleTrialTopShape",
-                    "BattleTrialTopColor",
-                    "BattleMaterialArrow"
-                ],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000
-    },
-    "BattleTrialCompleted": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialTargetComplete"]
-            }
-        },
-        "timeout": 10000,
-        "next": ["CheckHomepage_Template"],
-        "desc": "画面顶部三星已确认，未出击。"
-    },
-    "BattleTrialOpenTop": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialTargetComplete"],
-                "box_index": 0
-            }
-        },
-        "timeout": 10000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center",
-                "target_offset": [212, -2, 0, 0]
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": ["BattleTrialReady"],
-        "desc": "只打开实拍顶部的零体力三星关卡。"
     },
     "BattleTrialStartMask": {
         "recognition": {
@@ -527,12 +322,13 @@
         "recognition": {
             "type": "TemplateMatch",
             "param": {
-                "template": ["battle/trial_conditions.png"],
+                "template": ["battle/trial_conditions.png", "expedition/conditions.png"],
                 "roi": [83, 486, 51, 133],
                 "method": 10001,
                 "threshold": 0.9
             }
         },
+        "desc": "未首通的三颗灰星和已通关的橙星都可见。试炼身份仍由场景、费用和队伍槽位共同确认。",
         "timeout": 10000
     },
     "BattleTrialSlot1": {
@@ -777,16 +573,6 @@
                 "display": ["log", "toast"]
             }
         }
-    },
-    "BattleTrialReady": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleTrialZero"]
-            }
-        },
-        "timeout": 10000,
-        "next": []
     },
     "BattleTrialResult": {
         "recognition": {

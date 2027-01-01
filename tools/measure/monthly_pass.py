@@ -7,7 +7,7 @@ import json
 
 from tools.paths import EVIDENCE as EVIDENCE_DIR
 from tools.measure.local import measure, rebuild
-from tools.measure.quests import BASE, IMAGES, ROOT, read
+from tools.measure.quests import BASE, IMAGES, read
 
 EVIDENCE = EVIDENCE_DIR / "session-store-20261227"
 PIPELINE = BASE / "pipeline/rewards/month_pass.json"

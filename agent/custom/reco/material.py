@@ -5,7 +5,7 @@ from maa.custom_recognition import CustomRecognition
 
 from battle.material import FIELDS, SUBMISSIONS, remaining_matches
 from battle.sweep import INSPECTORS, MATERIAL, TRACK_Y, number_roi, parse_panel, select_batch, slider_x
-from utils.recognition import matcher, single_text
+from utils.recognition import matcher, node_text, single_text
 from utils.session import session_of
 
 
@@ -34,21 +34,10 @@ class MaterialBudget(CustomRecognition):
         return self.AnalyzeResult(box=list(result.box), detail={"tickets": int(current), "spent": spent})
 
 
-def digit(context, image, name, *, dynamic=False):
-    patch = {}
-    if dynamic:
-        area = context.get_node_data(name)["recognition"]["param"]["roi"]
-        roi = number_roi(image, area)
-        if not roi:
-            return ""
-        patch = {name: {"recognition": {"param": {"roi": roi}}}}
-    return single_text(context.run_recognition(name, image, patch)).strip()
-
-
 def read_balances(context, image, names):
     texts = []
     for name in names:
-        value = digit(context, image, name)
+        value = node_text(context, image, name)
         # 三列券数宽窗有时把单个 0 读成 o。左侧全空且窄窗确认为 0 才接受，仍需逐列验差。
         if name == "MaterialPassAfter" and value in ("", "0"):
             zero = context.run_recognition("FarmPassZeroAfter", image)
@@ -66,10 +55,10 @@ def read_panel(context, image, origin):
         return None
 
     hit = matcher(context, image)
-    if not hit(origin) or hit("SweepGem") or not hit("BatchTotalPower") or not hit("SweepConfirmFill"):
+    if not hit(origin) or hit("GemDialog") or not hit("BatchTotalPower") or not hit("SweepConfirmFill"):
         return None
-    ratio = digit(context, image, "BatchRatio", dynamic=True)
-    total = digit(context, image, "BatchTotal", dynamic=True)
+    ratio = node_text(context, image, "BatchRatio", locate=number_roi)
+    total = node_text(context, image, "BatchTotal", locate=number_roi)
     if not ratio or not total:
         return None
     material = origin in MATERIAL
@@ -78,7 +67,7 @@ def read_panel(context, image, origin):
     panel = parse_panel(origin, ratio, total, read_balances(context, image, names))
     if not panel:
         return None
-    if material and digit(context, image, "BattleMaterialBalance") != str(panel.before[2]):
+    if material and node_text(context, image, "BattleMaterialBalance") != str(panel.before[2]):
         return None
     knob = hit("BatchKnob")
     if not knob:

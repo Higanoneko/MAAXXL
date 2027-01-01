@@ -1,7 +1,6 @@
 # 私有运行数据与本机工具
 config/
 debug/
-/debug_pricebar/
 userdata/
 cache/
 /.agents/

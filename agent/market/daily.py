@@ -33,9 +33,9 @@ from __future__ import annotations
 
 import traceback
 from dataclasses import dataclass
+from time import perf_counter
 
 from maa.context import Context
-from maa.pipeline import JOCR
 
 from utils.game_text import KOREAN_MODEL
 from utils.params import as_bool, node_field
@@ -43,17 +43,25 @@ from utils.session import Session, session_of
 from utils.status import Status
 
 from .catalog import Catalog
-from .currency import list_currency
+from .currency import ESSENCE, list_currency
+from .cycle import Phase
+from .fragments import match_fragment
+from .wallet import balance
 from .art import match_cell_art
 from .infra.badge import load_badge_templates
-from .infra.layout import GridLayout, detect_layout
+from .infra.grid import GridLayout
+from .infra.layout import has_unread_row, visible_grid
 from .infra.text import (
-    SOLDOUT_KOREAN, Token, ZONE_COIN, ZONE_DISCOUNT, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK,
+    SOLDOUT_KOREAN, Token, ZONE_COIN, ZONE_DISCOUNT, ZONE_ESSENCE, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK,
     is_sold_out,
 )
-from .items import DEFAULT_THRESHOLD, MarketItem, cell_regions, price_number_min_x, read_cell, read_items
-from .paths import IMAGE_DIR
-from .work import describe_work_item, has_unread_row, visible_layout
+from .items import (
+    DEFAULT_THRESHOLD, MarketItem, OverlapPrices, cell_regions, complete_work_price, price_number_min_x,
+    price_text_box, read_cell, read_items,
+)
+from .ocr import read_tokens
+from utils.paths import IMAGE_DIR
+from .work import describe_work_item, unselected_singles, weekly_stock_complete
 from .rules import COIN_PREFIX, DISCOUNT_PREFIX, BuyRules, rules_from_attach
 
 # attach 的兜底值（只在载体节点缺键时用到；权威值在 `pipeline/market/daily.json`）。
@@ -79,6 +87,8 @@ class PickOutcome:
     failed: bool = False
     scroll: bool = False
     unhide: bool = False
+    check_tickets: bool = False
+    money: int | None = None
     reason: str = ""
     item: MarketItem | None = None
     click: tuple[int, int] | None = None
@@ -99,6 +109,8 @@ class PickOutcome:
             "failed": self.failed,
             "scroll": self.scroll,
             "unhide": self.unhide,
+            "check_tickets": self.check_tickets,
+            "money": self.money,
             "reason": self.reason,
             "item": self.item.display if self.item else "",
             "zone": self.item.zone if self.item else "",
@@ -145,9 +157,11 @@ def pick(
     attach = read_attach(context, node, session)
     status.debug(attach_summary(attach))
     rules = rules_from_attach(attach, as_bool=as_bool)
-    if rules.work_market != (node_name == "WorkMarketPick"):
+    if node_name != rules.market + "Pick":
         return PickOutcome(failed=True, reason="市集类型与选品入口不一致")
-    if rules.work_market:
+    if rules.essence_market:
+        status.debug(f"精华市集：名单包含 {len(rules.fragment_names)} 种碎片")
+    elif rules.work_market:
         status.note(f"打工市集：购买{'开' if rules.buy_work else '关'}，勾选 {len(rules.work_names)} 项")
     else:
         status.debug(
@@ -157,14 +171,30 @@ def pick(
         )
 
     if not page_ok(context, image, attach, status):
-        market = "打工" if rules.work_market else "每日"
+        market = "打工" if rules.work_market else "精华" if rules.essence_market else "每日"
         return PickOutcome(failed=True, reason=f"未确认{market}市集页签，停止购买")
 
     catalog = catalog_of(session)
     preview = as_bool(attach.get("preview_only"))
-    work_preview = rules.work_market and (preview or not rules.buy_work or not rules.work_names)
+    cycle = session.market_cycle
+    if cycle:
+        if node_name != cycle.limits.market + "Pick" or preview:
+            return PickOutcome(failed=True, reason="刷新任务类型不一致或处于预览模式")
+        if cycle.phase is not Phase.STOP:
+            cycle.check_money(balance(image, cycle.limits.currency))
+        if cycle.phase is Phase.STOP:
+            status.note(f"停止刷新：{cycle.reason}，已确认换货 {cycle.rounds} 次")
+            return PickOutcome(done=True, reason=cycle.reason)
+        if cycle.phase in (Phase.PROBE, Phase.RECEIPT):
+            return PickOutcome(check_tickets=True)
+        if cycle.phase is not Phase.SHOP:
+            return PickOutcome(failed=True, reason="尚未确认扣券或购买余额")
+    if rules.essence_market:
+        # 实拍为 5 + 5 + 2，存在不可见商品行时仍继续读下一屏。
+        catalog.total = 12
+    work_preview = rules.work_market and (preview or not rules.has_paid_targets)
     if rules.work_market:
-        catalog.total = None  # 打工市集有第四排。只能用连续滑动后的内容判定到底。
+        catalog.total = None  # 由完整周商品表或连续滑动后的内容判定到底。
         if not work_preview:
             checked = context.run_recognition("DailyMarketCheckedBox", image)
             unchecked = context.run_recognition("DailyMarketUncheckedBox", image)
@@ -180,7 +210,8 @@ def pick(
     while True:
         read_this_round = False
         if not catalog.fresh:
-            problem = absorb_screen(context, image, attach, pool, catalog, status, work_preview=work_preview)
+            problem = absorb_screen(context, image, attach, rules, catalog, status, work_preview=work_preview,
+                                    full_prices=bool(preview or cycle or work_preview))
             if problem is not None:
                 return problem
             read_this_round = True
@@ -189,14 +220,21 @@ def pick(
         if screen is None:  # pragma: no cover - absorb_screen 保证非空
             return PickOutcome(failed=True, reason="商品清单为空")
 
-        if preview and not rules.work_market:
-            candidates = [item.display for item in rules.plan(catalog.pending(screen))]
-            reason = f"仅预览当前屏，候选商品：{candidates}，不打开购买面板"
-            status.note(reason)
-            return PickOutcome(done=True, reason=reason, screen=screen.ordinal)
+        if cycle and read_this_round:
+            if cycle.previous:
+                cycle.check_stock(stock_names(screen))
+                if cycle.phase is Phase.STOP:
+                    return PickOutcome(failed=True, reason=cycle.reason)
+                status.note(f"已确认第 {cycle.rounds} 次换货，剩余 {cycle.tickets} 张刷新券")
+            for item in screen.items:
+                # 目标已出现却不能核价时不得把它刷走。售完的格子不在此列。
+                targeted = (item.name in rules.fragment_names if rules.essence_market
+                            else rules.permits_paid(item.zone, item.name))
+                if targeted and not item.sold_out and not rules.payment_matches(item):
+                    return PickOutcome(failed=True, reason=f"未确认「{item.display}」价格，停止刷新")
 
-        if work_preview:
-            status.note(f"打工市集仅预览：本屏 {len(screen.items)} 格，去重后已读 {catalog.covered()} 格")
+        if preview or work_preview:
+            status.note(f"市集仅预览，本屏 {len(screen.items)} 格，去重后已读 {catalog.covered()} 格")
             target, stale = None, False
         else:
             target, stale = choose_target(
@@ -204,8 +242,23 @@ def pick(
                 verify=not read_this_round,
             )
         if target is not None:
+            money = None
+            if cycle and target.currency == cycle.limits.currency and target.zone != ZONE_FREE:
+                money = cycle.money
+                if money is None or money - target.price < cycle.limits.money:
+                    cycle.stop(f"购买「{target.display}」将低于保留量，保留当前货架")
+                    status.note(cycle.reason)
+                    return PickOutcome(done=True, reason=cycle.reason)
+            elif rules.essence_market:
+                money = balance(image, ESSENCE)
+                if money is None:
+                    return PickOutcome(failed=True, reason="未确认精华余额")
+                if target.price > money:
+                    status.note(f"精华不足，跳过「{target.display}」")
+                    continue
             return PickOutcome(
                 item=target,
+                money=money,
                 click=target.click,
                 bought_anything=bool(session.bought),
                 screen=screen.ordinal,
@@ -217,7 +270,17 @@ def pick(
 
         # 收工判据按顺序判，并把**具体是哪一条**写进日志：只说「没有可买的目标」时
         # 看不出是「已经买完了」还是「滑动被关掉了」还是「到底了」。
-        if catalog.complete:
+        # 周表限定每个名字的全部规格。只在已逐格处理或售罄时提前结束，预览仍读完整货架。
+        if rules.work_market and not work_preview and weekly_stock_complete(screen.items, names=rules.work_names):
+            selected = (i for i in screen.items if i.display in rules.work_names)
+            if all(i.sold_out or (catalog.is_done(screen, i) and rules.wants(i)) for i in selected):
+                reason = "打工市集已核齐勾选商品的全部规格，无需继续翻页"
+                break
+        unread = has_unread_row(image, screen.layout)
+        if rules.work_market and not unread and weekly_stock_complete(catalog.flatten()):
+            reason = f"打工市集已核对 {catalog.covered()} 个货位，无需重复滑动"
+            break
+        if catalog.complete and not unread:
             reason = f"已收全当日 {catalog.total} 件商品，没有可买的目标了"
             break
         if not allow_scroll:
@@ -226,8 +289,9 @@ def pick(
         if not any(item.name or item.raw_text for item in screen.items):
             return PickOutcome(failed=True, reason="缺少可核对的商品名称，无法判断到底")
         if catalog.unchanged_swipes >= 2:
-            if rules.work_market and has_unread_row(image, screen.layout):
-                return PickOutcome(failed=True, reason="滑动未生效，仍有未读的打工商品行")
+            if unread:
+                kind = "打工" if rules.work_market else "每日市集"
+                return PickOutcome(failed=True, reason=f"滑动未生效，仍有未读的{kind}商品行")
             reason = "商品区已到底（连续两次滑动后商品内容均未变化）"
             break
         if catalog.swipes >= MAX_SWIPES:
@@ -236,8 +300,23 @@ def pick(
         status.note(f"当前屏无可买目标，请求第 {catalog.swipes} 次滑动")
         return PickOutcome(scroll=True, screen=screen.ordinal)
 
+    if preview and not rules.work_market:
+        candidates = [item.display for item in rules.plan(catalog.flatten())]
+        reason = f"仅预览 {catalog.covered()} 件，候选商品：{candidates}，不打开购买面板"
     if work_preview:
         status.note(f"打工市集去重清单（{catalog.covered()} 格）：{catalog.describe()}")
+    if cycle:
+        if session.failed:
+            cycle.stop("本轮有未确认的购买，保留当前货架")
+        elif not catalog.complete:
+            cycle.stop("未能核对完整货架，停止用券")
+        elif any(rules.unresolved(item) for item in catalog.flatten()):
+            cycle.stop("有未识别的可售商品或报价，保留当前货架")
+        else:
+            cycle.ready(stock_names(catalog.screens[0]))
+        if cycle.phase is Phase.RENEW:
+            return PickOutcome(check_tickets=True)
+        reason = f"{cycle.reason}，已确认换货 {cycle.rounds} 次"
     status.note(f"收工：{reason}")
     return PickOutcome(
         done=True,
@@ -245,6 +324,12 @@ def pick(
         bought_anything=bool(session.bought),
         screen=catalog.current().ordinal if catalog.current() else 0,
     )
+
+
+def stock_names(screen) -> tuple[str, ...]:
+    """按格子对齐前两排。空位保留位置，售罄格只取展示名。"""
+    names = {i.cell.row * 5 + i.cell.col: i.name or i.raw_text for i in screen.items}
+    return tuple(names.get(index, "") for index in range(10))
 
 
 # ---------------------------------------------------------------------------
@@ -256,17 +341,18 @@ def absorb_screen(
     context: Context,
     image,
     attach: dict,
-    pool: list[str],
+    rules: BuyRules,
     catalog: Catalog,
     status: Status,
     *,
     work_preview: bool = False,
+    full_prices: bool = False,
 ) -> PickOutcome | None:
     """只读取当前识别帧。无布局或无内容时中断，避免误报正常收工。"""
-    layout = detect_layout(image)
+    started = perf_counter()
+    layout = visible_grid(image)
     work = attach.get("market") == "work"
-    if work:
-        layout = visible_layout(layout)
+    essence = attach.get("market") == "essence"
     if not layout.cells:
         status.warn(f"没有检出商品格（{layout.note}），无法逐格识别")
         return PickOutcome(failed=True, reason=f"没有检出商品格：{layout.note}")
@@ -274,25 +360,61 @@ def absorb_screen(
 
     threshold = float(attach.get("ocr_threshold") or DEFAULT_THRESHOLD)
     badge_roi = tuple(int(v) for v in (attach.get("badge_roi") or DEFAULT_BADGE_ROI))
-    ocr = make_ocr(context, image)
+    read = make_ocr(context, image)
+    ocr_seconds = 0.0
+    price_reads = 0
+
+    def ocr(roi, expected, threshold):
+        nonlocal ocr_seconds, price_reads
+        price_reads += 1
+        before = perf_counter()
+        tokens = read(roi, expected, threshold)
+        ocr_seconds += perf_counter() - before
+        return tokens
+
+    defer = frozenset()
+    if not full_prices and work:
+        defer = unselected_singles(rules.work_names)
+    elif not full_prices and essence:
+        defer = frozenset(rules.pool).difference(rules.fragment_names)
+    elif not full_prices:
+        excluded = frozenset(rules.discount_names if rules.buy_discount else ()).union(
+            rules.coin_names if rules.buy_coin else ())
+        if not catalog.overlap_prices or catalog.overlap_prices.excluded != excluded:
+            catalog.overlap_prices = OverlapPrices(excluded)
+    prices = None if full_prices or work or essence else catalog.overlap_prices
+    before_hits = prices.hits if prices else 0
     items = read_items(
         image,
         layout,
         ocr=ocr,
-        pool=pool,
-        templates=badge_templates(),
+        pool=list(rules.pool),
+        templates=None if work or essence else badge_templates(),
         badge_roi=badge_roi,
         threshold=threshold,
-        free_by_price=not work and as_bool(attach.get("free_by_price"), default=True),
+        free_by_price=not (work or essence) and as_bool(attach.get("free_by_price"), default=True),
+        fragments=essence,
+        work=work,
+        defer_names=defer,
+        overlap_prices=prices,
     )
     if work:
+        if (defer and (not weekly_stock_complete(items, names=rules.work_names)
+                       or any(not i.sold_out and i.display in rules.work_names and not rules.wants(i) for i in items))):
+            items = [complete_work_price(image, layout, item, ocr, threshold) for item in items]
         items = [
             describe_work_item(image, layout, item, preview=work_preview, ocr=ocr, threshold=threshold)
             for item in items
         ]
     if not items:
         return PickOutcome(failed=True, reason="检出网格但未读到商品")
-    catalog.absorb(layout, items)
+    screen = catalog.absorb(layout, items, unread_row=has_unread_row(image, layout))
+    # 价格 OCR 和图片比对有重叠，用总时间和 OCR 时间分别定位瓶颈。
+    status.debug(
+        f"读货架第 {screen.ordinal} 屏 {len(items)} 格用时 {perf_counter() - started:.2f} 秒，"
+        f"其中价格 OCR {ocr_seconds:.2f} 秒，读价 {price_reads} 格，"
+        f"略过 {sum(i.price_deferred for i in items)} 格，复用 {prices.hits - before_hits if prices else 0} 格"
+    )
     log_screen(items, status)
     return None
 
@@ -300,7 +422,7 @@ def absorb_screen(
 def log_screen(items: list[MarketItem], status: Status) -> None:
     """把这一屏读到的清单写进日志（用户要的「编号列表」就长这样）。
 
-    分类汇总用 `note`（业务结论，必须看得到），逐格明细用 `debug`。
+    分类汇总写入文件，逐格明细只在 DEBUG 模式下记录。
     """
     free = [item.display for item in items if item.zone == ZONE_FREE]
     fifty = [item.display for item in items if item.zone == ZONE_DISCOUNT and item.discount == 50]
@@ -309,9 +431,12 @@ def log_screen(items: list[MarketItem], status: Status) -> None:
         item.display for item in items if item.zone == ZONE_DISCOUNT and item.discount not in (20, 50)
     ]
     coin = [item.display for item in items if item.zone == ZONE_COIN]
-    full = [item.display for item in items if item.zone == ZONE_FULL_PRICE]
+    full = [item.display for item in items if item.zone == ZONE_FULL_PRICE and not item.sold_out]
     sold = [item.display for item in items if item.sold_out]
     work = [item.display for item in items if item.zone == ZONE_WORK]
+    shards = [item.display for item in items if item.zone == ZONE_ESSENCE]
+    if shards:
+        status.note(f"精华市集碎片：{shards}")
     if work:
         status.note(f"打工代币商品：{work}")
     if free:
@@ -391,6 +516,7 @@ def cell_still_matches(
 ) -> bool:
     """这一格现在还是不是清单里那一件（且还能买）。**纯比对，不改状态。**"""
     _roi, price_roi = cell_regions(image, layout, item.cell)
+    price_roi = price_text_box(price_roi, item.name, work=item.zone == ZONE_WORK)
     parsed = read_cell(
         ocr(price_roi, [".+"], threshold), [], price_box=price_roi,
         price_min_x=price_number_min_x(price_roi, item.cell),
@@ -399,7 +525,8 @@ def cell_still_matches(
         return False
     if list_currency(image, layout, item.cell, price_roi) != item.currency:
         return False
-    art = match_cell_art(image, layout, item.cell)
+    match = match_fragment if item.zone == ZONE_ESSENCE else match_cell_art
+    art = match(image, layout, item.cell)
     return bool(art.name and art.name == item.display)
 
 
@@ -411,28 +538,13 @@ def cell_still_matches(
 def make_ocr(context: Context, image):
     """把框架的 `run_recognition_direct` 包成 `market.items.Ocr`（注入式，便于测试）。"""
 
-    def recognize(params: JOCR) -> list[Token]:
-        detail = context.run_recognition_direct("OCR", params, image)
-        if detail is None or not detail.hit:
-            return []
-        tokens: list[Token] = []
-        for result in detail.filtered_results:
-            text = getattr(result, "text", None)
-            box = getattr(result, "box", None)
-            if text and box is not None:
-                tokens.append(
-                    Token(text=str(text), box=(int(box[0]), int(box[1]), int(box[2]), int(box[3])))
-                )
-        return tokens
-
     def ocr(roi: tuple[int, int, int, int], expected: list[str], threshold: float) -> list[Token]:
-        tokens = recognize(JOCR(expected=expected, roi=roi, threshold=threshold))
+        tokens = read_tokens(context, image, roi, expected, threshold)
         # 默认模型在已售完的韩语格上读到低分的「苦」。补查只允许将格子标为售完，
         # 不能把另一模型的猜测当价格，也不必在每个数字格上做第二遍 OCR。
         if any(is_sold_out(t.text) or any(c.isdigit() for c in t.text) for t in tokens):
             return tokens
-        sold = recognize(JOCR(expected=[SOLDOUT_KOREAN], roi=roi, model=KOREAN_MODEL,
-                              threshold=max(threshold, 0.90)))
+        sold = read_tokens(context, image, roi, [SOLDOUT_KOREAN], max(threshold, 0.90), model=KOREAN_MODEL)
         return [t for t in sold if is_sold_out(t.text)] or tokens
 
     return ocr

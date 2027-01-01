@@ -15,9 +15,11 @@ import json
 from typing import Any
 
 
-def load_params(raw: str | None) -> dict[str, Any]:
+def load_params(raw: str | dict | None) -> dict[str, Any]:
     """解析 Custom 的参数；未写参数时收到的是 `"null"`。"""
-    if not raw:
+    if isinstance(raw, dict):
+        return raw
+    if not isinstance(raw, str) or not raw:
         return {}
     try:
         value = json.loads(raw)
@@ -36,8 +38,6 @@ def node_field(node: dict[str, Any], key: str) -> Any:
         if isinstance(param, dict) and key in param:
             return param[key]
     return None
-
-
 
 
 def as_bool(value: Any, default: bool = False) -> bool:

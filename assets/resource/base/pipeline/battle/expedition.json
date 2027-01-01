@@ -2,15 +2,7 @@
     "BattleExpedition": {
         "timeout": 14000,
         "rate_limit": 250,
-        "next": [
-            "[JumpBack]TaskStartHome",
-            "ExpeditionReady",
-            "ExpeditionInspect",
-            "ExpeditionOpen",
-            "[JumpBack]BattleChallengeOpen",
-            "[JumpBack]BattleChallengeFromHome",
-            "[JumpBack]BackToHomepage_Template"
-        ],
+        "next": ["[JumpBack]TaskStartHome", "ExpeditionFloorLoaded", "ExpeditionInspect", "ExpeditionOpen", "[JumpBack]BattleChallengeOpen", "[JumpBack]BattleChallengeFromHome", "[JumpBack]BackToHomepage_Template"],
         "desc": "秘境探险推关。只打开当前可见、无星、亮边的关卡。准备页必须是未通过的三灰星且明确零体力。"
     },
     "ExpeditionBanner": {
@@ -89,12 +81,14 @@
         },
         "timeout": 10000,
         "rate_limit": 250,
-        "next": ["ExpeditionLocate", "ExpeditionNoTarget"],
-        "post_wait_freezes": {
-            "time": 320,
-            "target": [480, 206, 125, 860],
-            "timeout": 2500
-        }
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [478, 224, 119, 822], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["ExpeditionLocate", "ExpeditionNoTarget"]
     },
     "ExpeditionNewStars": {
         "recognition": {
@@ -130,7 +124,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["ExpeditionBoxes"],
+        "next": ["ExpeditionAnyGlow", "ExpeditionSettled", "ExpeditionBoxes"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.ExpeditionNoTarget",
@@ -240,7 +234,7 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["ExpeditionReady"],
+        "next": ["ExpeditionFloorLoaded"],
         "desc": "相同位置重新识别灰星组。当前关的右侧亮边可排除上锁关卡，三枚灰星排除已通关行。"
     },
     "ExpeditionDimTime": {
@@ -283,6 +277,20 @@
             }
         },
         "timeout": 9000
+    },
+    "ExpeditionFloorLoaded": {
+        "desc": "等楼层标题稳定后重新识别层数和出击费用，跳过战斗结算页的动画。",
+        "recognition": {"type": "And", "param": {"all_of": ["ExpeditionZero"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [104, 169, 511, 51], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 200,
+        "next": ["ExpeditionReady"]
     },
     "ExpeditionReady": {
         "recognition": {
@@ -369,7 +377,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["ExpeditionReady"]
+        "next": ["ExpeditionFloorLoaded"]
     },
     "ExpeditionExit": {
         "recognition": {
@@ -415,6 +423,18 @@
         "rate_limit": 250,
         "next": ["ExpeditionBoxes"]
     },
+    "ExpeditionAnyGlow": {
+        "desc": "列表已稳定或关收据后，任一档有粒子就完整等待后逐档复查。只有三档均明确安静或锁定时才提前收尾。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["ExpeditionChest60Glow", "ExpeditionChest40Glow", "ExpeditionChest20Glow"]
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["ExpeditionBoxes"]
+    },
     "ExpeditionBoxes": {
         "recognition": {
             "type": "And",
@@ -425,12 +445,14 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["ExpeditionChest60", "ExpeditionChest40", "ExpeditionChest20", "ExpeditionSettled"],
-        "post_wait_freezes": {
-            "time": 280,
-            "target": [108, 1090, 73, 55],
-            "timeout": 1600
-        }
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [86, 1080, 96, 69], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["ExpeditionChest60", "ExpeditionChest40", "ExpeditionChest20", "ExpeditionSettled"]
     },
     "ExpeditionChest20Orange": {
         "recognition": {
@@ -495,8 +517,8 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["ExpeditionPage", "ExpeditionChest20Orange", "ExpeditionChest20Glow"],
-                "box_index": 1
+                "all_of": ["ExpeditionChest20Glow", "ExpeditionPage", "ExpeditionChest20Orange"],
+                "box_index": 2
             }
         },
         "timeout": 16000,
@@ -533,7 +555,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["ExpeditionBoxes"],
+        "next": ["ExpeditionAnyGlow", "ExpeditionSettled", "ExpeditionBoxes"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.ExpeditionChest20Done",
@@ -604,8 +626,8 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["ExpeditionPage", "ExpeditionChest40Orange", "ExpeditionChest40Glow"],
-                "box_index": 1
+                "all_of": ["ExpeditionChest40Glow", "ExpeditionPage", "ExpeditionChest40Orange"],
+                "box_index": 2
             }
         },
         "timeout": 16000,
@@ -642,7 +664,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["ExpeditionBoxes"],
+        "next": ["ExpeditionAnyGlow", "ExpeditionSettled", "ExpeditionBoxes"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.ExpeditionChest40Done",
@@ -713,8 +735,8 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["ExpeditionPage", "ExpeditionChest60Orange", "ExpeditionChest60Glow"],
-                "box_index": 1
+                "all_of": ["ExpeditionChest60Glow", "ExpeditionPage", "ExpeditionChest60Orange"],
+                "box_index": 2
             }
         },
         "timeout": 16000,
@@ -751,7 +773,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["ExpeditionBoxes"],
+        "next": ["ExpeditionAnyGlow", "ExpeditionSettled", "ExpeditionBoxes"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.ExpeditionChest60Done",

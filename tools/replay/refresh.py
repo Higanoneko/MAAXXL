@@ -5,12 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 import time
 
-from tools.device import month_pass_summary
+from tools.node_reports import month_pass_summary
 from tools.replay.rewards import energy_frames, localized_tabs, rewards
 from tools.measure.daily_rewards import REFRESH, LIVE
 from tools.measure.startup import LoginSlides
+from tools.measure.work_visit import basic_handover_frames
 from tools.probe_pipeline import read_frame
-from tools.replay_preset import BLOCKED_NODES, load_plan, require, reward_summary, work_visits
+from tools.replay.policy import BLOCKED_NODES, require
+from tools.replay.reports import reward_summary, work_visits
+from tools.replay_preset import load_plan
 
 
 def sample(record: str, step: str, *indices: int):
@@ -33,13 +36,19 @@ def pictures(entry: str, *, repeat: bool):
         if entry == "CheckHomepage_Gacha":
             home, = sample(later, "02-CheckHomepage_Mail", 7)
             return [home, read_frame(REFRESH / "09-gacha-after.png"), home]
+        if entry == "GuildDailyRewards":
+            home, lobby, *quests = sample(cold, "06-GuildDailyRewards", 2, 3, 5, 6, 7, 10)
+            live = REFRESH.parent / "guild-20261229"
+            # 使用已捐满的许愿池和密室，实拍分段拼接到旧的未领奖画面。
+            return [home, lobby, *(read_frame(next(live.glob(f"{i:02}-*.png"))) for i in (15, 16, 23, 24)),
+                    *quests]
+        if entry == "WorkAuto":
+            return list(map(read_frame, basic_handover_frames()))
         # 已领的市集和活跃度仍进入检查。公会和培欲此时有可领的奖励。
         steps = {
             "Startup": (later, "01-Startup", 2),
             "CheckHomepage_Mail": (later, "02-CheckHomepage_Mail", 2, 4, 7),
             "DailyMarket": (later, "05-DailyMarket", 2, 5, 8),
-            "GuildDailyRewards": (cold, "06-GuildDailyRewards", 2, 3, 5, 6, 7, 10),
-            "WorkAuto": ("34-work-search", "", 2, 4, 5, 6, 15, 17, 19, 21, 23, 27),
             "SessionDaily": (later, "09-SessionDaily", 2, 3, 4, 5, 6, 9),
         }
         return list(sample(*steps[entry]))
@@ -99,13 +108,13 @@ def run_step(tasker, ctrl: LoginSlides, entry: str, frames: list, override: dict
     return report
 
 
-def run_queue(assets: Path, ctrl: LoginSlides, tasker, presets: dict | None = None) -> dict:
+def run_queue(assets: Path, ctrl: LoginSlides, tasker) -> dict:
     first = {
         "Startup": ["TapToStart"],
         "CheckHomepage_Mail": ["MailNothingToClaim"],
         "CheckHomepage_Energy": ["IntoSausageEnergy", "RollSausageEnergy", "SausageRewardClose", "SausageResultReturn", "SausageClosed"],
         "CheckHomepage_Gacha": ["IntoGacha", "ClickFreeGacha", "GachaReveal", "CloseGachaResult", "GachaDrawConfirmed"],
-        "DailyMarket": ["DailyMarketBuyFreeClick", "DailyMarketRewardClose"],
+        "DailyMarket": ["DailyMarketBuyFreeClick", "MarketRewardClose"],
         "SessionDaily": ["SessionClaim", "SessionClaimResult"],
         "QuestRewards": ["QuestOpenRegular", "QuestDailyClaim", "QuestDailyChest60Confirmed",
                          "QuestDailyFinalLocked", "QuestWeeklyClaim", "QuestWeeklyFinalClaimed",
@@ -118,7 +127,8 @@ def run_queue(assets: Path, ctrl: LoginSlides, tasker, presets: dict | None = No
         "CheckHomepage_Gacha": ["IntoGacha", "GachaTicketOnly"],
         "DailyMarket": ["DailyMarketPick"],
         "GuildDailyRewards": ["GuildClaim", "QuestCloseReward", "GuildClaimDone"],
-        "WorkAuto": ["WorkAutoOpen", "WorkAutoInspect", "WorkAutoClaim", "QuestCloseReward",
+        "WorkAuto": ["WorkQuotaStart", "WorkQuotaMall", "WorkQuotaTab", "WorkQuotaPage", "WorkQuotaBack",
+                     "WorkAutoOpen", "WorkAutoInspect", "WorkAutoClaim", "QuestCloseReward",
                      "WorkAutoAfterReceipt", "WorkDispatch", "DispatchFinish", "NavReturn"],
         "SessionDaily": ["SessionClaim", "SessionClaimResult", "SessionDismissLevel"],
         "QuestRewards": ["QuestOpenRegular", "QuestDailyInspect", "QuestDailyFinalClaimed",
@@ -129,10 +139,6 @@ def run_queue(assets: Path, ctrl: LoginSlides, tasker, presets: dict | None = No
     for name, expected in (("免费日常", first), ("扩展日常", second)):
         plan = load_plan(name, assets=assets)
         require([s["entry"] for s in plan] == list(expected), f"{name} 任务或顺序不符")
-        if presets is not None:
-            client_steps = presets[name]
-            require([s["entry"] for s in client_steps] == list(expected), f"{name} 客户端任务顺序不符")
-            plan = [{**s, "override": c["patches"]} for s, c in zip(plan, client_steps, strict=True)]
         repeat = name == "扩展日常"
         results[name] = []
         for step in plan:
@@ -141,6 +147,10 @@ def run_queue(assets: Path, ctrl: LoginSlides, tasker, presets: dict | None = No
             trace = outcome["nodes"]
             if entry == "WorkAuto":
                 work_visits(trace)
+                require(trace.count("DispatchOpenRow") == trace.count("DispatchLeaveTeam") == 8
+                        and not {"WorkQuotaRecover", "WorkQuotaUnclear", "DispatchPickOpen", "DispatchForm",
+                             "WorkAutoMatch", "WorkAutoConfirm", "DispatchSubmit"}.intersection(trace),
+                        "月卡读取失败或上一班未交班时进入派遣")
             if entry == "QuestRewards":
                 cards = [] if repeat else ["upper", "lower"]
                 require(outcome["month_pass"] == dict.fromkeys(("clicked", "receipts", "verified"), cards)
@@ -153,6 +163,7 @@ def run_queue(assets: Path, ctrl: LoginSlides, tasker, presets: dict | None = No
             if repeat:
                 require(not {"RollSausageEnergy", "ClickGetEnergy", "ClickFreeGacha", "DispatchSubmit", "DailyMarketBuyFreeClick",
                              "QuestDailyClaim", "QuestWeeklyClaim", "QuestMilestonesClaim", "QuestEventClaim",
+                             "QuestEventSecondClaim",
                              "PassUpperClaim", "PassLowerClaim"}.intersection(trace),
                         f"{name}/{entry} 重复领取或重复派遣")
             results[name].append(outcome)

@@ -1,0 +1,218 @@
+{
+    "DailyMarketRefresh": {
+        "action": {"type": "Custom", "param": {"custom_action": "Market.Refresh"}},
+        "timeout": 8000,
+        "desc": "启动保留量检查。每次使用一张对应的券，禁止改用虹石刷新。",
+        "attach": {"ticket_reserve": 50, "balance_reserve": 500},
+        "next": ["GemDialog", "DailyMarket"],
+        "on_error": []
+    },
+    "DailyMarketRefreshTop": {
+        "recognition": {"type": "And", "param": {"all_of": ["DailyMarketUnchecked"]}},
+        "action": {"type": "Swipe", "param": {"begin": [360, 605], "end": [360, 1000], "duration": 530}},
+        "post_wait_freezes": {"time": 400, "target": [0, 415, 720, 655]},
+        "timeout": 6000,
+        "next": ["DailyMarketRefreshOpen"],
+        "on_error": ["DailyMarketFailureCleanup"]
+    },
+    "DailyMarketRefreshOpen": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshIcon", "DailyMarketUnchecked"]}},
+        "action": {"type": "Click"},
+        "timeout": 6000,
+        "next": ["MarketRefreshGem", "MarketRefreshPrompt"],
+        "on_error": ["MarketRefreshAbort"]
+    },
+    "EssenceMarketRefresh": {
+        "action": {"type": "Custom", "param": {"custom_action": "Market.Refresh"}},
+        "timeout": 8000,
+        "desc": "启动保留量检查。每次使用一张对应的券，禁止改用虹石刷新。",
+        "attach": {"ticket_reserve": 10, "balance_reserve": 10000},
+        "next": ["GemDialog", "EssenceMarket"],
+        "on_error": []
+    },
+    "EssenceMarketRefreshTop": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "action": {"type": "Swipe", "param": {"begin": [360, 605], "end": [360, 1000], "duration": 530}},
+        "post_wait_freezes": {"time": 400, "target": [0, 415, 720, 655]},
+        "timeout": 6000,
+        "next": ["EssenceMarketRefreshOpen"],
+        "on_error": ["EssenceMarketFailureCleanup"]
+    },
+    "EssenceMarketRefreshOpen": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshIcon", "EssenceMarketUnchecked"]}},
+        "action": {"type": "Click"},
+        "timeout": 6000,
+        "next": ["MarketRefreshGem", "MarketRefreshPrompt"],
+        "on_error": ["MarketRefreshAbort"]
+    },
+    "MarketRefreshIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"roi": [635, 349, 66, 62], "template": ["market/anchors/refresh.png"], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 3000
+    },
+    "MarketRefreshHeader": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [517, 438, 66, 79],
+                "template": ["market/anchors/refresh_frame.png"],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 3000
+    },
+    "MarketRefreshLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [172, 688, 53, 70],
+                "template": ["market/anchors/refresh_cancel.png"],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 3000
+    },
+    "MarketRefreshRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"roi": [494, 686, 58, 74], "template": ["market/anchors/refresh_yes.png"], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 3000
+    },
+    "MarketRefreshDialog": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshHeader", "MarketRefreshLeft", "MarketRefreshRight"]}},
+        "timeout": 4000
+    },
+    "MarketRefreshPrompt": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshDialog"]}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1500,
+                    "target": [436, 661, 66, 36],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 5000
+                }
+            }
+        },
+        "timeout": 6000,
+        "next": ["MarketRefreshGem", "MarketRefreshReview"],
+        "on_error": ["MarketRefreshAbort"]
+    },
+    "MarketRefreshReview": {
+        "action": {"type": "Custom", "param": {"custom_action": "Market.Refresh"}},
+        "timeout": 8000,
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshDialog"]}},
+        "next": ["MarketRefreshGem", "MarketRefreshCancel", "MarketRefreshCommit"],
+        "on_error": ["MarketRefreshAbort"],
+        "attach": {"routes": ["MarketRefreshCancel", "MarketRefreshCommit"], "guard": "MarketRefreshGem"}
+    },
+    "MarketRefreshCancel": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshDialog"]}},
+        "action": {"type": "Click", "param": {"target": [257, 725]}},
+        "timeout": 6000,
+        "next": ["[Anchor]MarketShelf"],
+        "on_error": []
+    },
+    "MarketRefreshAbortDialog": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshDialog"]}},
+        "action": {"type": "Click", "param": {"target": [257, 725]}},
+        "timeout": 6000,
+        "next": ["[Anchor]MarketFailure"],
+        "on_error": []
+    },
+    "MarketRefreshCommit": {
+        "desc": "仅提交本轮核对过的单张券。超时只查结果，不能再点确认。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Market.TicketGuard"}},
+        "action": {"type": "Click"},
+        "timeout": 12000,
+        "next": ["MarketRefreshGem", "MarketRefreshReturned"],
+        "on_error": []
+    },
+    "MarketRefreshList": {
+        "recognition": {"type": "Or", "param": {"any_of": ["DailyMarketUnchecked", "EssenceMarketUnchecked"]}},
+        "timeout": 6000
+    },
+    "MarketRefreshReturned": {
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshList", "MarketRefreshIcon"]}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1800,
+                    "target": [152, 433, 129, 163],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 5000
+                }
+            }
+        },
+        "timeout": 8000,
+        "next": ["MarketRefreshGem", "MarketRefreshAdvance"],
+        "on_error": ["[Anchor]MarketFailure"]
+    },
+    "MarketRefreshAdvance": {
+        "action": {"type": "Custom", "param": {"custom_action": "Market.Refresh"}},
+        "timeout": 8000,
+        "recognition": {"type": "And", "param": {"all_of": ["MarketRefreshList", "MarketRefreshIcon"]}},
+        "next": ["[Anchor]MarketShelf"],
+        "on_error": ["[Anchor]MarketFailure"]
+    },
+    "MarketRefreshGem": {
+        "desc": "刷新改收虹石时取消，关闭后按原市集恢复隐藏设置。不会拦截商品购买。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["GemDialog"]
+            }
+        },
+        "timeout": 3500,
+        "rate_limit": 200,
+        "anchor": {
+            "GemDialogReturn": "MarketRefreshStopped"
+        },
+        "next": ["GemDialogCancel"],
+        "on_error": []
+    },
+    "MarketRefreshStopped": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["MarketRefreshList"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Market.Refresh"
+            }
+        },
+        "timeout": 8000,
+        "next": [
+            "[Anchor]MarketShelf"
+        ],
+        "on_error": [
+            "[Anchor]MarketFailure"
+        ]
+    },
+    "MarketRefreshAbort": {
+        "desc": "开框或核价异常时仅取消已识别的弹框，回到原市集收尾。",
+        "timeout": 6000,
+        "next": [
+            "MarketRefreshGem",
+            "MarketRefreshAbortDialog",
+            "[Anchor]MarketFailure"
+        ],
+        "on_error": []
+    }
+}

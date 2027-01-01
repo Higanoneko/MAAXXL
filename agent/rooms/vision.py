@@ -8,7 +8,8 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from utils.game_text import BASE
+from utils.images import read_image
+from utils.paths import RESOURCE_BASE
 
 PITCH = 321
 CENTERS = (113, 226, 340, 453, 566, 680)
@@ -42,9 +43,9 @@ class Card:
 def _hearts():
     icons = []
     for i in range(6):
-        path = BASE / f"image/session/heart_{i}.png"
-        icon = cv2.imdecode(np.frombuffer(path.read_bytes(), dtype=np.uint8), cv2.IMREAD_COLOR)
-        if icon is None or icon.shape != (21, 24, 3):
+        path = RESOURCE_BASE / f"image/session/heart_{i}.png"
+        icon = read_image(path)
+        if icon.shape != (21, 24, 3):
             raise ValueError(f"心形模板异常 {i}")
         icons.append(icon)
     return tuple(icons)
@@ -121,7 +122,10 @@ def cards(image, *, full=True, roster=False) -> tuple[Card, ...]:
     return tuple(sorted(aligned, key=lambda c: (round(c.y / 16), c.x)))
 
 
-def roster_key(image, visible) -> tuple:
+RosterKey = tuple[tuple[int, int, bytes], ...]
+
+
+def roster_key(image, visible) -> RosterKey:
     """仅用角色卡内的内容作翻页指纹，忽略倒计时、立绘和滚动偏移。"""
     key = []
     for c in visible:

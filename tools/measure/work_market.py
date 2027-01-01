@@ -9,9 +9,9 @@ from tools.paths import EVIDENCE, ROOT
 sys.path.insert(0, str(ROOT / "agent"))
 
 from market.art import match_cell_art
-from market.infra.layout import detect_layout
+from market.infra.grid import visible_layout
+from market.infra.layout import detect_layout, has_unread_row, trailing_border_width
 from market.items import cell_regions
-from market.work import has_unread_row, trailing_border_width, visible_layout
 from tools.measure.market_payments import ocr
 from tools.probe_pipeline import DEFAULT_RESOURCE, LoggingLevelEnum, OfflineController, Tasker, load_bundle, read_frame
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-BASE = (ROOT if (ROOT / "interface.json").is_file() else ROOT / "assets") / "resource/base"
-TABLE = BASE / "i18n/recognition.csv"
+from .paths import RESOURCE_BASE
+
+TABLE = RESOURCE_BASE / "i18n/recognition.csv"
 LANGUAGES = {"zh_CN": "name_cn", "zh_TW": "name_tw", "en_US": "name_en",
              "ja_JP": "name_jp", "ko_KR": "name_kr"}
 COLUMNS = ("shared", *LANGUAGES)

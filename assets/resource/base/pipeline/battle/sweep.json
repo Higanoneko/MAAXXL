@@ -68,7 +68,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["BattleRefillStop", "FarmDeclinePass", "SweepInspect"],
+        "next": ["GemDialog", "BattleRefillStop", "FarmDeclinePass", "SweepInspect"],
         "action": {
             "type": "Click",
             "param": {
@@ -193,18 +193,6 @@
         },
         "timeout": 9000
     },
-    "SweepOne": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [383, 662, 66, 31],
-                "expected": ["^1/[1-9][0-9]{0,2}$"],
-                "threshold": 0.9,
-                "only_rec": true
-            }
-        },
-        "timeout": 9000
-    },
     "SweepEnergyBalance": {
         "recognition": {
             "type": "OCR",
@@ -263,18 +251,6 @@
         "desc": "按场数复核两列，体力每场减少 10，速通券每场减少 1。",
         "timeout": 9000
     },
-    "SweepGem": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
-                "roi": [155, 467, 410, 304],
-                "method": 10001,
-                "threshold": 0.89
-            }
-        },
-        "timeout": 9000
-    },
     "SweepDialog": {
         "recognition": {
             "type": "And",
@@ -295,39 +271,16 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SweepRejectGem", "FarmNoPass", "BatchSelect", "SweepCancel"],
-        "post_wait_freezes": {
-            "time": 260,
-            "target": [151, 479, 457, 319],
-            "timeout": 2800
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [170, 486, 375, 148], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
         },
+        "next": ["GemDialog", "FarmNoPass", "BatchSelect", "SweepCancel"],
         "anchor": {
             "BatchCheck": "SweepReview"
-        }
-    },
-    "SweepRejectGem": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["SweepDialog", "SweepGem"],
-                "box_index": 0
-            }
-        },
-        "timeout": 15000,
-        "rate_limit": 250,
-        "next": ["SweepCancelled"],
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center"
-            }
-        },
-        "max_hit": 1,
-        "focus": {
-            "Node.Action.Starting": {
-                "content": "$focus.SweepRejectGem",
-                "display": ["log", "toast"]
-            }
         }
     },
     "SweepConfirm": {
@@ -340,7 +293,7 @@
         },
         "timeout": 45000,
         "rate_limit": 250,
-        "next": ["SweepComplete"],
+        "next": ["GemDialog", "SweepComplete"],
         "action": {
             "type": "Click",
             "param": {
@@ -531,7 +484,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["[JumpBack]FarmFirst", "[Anchor]WorkshopRun", "FarmCheckSweep"],
+        "next": ["GemDialog", "[JumpBack]FarmFirst", "[Anchor]WorkshopRun", "FarmCheckSweep"],
         "anchor": {
             "FarmManual": "BattleWorkshopStart",
             "FarmTrySweep": "BattleWorkshopSweepOpen"
@@ -555,7 +508,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleRefillStop", "FarmDeclinePass", "MaterialWorkshopInspect", "MaterialSweepCancel"],
+        "next": ["GemDialog", "BattleRefillStop", "FarmDeclinePass", "MaterialWorkshopInspect", "MaterialSweepCancel"],
         "desc": "只有开启素材出击、当前分类票和速通按钮都已确认时才开速通。",
         "anchor": {
             "MaterialSweepResume": "MaterialWorkshopRepeat",
@@ -597,14 +550,16 @@
         },
         "timeout": 10000,
         "rate_limit": 250,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [170, 486, 375, 148], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "next": ["GemDialog", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
         "anchor": {
             "BatchCheck": "MaterialWorkshopReview"
-        },
-        "post_wait_freezes": {
-            "time": 260,
-            "target": [151, 479, 457, 319],
-            "timeout": 2800
         }
     },
     "BattleGymMode": {
@@ -617,7 +572,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["[JumpBack]FarmFirst", "[Anchor]GymRun", "FarmCheckSweep"],
+        "next": ["GemDialog", "[JumpBack]FarmFirst", "[Anchor]GymRun", "FarmCheckSweep"],
         "anchor": {
             "FarmManual": "BattleGymStart",
             "FarmTrySweep": "BattleGymSweepOpen"
@@ -641,7 +596,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleRefillStop", "FarmDeclinePass", "MaterialGymInspect", "MaterialSweepCancel"],
+        "next": ["GemDialog", "BattleRefillStop", "FarmDeclinePass", "MaterialGymInspect", "MaterialSweepCancel"],
         "desc": "只有开启素材出击、当前分类票和速通按钮都已确认时才开速通。",
         "anchor": {
             "MaterialSweepResume": "MaterialGymRepeat",
@@ -683,14 +638,16 @@
         },
         "timeout": 10000,
         "rate_limit": 250,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [170, 486, 375, 148], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "next": ["GemDialog", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
         "anchor": {
             "BatchCheck": "MaterialGymReview"
-        },
-        "post_wait_freezes": {
-            "time": 260,
-            "target": [151, 479, 457, 319],
-            "timeout": 2800
         }
     },
     "MaterialPassIcon": {
@@ -821,25 +778,6 @@
         },
         "timeout": 9000
     },
-    "MaterialSweepRejectGem": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["MaterialSweepDialog", "SweepGem"],
-                "box_index": 0
-            }
-        },
-        "timeout": 15000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center"
-            }
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": ["SweepCancelled"]
-    },
     "MaterialSweepCancel": {
         "recognition": {
             "type": "And",
@@ -878,6 +816,7 @@
         "max_hit": 3,
         "rate_limit": 250,
         "next": [
+            "GemDialog",
             "BattleWorkshopShortage",
             "BattleGymShortage",
             "StoryHardShortage",
@@ -925,7 +864,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["MaterialSweepComplete"],
+        "next": ["GemDialog", "MaterialSweepComplete"],
         "enabled": true,
         "desc": "同帧复核当前票种和确认键，结果未出现时不重复提交。"
     },
@@ -963,7 +902,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["MaterialSweepComplete"],
+        "next": ["GemDialog", "MaterialSweepComplete"],
         "enabled": true,
         "desc": "同帧复核当前票种和确认键，结果未出现时不重复提交。"
     },
@@ -1056,6 +995,7 @@
         "max_hit": 2,
         "rate_limit": 250,
         "next": [
+            "GemDialog",
             "BattleWorkshopShortage",
             "BattleGymShortage",
             "StoryHardShortage",

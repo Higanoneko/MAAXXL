@@ -1,0 +1,154 @@
+{
+    "WorkQuotaStart": {
+        "enabled": true,
+        "desc": "只在半数模式检查商务护照，复用商城图标和页签识别，不进入领取或续购流程。",
+        "timeout": 15000,
+        "max_hit": 1,
+        "next": ["WorkQuotaMall"],
+        "on_error": ["WorkQuotaRecover"]
+    },
+    "WorkQuotaMall": {
+        "recognition": {
+            "type": "And",
+            "param": { "all_of": ["PassMallOpen"], "box_index": 0 }
+        },
+        "action": { "type": "Click", "param": { "target_method": "Center" } },
+        "timeout": 15000,
+        "rate_limit": 200,
+        "max_hit": 1,
+        "next": ["WorkQuotaPage", "WorkQuotaTab", "[JumpBack]NavSslRetry"],
+        "on_error": ["WorkQuotaRecover"]
+    },
+    "WorkQuotaTab": {
+        "recognition": {
+            "type": "And",
+            "param": { "all_of": ["PassTab"], "box_index": 0 }
+        },
+        "action": { "type": "Click", "param": { "target_method": "Center" } },
+        "timeout": 12000,
+        "rate_limit": 200,
+        "max_hit": 1,
+        "next": ["WorkQuotaPage", "[JumpBack]NavSslRetry"],
+        "on_error": ["WorkQuotaRecover"]
+    },
+    "WorkQuotaPage": {
+        "desc": "确认月卡页后等待下方时钟区域连续稳定 2.5 秒。加载过程中发生变化会重新计时，随后另取两帧核实权益。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["PassPage", "PassLowerGraphic", "PassLowerInfo", "NavBack"],
+                "box_index": 3
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "target": [91, 752, 55, 54],
+                    "time": 2500,
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 6500
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 200,
+        "next": ["WorkQuotaBack"],
+        "on_error": ["WorkQuotaUnclear", "WorkQuotaRecover"]
+    },
+    "WorkQuotaBack": {
+        "desc": "连续两帧确认下方商务护照状态，只点返回。不读取上方经济护照，不点领取、购买或续费。",
+        "recognition": { "type": "Custom", "param": { "custom_recognition": "Work.View" } },
+        "action": { "type": "Click", "param": { "target_method": "Center" } },
+        "timeout": 15000,
+        "rate_limit": 200,
+        "max_hit": 1,
+        "next": ["WorkAutoOpen"],
+        "on_error": []
+    },
+    "WorkQuotaUnclear": {
+        "desc": "只在月卡页仍可核实时退出。允许收报酬，缺少状态时不能初始化派遣。",
+        "recognition": { "type": "And", "param": { "all_of": ["WorkQuotaPage"], "box_index": 0 } },
+        "action": { "type": "Click", "param": { "target_method": "Center" } },
+        "focus": {
+            "Node.Action.Starting": { "content": "$focus.WorkQuotaUnclear", "display": ["log", "toast"] }
+        },
+        "timeout": 4000,
+        "max_hit": 1,
+        "next": ["WorkAutoOpen"],
+        "on_error": []
+    },
+    "WorkQuotaRecover": {
+        "desc": "商城或月卡入口不可用时只沿公共返回路径找主页，仍进打工页收报酬。额度未知时不得派遣。",
+        "focus": {
+            "Node.Action.Starting": { "content": "$focus.WorkQuotaUnclear", "display": ["log", "toast"] }
+        },
+        "next": ["WorkAutoOpen", "[JumpBack]BackToHomepage_Template"],
+        "timeout": 10000,
+        "max_hit": 1,
+        "on_error": []
+    },
+    "WorkQuotaGreen": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [99, 760, 43, 36],
+                "lower": [0, 175, 108],
+                "upper": [65, 245, 199],
+                "count": 850,
+                "connected": false,
+                "method": 4
+            }
+        }
+    },
+    "WorkQuotaYellow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [99, 760, 43, 36],
+                "lower": [215, 190, 38],
+                "upper": [255, 247, 110],
+                "count": 850,
+                "connected": false,
+                "method": 4
+            }
+        }
+    },
+    "WorkQuotaOrange": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [435, 1003, 154, 46],
+                "lower": [227, 98, 14],
+                "upper": [255, 158, 78],
+                "count": 4600,
+                "connected": false,
+                "method": 4
+            }
+        }
+    },
+    "WorkQuotaUnclaimed": {
+        "recognition": { "type": "And", "param": { "all_of": ["PassLowerGold", "PassLowerReward"] } }
+    },
+    "WorkQuotaClaimed": {
+        "recognition": { "type": "And", "param": { "all_of": ["PassLowerGray", "PassLowerTick"] } }
+    },
+    "WorkQuotaActiveButton": {
+        "recognition": { "type": "Or", "param": { "any_of": ["WorkQuotaUnclaimed", "WorkQuotaClaimed"] } }
+    },
+    "WorkQuotaActive": {
+        "recognition": {
+            "type": "And",
+            "param": { "all_of": ["WorkQuotaGreen", "PassLowerClock", "WorkQuotaActiveButton"] }
+        }
+    },
+    "WorkQuotaInactive": {
+        "recognition": {
+            "type": "And",
+            "param": { "all_of": ["WorkQuotaYellow", "WorkQuotaOrange", "PassLowerReward"] }
+        }
+    }
+}

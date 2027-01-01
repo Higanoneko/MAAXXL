@@ -6,16 +6,23 @@ import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import stat
 import zipfile
 
 if __package__:
     from . import maafw_release as fw
+    from .release import PORTABLE, client as mxu, runtime, vision
 else:
     import maafw_release as fw
+    from release import PORTABLE, client as mxu, runtime, vision
 
 
-PORTABLE = "win-x86_64-portable"
-PRIVATE = {"config", "userdata", "debug", "cache", ".git", ".env", ".venv", "__pycache__", "devdocs"}
+PRIVATE = {"config", "userdata", "debug", "cache", ".git", ".env", ".venv", "__pycache__", "devdocs",
+           "test", "tests", ".pytest_cache", "node_modules"}
+PORTABLE_FILES = {"MAAXXL.exe", "MXU-LICENSE", "python/python.exe", "maafw/MaaFramework.dll",
+                  "python/Lib/site-packages/cv2.pyd", "run_agent.py", "licenses/mxu.patch",
+                  *(f"licenses/{name}" for name in vision.LICENSES)}
+MIB = 1024 * 1024
 COMMON = ("resource/", "agent/", "i18n/")
 
 
@@ -31,6 +38,7 @@ def archive_names(tag: str) -> dict[str, str]:
 
 def members(package: zipfile.ZipFile, prefix: str) -> dict[str, str]:
     result = {}
+    seen = set()
     for row in package.infolist():
         name = row.filename
         if row.is_dir() and name == prefix:
@@ -41,8 +49,10 @@ def members(package: zipfile.ZipFile, prefix: str) -> dict[str, str]:
         check(path.parts and path.as_posix() == rel and not path.is_absolute() and ".." not in path.parts
               and ":" not in rel and "\\" not in rel, f"不安全的路径 {name}")
         check(PRIVATE.isdisjoint(part.casefold() for part in path.parts)
-              and path.suffix.casefold() not in {".log", ".bak", ".pyc"}
-              and rel not in result, f"非发行文件或重复文件 {name}")
+              and path.suffix.casefold() not in {".log", ".bak", ".pyc", ".pdb", ".tmp", ".env"}
+              and not stat.S_ISLNK(row.external_attr >> 16)
+              and rel.casefold() not in seen, f"非发行文件或重复文件 {name}")
+        seen.add(rel.casefold())
         if not row.is_dir():
             result[rel] = name
     return result
@@ -52,6 +62,9 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
     portable = target == PORTABLE
     with zipfile.ZipFile(archive) as package:
         files = members(package, "MAAXXL/" if portable else "")
+        expanded = sum(row.file_size for row in package.infolist())
+        print(f"{target} · ZIP {archive.stat().st_size / MIB:.1f} MiB · 解压 {expanded / MIB:.1f} MiB")
+        check(not portable or expanded < 300 * MIB, "便携包超过 300 MiB，请检查重复依赖")
         check(package.testzip() is None, f"压缩包损坏 {target}")
 
         def read(name):
@@ -67,10 +80,27 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
         check("EndSession" in {task["entry"] for task in pi["task"]}, "缺少队尾任务")
         info = json.loads(read("maafw/version.json" if portable else "maafw-version.json"))
         check(info["framework"] == release.tag and info["maafw"] == release.python, f"框架不一致 {target}")
+        guide = "使用说明.txt" if portable else "README.md"
+        check(guide in files, f"缺少安装说明 {target}")
+        instructions = read(guide).decode("utf-8-sig")
+        check(tag in instructions, f"安装说明与版本不一致 {target}")
         if portable:
+            check("MAAXXL.exe" in instructions, "便携版使用说明缺少启动文件名")
             check(pi["agent"] == {"child_exec": "./python/python.exe", "child_args": ["-IB", "run_agent.py"]}
-                  and {"mxu.exe", "MXU-LICENSE", "python/python.exe", "maafw/MaaFramework.dll"} <= files.keys(),
-                  "便携包不完整")
+                  and PORTABLE_FILES <= files.keys(), f"便携包不完整 {PORTABLE_FILES - files.keys()}")
+            check(read("licenses/mxu.patch") == mxu.PATCH.read_bytes(), "MXU 源码补丁不符")
+            site = "python/Lib/site-packages/"
+            extra = [path for path in files if path.startswith(site)
+                     and not runtime.runtime_file(PurePosixPath(path.removeprefix(site)))]
+            check(not extra, f"便携包包含开发文件 {extra[:4]}")
+            check(not any("opencv_videoio" in path.casefold() or path.startswith(
+                ("python/Lib/site-packages/PIL/", "python/Lib/site-packages/cv2/")) for path in files),
+                "混入了开发环境的完整图像依赖")
+            check([p for p in files if "/" not in p and p.lower().endswith(".exe")] == ["MAAXXL.exe"],
+                  "便携包应只有一个启动入口 MAAXXL.exe")
+            client = read("MAAXXL.exe")
+            check(icon in client and "MAAXXL.exe".encode("utf-16-le") in client,
+                  "便携版缺少灰猫图标或 MAAXXL 文件属性")
         else:
             sdk = release.archive(*target.split("-"))
             check(info["archive"] == sdk and info["digest"] == release.digests[sdk]
@@ -81,6 +111,10 @@ def inspect(archive: Path, target: str, tag: str, release: fw.Release, lock_hash
             if not target.startswith("android-"):
                 exe = "MFAAvalonia.exe" if target.startswith("win-") else "MFAAvalonia"
                 check(exe in files, f"缺少桌面客户端 {target}")
+                check(exe in instructions, f"安装说明没有指向包内客户端 {target}")
+                if not target.startswith("win-"):
+                    check(package.getinfo(files[exe]).external_attr >> 16 & 0o111,
+                          f"{target} 客户端丢失可执行权限")
         shared = {name: hashlib.sha256(read(name)).hexdigest() for name in files
                   if name.startswith(COMMON) or name in ("MAAXXL.png", "PIPELINES.html")}
         check(all(any(key.startswith(part) for key in shared) for part in COMMON), "缺少共享组件")
@@ -100,7 +134,14 @@ def verify(folder: Path, tag: str, inputs: Path) -> None:
         payload = inspect(archive, target, tag, release, lock_hash)
         if reference is None:
             reference = payload
-        check(reference == payload, f"{name} 的任务、语言、资源、手册或 Agent 与其他包不同")
+        if payload != reference:
+            changed = []
+            for group, before, after in zip(("interface.json", "文件"), reference, payload):
+                keys = [k for k in before.keys() | after.keys()
+                        if k not in before or k not in after or before[k] != after[k]]
+                if keys:
+                    changed.append(f"{group} {len(keys)} 项 {sorted(keys)[:8]}")
+            raise ValueError(f"{name} 与其他包不同，" + "，".join(changed))
         lines.append(f"{fw.digest(archive).removeprefix('sha256:')}  {name}\n")
         print(f"{target} / {tag} / {release.tag} / {len(payload[0]['task'])} tasks")
     (folder / "SHA256SUMS").write_text("".join(lines), encoding="ascii", newline="\n")

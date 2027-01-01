@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 
 from tools.paths import EVIDENCE as EVIDENCE_DIR
-from tools.capture.cli import ROOT, cli, xxl_player
+from tools.capture.cli import cli, xxl_player
 
 REFERENCE = EVIDENCE_DIR / "languages-20261227"
 

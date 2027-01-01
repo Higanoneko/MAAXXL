@@ -1,0 +1,109 @@
+name: Windows portable
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      framework:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      TAG: ${{ inputs.tag }}
+      MAAFW_VERSION: ${{ inputs.framework }}
+      PYTHONUTF8: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out OCR models with LF text files
+        run: git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the resource editor and UI test dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/app_icon.mjs
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+      - name: Use the checked lock and verify Python and MaaFramework
+        run: |
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/framework/uv.lock" -Destination uv.lock -Force
+          uv sync --locked --python (Get-Command python).Source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = .venv/Scripts/python.exe tools/maafw_release.py verify --build "$env:RUNNER_TEMP/framework"
+          if ($LASTEXITCODE -or $version -ne $env:MAAFW_VERSION) { throw "MaaFramework version mismatch" }
+      - name: Identify native inputs by source, patch, recipe and ABI
+        id: native
+        run: |
+          .venv/Scripts/python.exe -c "from tools.release import client, native, vision; print('mxu=' + native.identity(client)); print('revision=' + client.COMMIT); print('opencv=' + native.identity(vision))" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@v5
+        with:
+          path: deps/portable/MXU-${{ steps.native.outputs.mxu }}
+          key: mxu-win-x64-${{ steps.native.outputs.mxu }}-${{ hashFiles('tests/release/onboarding.mjs', 'package-lock.json') }}
+      - uses: actions/cache@v5
+        with:
+          path: deps/portable/opencv-${{ steps.native.outputs.opencv }}
+          key: opencv-win-x64-${{ steps.native.outputs.opencv }}
+      - name: Build native components and test onboarding on a cache miss
+        env:
+          MAAXXL_CHECK_ONBOARDING: "1"
+        run: .venv/Scripts/python.exe -m tools.release.native
+      - name: Assemble MAAXXL.exe, verify the native symbols and start the isolated Agent
+        env:
+          MAAXXL_CI_EVIDENCE_INDEX: "1"
+        run: |
+          $env:SOURCE_DATE_EPOCH = git log -1 --format=%ct
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .venv/Scripts/python.exe tools/package_local_mxu.py --offline --zip --version $env:TAG --fresh-dir dist/MAAXXL
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archive = Get-Item -LiteralPath "dist/MAAXXL-win-x86_64-portable-$env:TAG.zip"
+          $installed = (Get-ChildItem dist/MAAXXL -File -Recurse | Measure-Object -Property Length -Sum).Sum
+          "Windows portable · ZIP {0:N1} MiB · installed {1:N1} MiB" -f ($archive.Length/1MB), ($installed/1MB) >> $env:GITHUB_STEP_SUMMARY
+      - name: Read the matching MXU preset and option code
+        uses: actions/checkout@v7
+        with:
+          repository: MaaXYZ/MXU
+          ref: ${{ steps.native.outputs.revision }}
+          path: .gate-mxu
+          persist-credentials: false
+      - name: Verify the packaged presets, option overrides and five offline guide languages
+        run: |
+          .venv/Scripts/python.exe tools/check_mxu_options.py .gate-mxu --package dist/MAAXXL
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/check_package_guide.mjs dist/MAAXXL "$env:RUNNER_TEMP/guide"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/check_mxu_panel.mjs .gate-mxu dist/MAAXXL "$env:RUNNER_TEMP/panel"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.zip
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7

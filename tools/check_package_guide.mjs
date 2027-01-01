@@ -1,14 +1,13 @@
-// 离线检查发布包手册。playwright-core 仅供开发，由外部 npm 目录提供。
+// 用根目录的开发依赖检查打包后的手册，浏览器只读取本地文件。
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { chromium } from "playwright-core";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [folder, packages, output, channel = "msedge"] = process.argv.slice(2);
-assert(output, "node tools/check_package_guide.mjs <安装目录> <独立 npm 目录> <新输出目录> [msedge|chrome]");
-const { chromium } = createRequire(resolve(packages, "package.json"))("playwright-core");
+const [folder, output, channel = "msedge"] = process.argv.slice(2);
+assert(output, "node tools/check_package_guide.mjs <安装目录> <新输出目录> [msedge|chrome]");
 const base = resolve(folder);
 const file = join(base, "PIPELINES.html");
 const pi = JSON.parse(readFileSync(join(base, "interface.json"), "utf-8"));
@@ -38,7 +37,9 @@ try {
   page.on("request", (req) => {
     if (!req.url().startsWith("file:")) report.requests.push(req.url());
   });
-  await page.goto(pathToFileURL(file).href);
+  const guideUrl = pathToFileURL(file).href;
+  await page.goto(guideUrl);
+  assert.equal(await page.locator("dialog, #shard-open, #shard-code").count(), 0);
   const search = page.locator("#search"),
     language = page.locator("#language");
   const entries = () => page.locator("article code").allTextContents();
@@ -84,7 +85,10 @@ try {
     for (let i = 0; i < all.length; i++) {
       const expected = Object.entries(summary[i].defaults).map(([k, selected]) => ({
         title: words[k],
-        selected: selected.map((x) => words[x]).sort(),
+        selected: selected.map((x, n) => {
+          const fields = Object.values(pi.option).find(o => o.label === "$" + k)?.inputs;
+          return fields ? words[fields[n].label.slice(1)] + " " + x : words[x];
+        }).sort(),
       }));
       for (const opt of options[i]) opt.selected.sort();
       assert.deepEqual(options[i], expected);
@@ -129,7 +133,7 @@ try {
     }
     await search.fill(words["game.item.2"]);
     checks.currencyEntries = await entries();
-    for (const entry of ["WorkMarket", "DailyMarket", "SessionXP", "SessionDaily"]) {
+    for (const entry of ["WorkMarket", "DailyMarket", "EventMarket", "SessionXP", "SessionDaily"]) {
       assert(checks.currencyEntries.includes(entry), lang + " currency search missed " + entry);
     }
     await search.fill("NOT_A_PIPELINE_0405");
@@ -139,9 +143,41 @@ try {
     await page.locator("details").evaluateAll((ds) => ds.forEach((d) => (d.open = true)));
     checks.itemIcons = await page.locator(".choice img").evaluateAll(async (imgs) => {
       await Promise.all(imgs.map((img) => img.decode()));
-      return imgs.filter(img => img.naturalWidth && img.naturalHeight && img.src.startsWith("data:image/png;base64,")).length;
+      return imgs.filter(img => img.naturalWidth && img.naturalHeight && img.src.startsWith(new URL("./resource/base/image/market/", location.href).href)).length;
     });
-    assert.equal(checks.itemIcons, Object.values(pi.option).flatMap(o => o.cases ?? []).filter(c => c.icon).length);
+    const iconCount = summary.flatMap(t => Object.keys(t.defaults))
+      .map(k => Object.values(pi.option).find(o => o.label === "$" + k))
+      .flatMap(o => o.cases ?? []).filter(c => c.icon).length;
+    assert.equal(checks.itemIcons, iconCount);
+    const event = page.locator("article").filter({ has: page.getByText("EventMarket", { exact: true }) });
+    const eventLists = event.locator(".item").filter({ has: page.locator(".choice img") });
+    const groups = pi.task.find(t => t.entry === "EventMarket").option.slice(2);
+    assert.equal(await eventLists.count(), groups.length);
+    for (const [index, group] of groups.entries()) {
+      const choices = eventLists.nth(index).locator(".choice");
+      const option = pi.option[group];
+      assert.equal(await choices.locator("img").count(), option.cases.length);
+      assert.deepEqual(await choices.allTextContents(), option.cases.map(c =>
+        (option.default_case.includes(c.name) ? "✓ " : "") + words[c.label.slice(1)]));
+    }
+    if (lang === "zh_cn") {
+      await page.setViewportSize({ width: desktop.width, height: 1650 });
+      await event.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await event.screenshot({ path: join(output, "event-market.png") });
+      await page.setViewportSize(desktop);
+    }
+    for (const entry of ["EssenceMarket", "EssenceMarketRefresh"]) {
+      const card = page.locator("article").filter({ has: page.locator("code", { hasText: new RegExp("^" + entry + "$") }) });
+      const icons = card.locator(".item").filter({
+        has: page.getByText(words["option.shardIcons.label"], { exact: true }),
+      });
+      assert.equal(await icons.count(), 1);
+      assert.equal(await icons.locator(".choice img").count(), pi.option["XXL角色碎片"].cases.length);
+      assert.deepEqual(await icons.locator(".choice").allTextContents(),
+        pi.option["XXL角色碎片"].cases.map(c => words[c.label.slice(1)]));
+      assert.equal(await icons.locator(".on").count(), 0);
+      assert.equal(await card.locator("button, input").count(), 0);
+    }
     for (const width of [320, 390, 580, 581, 820, 821, 1080, desktop.width]) {
       await page.setViewportSize({ width, height: desktop.height });
       const errors = await page.evaluate(() =>
@@ -170,7 +206,8 @@ try {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.locator("summary").click();
   await page.evaluate(() => window.scrollTo(0, 0));
-  assert.deepEqual(await page.locator(".chip strong").allTextContents(), ["在岗 5 项", "关闭"]);
+  assert.deepEqual(await page.locator(".chip strong").allTextContents(), ["打工列表上限的一半", "开启"]);
+  assert.equal(await page.locator(".chip").nth(1).textContent(), cn["option.optimalWork.label"] + " · 开启");
   await page.screenshot({ path: join(output, "panel-guide-work.png"), fullPage: true });
   assert.deepEqual(report.errors, []);
   assert.deepEqual(report.requests, []);

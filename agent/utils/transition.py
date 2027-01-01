@@ -19,6 +19,8 @@ REENTER = frozenset({
     "IntoGacha", "IntoSausageEnergy", "GuildOpenLobby", "GuildOpenQuests", "QuestEventGo",
     "QuestEventMenu", "QuestEventTicket", "NavGoHome", "NavReturn", "SweepOpen", "EventFarmSweepOpen",
     "StoryFarmEnter", "StoryFarmMenu", "StoryNormalSweepOpen", "StoryHardSweepOpen",
+    # 剧情刚淡入时 SKIP 可见但可能不响应。只重开确认框，不能复按确认或下一关。
+    "SkipStory", "SkipEventStory", "StoryBattleSkip",
 })
 CARD_ROUNDS = frozenset({"SessionRound1", "SessionRound2", "SessionRound3"})
 RETRIES = ("FlowRetryFirst", "FlowRetrySecond")

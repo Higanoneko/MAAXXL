@@ -45,13 +45,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .layout import (
-    PRICE_BG_RGB,
-    PRICE_BG_TOLERANCE,
-    REFERENCE_SHORT_SIDE,
-    CellRect,
-    _near_price_bg,
-)
+from .grid import CellRect
+from .layout import PRICE_BG_RGB, PRICE_BG_TOLERANCE, REFERENCE_SHORT_SIDE, _near_price_bg
 
 # 价格框横向占一格宽的比例。实测格宽 143、价格框 x 18..129（相对格相位 13：+5..+116）
 # ⇒ 0.03~0.85。往内收一点，避开左右描边与格间空隙。
@@ -350,7 +345,7 @@ def price_text_roi(bar: PriceBar, cell: CellRect) -> tuple[int, int, int, int]:
 
     **这个余量很薄是游戏 UI 本身决定的**（图标 28px + 6 位数字约 72px，价格框总宽 112px）。
     位数再长就会与图标相撞，届时要改成按颜色实测图标右缘。回归见
-    `tests/test_market_price.py::test_price_text_roi_does_not_clip_the_leading_digit`。
+    `tests/market/test_price_geometry.py::test_price_text_roi_does_not_clip_the_leading_digit`。
     """
     x, y, w, h = bar.box
     icon_w = round(cell.w * 0.20)

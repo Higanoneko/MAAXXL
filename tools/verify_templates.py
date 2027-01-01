@@ -33,7 +33,7 @@ TEMPLATES = {
     "20off": "daily_market_20off_item.png",
     "50off": "daily_market_50off_item.png",
     "coin": "daily_market_coin_item.png",
-    # 备用大模板：只用来核对「特征点够不够」，不参与判据（见同目录 tools/compare_coin_templates.py）
+    # 备用大模板：只用来核对「特征点够不够」，不参与判据（见 tools/measure/market_coin_templates.py）
     "coin_big": "daily_market_coin_item_big.png",
 }
 

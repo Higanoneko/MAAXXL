@@ -1,0 +1,213 @@
+{
+    "EssenceMarketConfig": {
+        "desc": "只使用精华。三档普通碎片按品质多选，XXL 只购买明确勾选的角色。",
+        "attach": {
+            "market": "essence",
+            "page_node": "EssenceMarketPageReady",
+            "allow_scroll": true,
+            "ocr_threshold": 0.7
+        }
+    },
+    "EssenceMarket": {
+        "timeout": 30000,
+        "next": ["[JumpBack]TaskStartHome", "EssenceConversionClose", "EssenceMarketPageReady", "EssenceMarketSelectTab", "EssenceMarketOpen", "[JumpBack]BackToHomepage_Template"],
+        "on_error": ["DailyMarketAborted"],
+        "desc": "从主页进精华市集。可关闭自动转换结果，未指定的 XXL 不进入购买面板。"
+    },
+    "EssenceMarketOpen": {
+        "recognition": {"type": "And", "param": {"all_of": ["DailyMarketEntryIcon", "AtHomepage_Template"]}},
+        "action": {"type": "Click"},
+        "timeout": 10000,
+        "next": ["EssenceConversionClose", "EssenceMarketPageReady", "EssenceMarketSelectTab"]
+    },
+    "EssenceMarketSelectTab": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketTabInactive", "DailyMarketBag"]}},
+        "action": {"type": "Click"},
+        "timeout": 10000,
+        "next": ["EssenceConversionClose", "EssenceMarketPageReady"]
+    },
+    "EssenceMarketPageReady": {
+        "desc": "切换页签时可能先显示货架、后弹出碎片转换结果。待画面稳定后再检查一次，确认关闭后重新核对货架。",
+        "recognition": {"type": "And", "param": {"all_of": ["DailyMarketBag", "EssenceMarketTabActive", "EssenceMarketBalance"]}},
+        "timeout": 10000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1800,
+                    "target": [284, 1146, 108, 65],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 5000
+                }
+            }
+        },
+        "next": ["EssenceConversionClose", "EssenceMarketHideSoldFix", "EssenceMarketUnchecked"]
+    },
+    "EssenceMarketHideSoldFix": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketPageReady", "DailyMarketCheckedBox"]}},
+        "action": {"type": "Click", "param": {"target": [56, 323]}},
+        "post_wait_freezes": {"time": 300, "target": [0, 415, 720, 655]},
+        "timeout": 2000,
+        "next": ["EssenceMarketHideSoldFixMark"]
+    },
+    "EssenceMarketHideSoldFixMark": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "action": {"type": "Custom", "param": {"custom_action": "DailyMarket.HideSoldFixMark", "target": [0, 0, 0, 0]}},
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 3000,
+        "next": ["EssenceMarketPick"]
+    },
+    "EssenceMarketHideSoldRestore": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "action": {"type": "Click", "param": {"target": [56, 323]}},
+        "post_wait_freezes": {"time": 300, "target": [0, 415, 720, 655]},
+        "timeout": 3000,
+        "next": ["EssenceMarketRestoreConfirmed"]
+    },
+    "EssenceMarketRestoreConfirmed": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketPageReady", "DailyMarketCheckedBox"]}},
+        "timeout": 3000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "EssenceMarketUnchecked": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketPageReady", "DailyMarketUncheckedBox"]}},
+        "timeout": 3000,
+        "next": ["EssenceMarketPick"]
+    },
+    "EssenceMarketPick": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "DailyMarket.Pick"}},
+        "attach": {"carrier": "EssenceMarketConfig"},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "restore_node": "EssenceMarketHideSoldRestore",
+                    "restore_confirmed_node": "EssenceMarketRestoreConfirmed",
+                    "finish_next": ["CheckHomepage_Template"],
+                    "abort_node": "DailyMarketAborted",
+                    "scroll_node": "EssenceMarketSwipe",
+                    "panel_node": "MarketPanelReady",
+                    "quantity_node": "MarketMaxClick",
+                    "paid_node": "EssenceMarketBuyClick"
+                },
+                "target": [0, 0, 0, 0]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "timeout": 30000,
+        "next": ["MarketPanelReady"],
+        "on_error": ["EssenceMarketFailureCleanup"],
+        "desc": "同一账号允许同名碎片出现多次。逐格核对图标和精华价格，按货位去重。",
+        "anchor": {
+            "MarketReview": "MarketPanelVerify",
+            "MarketShelf": "EssenceMarketUnchecked",
+            "MarketAfterCancel": "EssenceMarketMarkFailed",
+            "MarketFailure": "EssenceMarketFailureCleanup"
+        }
+    },
+    "EssenceMarketSwipe": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "action": {"type": "Swipe", "param": {"begin": [360, 1000], "end": [360, 640], "duration": 400}},
+        "post_wait_freezes": {"time": 300, "target": [0, 415, 720, 655]},
+        "timeout": 10000,
+        "next": ["EssenceMarketUnchecked"],
+        "on_error": ["EssenceMarketFailureCleanup"]
+    },
+    "EssenceMarketBuyClick": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Market.PaymentGuard"}},
+        "action": {"type": "Click"},
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 2000,
+        "on_error": ["MarketCancelUnconfirmed", "EssenceMarketFailureCleanup"],
+        "next": ["MarketRewardClose"]
+    },
+    "EssenceMarketFailureCleanup": {
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DailyMarket.PickAction",
+                "custom_action_param": {
+                    "abort_reason": "精华市集操作或购买结果未确认，终止本轮购买",
+                    "restore_node": "EssenceMarketHideSoldRestore",
+                    "restore_confirmed_node": "EssenceMarketRestoreConfirmed",
+                    "abort_node": "DailyMarketAborted"
+                }
+            }
+        },
+        "timeout": 3000,
+        "next": ["DailyMarketAborted"],
+        "on_error": []
+    },
+    "EssenceMarketMarkFailed": {
+        "action": {"type": "Custom", "param": {"custom_action": "DailyMarket.MarkFailed", "target": [0, 0, 0, 0]}},
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 1000,
+        "next": ["EssenceMarketPick"],
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceMarketUnchecked"]}},
+        "timeout": 10000
+    },
+    "EssenceMarketTabInactive": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [90, 1149, 530, 65],
+                "template": ["market/anchors/shard_tab_off.png"],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 3000
+    },
+    "EssenceMarketTabActive": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [90, 1149, 530, 65],
+                "template": ["market/anchors/shard_tab_on.png"],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 3000
+    },
+    "EssenceMarketBalance": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"roi": [552, 76, 56, 56], "template": ["market/anchors/essence.png"], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 3000
+    },
+    "EssenceConversionResult": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"roi": [332, 710, 56, 77], "template": ["market/anchors/converted.png"], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 3000
+    },
+    "EssenceConversionOnlyButton": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"roi": [274, 830, 52, 69], "template": ["market/anchors/converted_ok.png"], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 3000
+    },
+    "EssenceConversionClose": {
+        "desc": "仅处理进入精华市集自动显示的碎片转换结果。须有精华瓶和单个确认按钮。",
+        "recognition": {"type": "And", "param": {"all_of": ["EssenceConversionResult", "EssenceConversionOnlyButton"]}},
+        "action": {"type": "Click", "param": {"target": [360, 864]}},
+        "timeout": 10000,
+        "next": ["EssenceMarketPageReady"],
+        "on_error": ["DailyMarketAborted"]
+    }
+}

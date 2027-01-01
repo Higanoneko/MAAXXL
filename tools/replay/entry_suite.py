@@ -4,13 +4,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tools.device import battle_summary, skip_notices, sweep_summary, wait_for_task
+import numpy as np
+
+from tools.device import wait_for_task
+from tools.node_reports import battle_summary, skip_notices, sweep_summary
 from tools.measure.event_list import LAST_STAGE
+from tools.measure.progression import main_story_skip_frame
 from tools.measure.startup import LoginSlides
-from tools.measure.work_visit import replay_frames
+from tools.measure.work_visit import current_frames
 from tools.package_local_mxu import require
 from tools.probe_pipeline import read_frame
-from tools.replay_preset import work_visits
+from tools.replay.reports import work_visits
+from tools.replay.work_round import run_two
 
 from tools.paths import EVIDENCE as E
 NAV = E / "navigation-20261226"
@@ -30,6 +35,76 @@ def frames(directory, *numbers):
         yield path
 
 
+def event_and_wishes(run):
+    """同一客户端按 MXU 默认值串接各入口。合成帧只留在离线控制器中。"""
+    from tools.measure.event_replay import sample
+    from tools.measure.wishes_replay import HOME, REWARD, has_report, report_frames, shot, sold, stock
+    from tools.replay.rewards import five_claims
+
+    # 限定品已齐，兑换和仍在售的高价值商品均为红价，中价值两种自选包仍有货。
+    run("event_value_lock", "EventMarket", [
+        sample("top", sold=(2, 3, 5), red=(1, 6, 11, 12, 13)),
+        sample("bottom", red=(1, 2, 3, 9, 10)), HOME,
+    ], counts={"EventMarketDown": 1, "EventMarketOpen": 0, "EventMarketPay": 0})
+    run("free_bells", "BellShop", [HOME, shot(18), shot(19), shot(20), shot(21), REWARD, sold(0), HOME],
+        counts={"BellPay0": 1, "BellSold0": 1, "BellOpen300": 0, "BellOpen400": 0})
+    if has_report():
+        # 报错前五笔实际经过奖励弹窗。另一条直接回名单的路径由 wishes_replay 覆盖。
+        run("guild_gifts", "GuildGiveWishes", [HOME, shot(37), *report_frames(with_reward=True)],
+            counts={"GuildGiftOpen": 2, "GuildGiftSubmit": 2, "GuildGiftReward": 2,
+                    "GuildGiftAfterSubmit": 2, "GuildGiftSwipe": 3})
+    else:
+        remaining = stock(15, (None, 2, None))
+        run("guild_gifts", "GuildGiveWishes", [
+            HOME, shot(37), shot(1), shot(2), shot(3), REWARD, remaining, remaining, remaining, HOME,
+        ], counts={"GuildGiftSubmit": 1, "GuildGiftAfterSubmit": 1, "GuildGiftSwipe": 2})
+    run("event_rewards_both", "QuestRewards", five_claims(read_frame),
+        counts={"QuestEventClaim": 1, "QuestEventSecondSwitch": 1, "QuestEventSecondClaim": 1, "QuestCloseReward": 5})
+
+
+def first_clear(run):
+    """用客户端原始选项执行首通。拼入实拍二星结算，使每条路径自然停止。"""
+    scenes = E / "progression-20261231"
+    low = E / "challenge-20261227/33-forest-88-result.png"
+    run("main_story_first", "CheckHomepage_Auto_Main_Story",
+        [*frames(scenes / "21-main-story-frames", 6, 7, 9, 11, 12, 14, 15, 18, 20), low],
+        end="BattleTwoStars", counts={"ClickLatestAvailableLevel": 2, "SkipStoryConfirm": 1,
+                                     "StoryRewardGone": 1, "StartBattle_Auto_Main_Story": 1})
+    run("event_story_first", "CheckHomepage_Auto_Event_Story",
+        [*frames(scenes / "14-event-opening-frames", 7, 8, 9, 10, 12, 13, 15),
+         scenes / "14-event-opening.png", scenes / "15-event-list.png",
+         *frames(scenes / "16-event-frames", 14, 17, 19), low],
+        end="BattleTwoStars", counts={"BattleEventOpenStory": 1, "SkipEventStoryConfirm": 1,
+                                     "StoryRewardGone": 1, "BattleEventOpenFight": 1,
+                                     "StartBattle_Auto_Event_Story": 2, "NextLevel_Auto_Event_Story": 1})
+    run("continuous_story", "CheckIfAtBattleLevel_Auto_Battle_Only",
+        [*frames(scenes / "26-event-transition-frames", 34, 37, 38, 40, 41, 44, 46), low],
+        end="BattleTwoStars", counts={"BattleOnlyThreeStars": 1, "SkipEventStoryConfirm": 1,
+                                     "StoryRewardGone": 1, "StartBattle_Auto_Event_Story": 1})
+    # 同一画面跨过首次点击代表游戏未响应。实际跳过和确认都必须走原识别，保留包内等待。
+    stuck = main_story_skip_frame()
+    run("main_skip_lost", "CheckHomepage_Auto_Main_Story",
+        [*frames(scenes / "20-main-before-story-frames", 7, 8, 10, 12, 14, 17, 19, 22, 24, 28),
+         stuck, stuck, *frames(scenes / "21-main-story-frames", 14, 15, 18, 20), low],
+        end="BattleTwoStars", recovery=("FlowRetryFirst", "FlowReenterFirst"),
+        counts={"SkipStoryConfirm": 1, "StoryRewardGone": 1, "StartBattle_Auto_Main_Story": 4,
+                "NextLevel_Auto_Main_Story": 3})
+    run("event_skip_lost", "CheckHomepage_Auto_Event_Story",
+        [*frames(scenes / "26-event-transition-frames", 7, 8, 9, 10, 12, 14, 17, 19, 22, 24, 27,
+                 29, 32, 34, 37, 38, 38, 38, 40, 41, 44, 46), low],
+        end="BattleTwoStars", recovery=("FlowRetryFirst", "FlowReenterFirst", "FlowRetrySecond", "FlowReenterSecond"),
+        counts={"SkipEventStoryConfirm": 1, "StoryRewardGone": 1, "StartBattle_Auto_Event_Story": 6,
+                "NextLevel_Auto_Event_Story": 5})
+    run("trial_first", "BattleTrialClimb",
+        [*frames(scenes / "18-trial-auto-frames", 2, 3, 5, 7, 10, 12, 15, 17), low],
+        end="BattleTwoStars", counts={"TrialClimbOpen": 1, "BattleTrialClimbStart": 2,
+                                     "BattleTrialClimbNext": 1, "TowerClimbStart": 0})
+    run("trial_three", "BattleTrialClimb", [*frames(scenes / "25-trial-forest-frames", 3, 6, 7)],
+        option=("试炼区域", "古树林地"), end="BattleTrialForestPreview", counts={"BattleTrialClimbStart": 0})
+    run("trial_closed", "BattleTrialClimb", [scenes / "02-trials.png"],
+        option=("试炼区域", "地热峡谷"), end="TrialClimbUnavailable", counts={"TrialClimbPick": 0})
+
+
 def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = None,
            texts: dict[str, str] | None = None) -> dict:
     require(isinstance(ctrl, LoginSlides) and tasker.controller.uuid == "maaxxl-offline",
@@ -38,7 +113,8 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
     home = NAV / "01-start.png"
     reward = D / "10-event-reward.png"
 
-    def run(label, entry, pictures, *, option=None, counts=None, end="AtHomepage_Template", recording=None):
+    def run(label, entry, pictures, *, option=None, counts=None, end="AtHomepage_Template", recording=None,
+            recovery=()):
         choices = ([step for step in mxu["variants"] if step["entry"] == entry and
                     (step["name"], step["value"]) == option] if option else
                    [step for step in mxu["defaults"] if step["entry"] == entry])
@@ -46,6 +122,8 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
         ctrl.inputs.clear()
         # 只在内存拼接时序。塔的最后一帧遮去下一关按钮，模拟已到顶。
         def read(path):
+            if isinstance(path, np.ndarray):
+                return path
             frame = read_frame(path)
             if label == "tower" and path == TOWER / "11-one-result.png":
                 frame = frame.copy()
@@ -55,7 +133,8 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
                 frame = frame.copy()
                 frame[68:104, 118:263] = 0
             return frame
-        require(all(path.is_file() and path.is_relative_to(E) for path in pictures), f"{label} 缺失图片")
+        require(all((path.shape == (1280, 720, 3) and path.dtype == np.uint8) if isinstance(path, np.ndarray)
+                    else path.is_file() and path.is_relative_to(E) for path in pictures), f"{label} 缺失或非法图片")
         ctrl.frames = (read(path) for path in pictures)
         ctrl.frame = next(ctrl.frames)
         print("offline", label, entry, flush=True)
@@ -64,7 +143,8 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
         require(status != "timeout", f"{label} 超时，已请求停止")
         result = job.get()
         trace = [node.name for node in result.nodes]
-        require(status == "succeeded" and trace[-1:] == [end] and not any(n.startswith("Flow") for n in trace),
+        observed = tuple(n for n in trace if n.startswith("Flow"))
+        require(status == "succeeded" and trace[-1:] == [end] and observed == recovery,
                 f"{label} 路径异常 {trace}")
         require(len(ctrl.inputs) == len(pictures) - 1, f"{label} 意外输入 {ctrl.inputs}")
         require(not set(trace).intersection({"WorkMarketBuyClick", "StoryPotionConfirm", "WorkAutoConfirm"}),
@@ -77,33 +157,45 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
         if notices := skip_notices(tasker.resource, result.nodes, texts=texts):
             report[label]["notices"] = notices
         if recording is not None:
-            source, expected = recording
+            source, expected, projected = recording
             require(trace == expected, f"{label} 与连续实录 {source} 的节点或顺序不同 {trace}")
-            report[label]["matched_recording"] = source
+            report[label]["projected_recording" if projected else "matched_recording"] = source
         for field, diagnose in (("battle", battle_summary(entry, result.nodes)), ("sweep", sweep_summary(result.nodes))):
             if diagnose:
                 report[label][field] = diagnose
 
-    # 打工按新算法当日连续实录重放。旧 34 组反复试编队，已不能替代当前路径。
-    single = {"WorkAutoOpen": 1, "WorkAutoInspect": 1, "WorkDispatch": 1, "DispatchFinish": 1,
-              "WorkAutoMatch": 0, "NavReturn": 1, "AtHomepage_Template": 2}
-
     def recorded_work(label, path, **counts):
-        expected, images = replay_frames(path)
-        run(label, "WorkAuto", images, counts={**single, **counts}, recording=(path.name, expected))
+        expected, images, projected = current_frames(path)
+        # 未录制额度页的历史录像固定为原先的 5 项。新实录包含从其他页面回家的起点。
+        option = None if "WorkQuotaStart" in expected else ("派遣数量", "在岗 5 项")
+        checks = {"WorkAutoOpen": 1, "WorkAutoInspect": 1, "WorkDispatch": 1, "DispatchFinish": 1,
+                  "WorkAutoMatch": 0, "AtHomepage_Template": 2, **counts}
+        run(label, "WorkAuto", images, option=option, counts=checks, recording=(path.name, expected, projected))
 
-    recorded_work("work_full", R / "43-work-single-visit.json", WorkAutoClaim=0, DispatchOpenRow=0, DispatchSubmit=0)
-    visit = work_visit or E / "work-20261228/22-title-to-work.json"
+    event_and_wishes(run)
+    recorded_work("work_full", R / "43-work-single-visit.json", WorkAutoClaim=0, DispatchOpenRow=9,
+                  DispatchLeaveTeam=9, DispatchPickOpen=0, DispatchForm=0, DispatchSubmit=0)
+    visit = work_visit or E / "work-picker-20261229/81-readonly-six.json"
     recorded_work("work_recorded", visit)
-    recorded = report["work_recorded"]["nodes"]
-    if visit.name == "22-title-to-work.json":
-        require(recorded.count("WorkAutoClaim") == 1 and recorded.count("DispatchLeaveTeam") == 7
-                and recorded.count("DispatchForm") == recorded.count("DispatchSubmit") == 3,
-                "空队预选不得试编队，实测恰好补 3 项")
+    if visit.name == "81-readonly-six.json":
+        recorded = report["work_recorded"]["nodes"]
+        require(recorded.count("WorkQuotaStart") == 1 and not set(recorded).intersection(
+                {"DispatchPickOpen", "DispatchSubmit", "DispatchForm", "WorkAutoClaim"})
+                and recorded.count("DispatchOpenRow") == recorded.count("DispatchLeaveTeam") == 5,
+                "上一班仍在岗时只能预读空队，不得编队")
 
+    report["work_two_teams"] = run_two(tasker, ctrl, mxu)
+    market = E / "market-20261230"
     run("work_market", "WorkMarket", [home, NAV / "02-market.png", TRIAL / "62-work-top.png",
-                                       *[TRIAL / "63-work-bottom.png"] * 3, home],
-        counts={"WorkMarketSwipe": 3, "WorkMarketPanelReady": 0})
+                                       TRIAL / "63-work-bottom.png", home],
+        option=("兑换打工商品", "No"), counts={"WorkMarketSwipe": 1, "MarketPanelReady": 0})
+    run("shards", "EssenceMarket", [home, market / "02-daily.png", market / "06-essence-list.png", home],
+        counts={"MarketPanelReady": 0, "MarketRefreshCommit": 0})
+    run("shard_reserve", "EssenceMarketRefresh", [home, market / "02-daily.png",
+        E / "essence-market-5col-a.png", home], counts={"EssenceMarketRefreshOpen": 0})
+    run("daily_reserve", "DailyMarketRefresh", [home,
+        E / "stability-20261230/13-market-free-frames/008-DailyMarketPick.png", home],
+        counts={"DailyMarketRefreshOpen": 0})
     run("boss", "StoryFarm", [*frames(R / "16-normal-118-frames", 7, 9, 12, 14, 16, 18, 20, 22, 24, 26, 28,
                                       30, 33, 35), NAV / "14-three-star.png", home],
         option=("组合", BOSS), counts={"StoryTargetChapterLower": 4, "StoryTargetStageHigher": 5,
@@ -202,11 +294,12 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
         pictures = list(frames(R / (source.stem + "-frames"), 5, 6, 8, 10, 13))
         run(label, stem + "Preview", pictures, option=(option, category),
             counts={locked: 1, stem + "Start": 0, "Material" + kind + "Confirm": 0, stem + "Ready": 0},
-            recording=(source.name, real["nodes"]))
+            recording=(source.name, real["nodes"], False))
         require(report[label]["battle"].get("skip_reason") == "material_locked"
                 and report[label]["notices"] == real["notices"]
                 and category in real["notices"][0] and "关卡未开放" in real["notices"][0],
                 f"{label} 分类或跳过提示不符")
+    first_clear(run)
     run("main", "CheckHomepage_Auto_Main_Story",
         [*frames(EVENT / "55-cn-main-frames", 3, 4, 6, 7), home],
         counts={"BattleMainNoVisibleNew": 1, "StartBattle_Auto_Main_Story": 0})

@@ -7,3 +7,5 @@
 *.woff binary
 *.woff2 binary
 *.onnx binary
+# Unified diff 的空上下文行带一个空格。由 git apply --whitespace=error 校验真实改动。
+tools/release/mxu.patch whitespace=-blank-at-eol,-blank-at-eof

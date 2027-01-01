@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from market.refresh import MarketRefreshAction
 from market.actions import (
     DailyMarketHideSoldFixMark,
     DailyMarketMarkFailed,
@@ -17,6 +18,7 @@ from market.actions import (
 )
 
 __all__ = [
+    "MarketRefreshAction",
     "DailyMarketHideSoldFixMark",
     "DailyMarketMarkFailed",
     "DailyMarketMaxVerify",

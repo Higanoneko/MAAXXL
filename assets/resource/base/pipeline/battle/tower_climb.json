@@ -47,11 +47,7 @@
                 "target_offset": [19, 0, 0, 0]
             }
         },
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [0, 823, 720, 337],
-            "timeout": 3300
-        },
+        "post_wait_freezes": {"time": 350, "target": [0, 823, 720, 337], "timeout": 3300, "rate_limit": 160},
         "next": ["TowerCheckFirst", "TowerIncompleteFirst"]
     },
     "TowerCheckFirst": {
@@ -71,11 +67,7 @@
                 "target_offset": [-28, 0, 0, 0]
             }
         },
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [0, 823, 720, 337],
-            "timeout": 3300
-        },
+        "post_wait_freezes": {"time": 350, "target": [0, 823, 720, 337], "timeout": 3300, "rate_limit": 160},
         "next": ["TowerCheckSecond", "TowerIncompleteSecond"]
     },
     "TowerCheckSecond": {
@@ -95,11 +87,7 @@
                 "target_offset": [19, 0, 0, 0]
             }
         },
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [0, 823, 720, 337],
-            "timeout": 3300
-        },
+        "post_wait_freezes": {"time": 350, "target": [0, 823, 720, 337], "timeout": 3300, "rate_limit": 160},
         "next": ["TowerReady", "TowerIncompleteFirst"]
     },
     "TowerIncompleteFirst": {
@@ -147,6 +135,13 @@
         "timeout": 10000,
         "rate_limit": 300,
         "desc": "第二队已在上一帧核实。回第一队后重新检查五人、楼层背景和 0 体力。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [376, 1196, 58, 30], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["TowerClimbStart"]
     },
     "TowerClimbStart": {
@@ -208,11 +203,7 @@
                 "target_method": "Center"
             }
         },
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [0, 823, 720, 337],
-            "timeout": 3300
-        },
+        "post_wait_freezes": {"time": 350, "target": [0, 823, 720, 337], "timeout": 3300, "rate_limit": 160},
         "next": ["TowerToFirst", "TowerCheckFirst", "TowerIncompleteFirst"]
     },
     "TowerEnd": {

@@ -90,7 +90,6 @@ def _runs(flags: np.ndarray, *, min_len: int, gap: int = 0) -> list[tuple[int, i
 
 def _card_column_spans(border: np.ndarray, scale: float) -> list[tuple[int, int]]:
     """商品框的左右 x 区间：竖描边在整幅高度上都是边框像素。"""
-    height = border.shape[0]
     column = border.mean(axis=0)
     edges = _runs(column >= EDGE_ROW_RATIO, min_len=max(1, int(scale)), gap=int(round(3 * scale)))
     if len(edges) < 2:

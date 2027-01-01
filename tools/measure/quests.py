@@ -10,7 +10,7 @@ import re
 import cv2
 import numpy as np
 
-
+from agent.utils.images import read_image
 from tools.paths import EVIDENCE as EVIDENCE_DIR, ROOT
 
 BASE = ROOT / "assets/resource/base"
@@ -43,10 +43,7 @@ CROPS = {
 
 
 def read(path):
-    image = cv2.imread(str(path))
-    if image is None:
-        raise ValueError(f"图片解码失败 {path}")
-    return image
+    return read_image(Path(path))
 
 
 def crop(frame, rect):

@@ -1,0 +1,501 @@
+diff --git a/package.json b/package.json
+index 425ed6c..500190b 100644
+--- a/package.json
++++ b/package.json
+@@ -2,5 +2,5 @@
+   "name": "mxu",
+   "private": true,
+-  "version": "0.1.0",
++  "version": "2.5.3",
+   "type": "module",
+   "scripts": {
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index 326ffe3..a875cf5 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -3128,5 +3128,5 @@ dependencies = [
+ [[package]]
+ name = "mxu"
+-version = "0.1.0"
++version = "2.5.3"
+ dependencies = [
+  "axum",
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index a1c34f0..1245218 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -1,5 +1,5 @@
+ [package]
+ name = "mxu"
+-version = "0.1.0"
++version = "2.5.3"
+ description = "A Tauri App"
+ authors = ["you"]
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index 9be7a3d..cf3bdd4 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -2,5 +2,5 @@
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "mxu",
+-  "version": "0.1.0",
++  "version": "2.5.3",
+   "identifier": "com.misteo.mxu",
+   "build": {
+diff --git a/src/App.tsx b/src/App.tsx
+index 0372a0c..2583e89 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1510,6 +1510,4 @@ function App() {
+ 
+   // 屏蔽浏览器默认快捷键 & 应用内快捷键
+-  const devMode = useAppStore((state) => state.devMode);
+-
+   // 生成统一的快捷键组合字符串，例如：Ctrl+Shift+F10、Alt+Enter、F10
+   function getKeyCombo(e: KeyboardEvent): string {
+@@ -1552,6 +1550,6 @@ function App() {
+       const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+ 
+-      // F5 - 刷新（生产环境下，开发模式关闭时屏蔽）
+-      if (e.key === 'F5' && import.meta.env.PROD && !devMode) {
++      // F5 - 刷新（生产环境屏蔽）
++      if (e.key === 'F5' && import.meta.env.PROD) {
+         e.preventDefault();
+         return;
+@@ -1560,6 +1558,6 @@ function App() {
+       // Ctrl/Cmd 组合键
+       if (isCtrlOrMeta) {
+-        // Ctrl+R 刷新（生产环境下，开发模式关闭时屏蔽）
+-        if (e.key.toLowerCase() === 'r' && import.meta.env.PROD && !devMode) {
++        // Ctrl+R 刷新（生产环境屏蔽）
++        if (e.key.toLowerCase() === 'r' && import.meta.env.PROD) {
+           e.preventDefault();
+           return;
+@@ -1640,5 +1638,5 @@ function App() {
+     document.addEventListener('keydown', handleKeyDown);
+     return () => document.removeEventListener('keydown', handleKeyDown);
+-  }, [devMode]);
++  }, []);
+ 
+   // 全局快捷键（窗口失焦时也生效）
+diff --git a/src/components/OnboardingOverlay.tsx b/src/components/OnboardingOverlay.tsx
+index 8e40139..f199ebc 100644
+--- a/src/components/OnboardingOverlay.tsx
++++ b/src/components/OnboardingOverlay.tsx
+@@ -1,7 +1,6 @@
+-import { useEffect, useRef, useCallback, useMemo } from 'react';
++import { useEffect, useRef, useCallback } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { useAppStore } from '@/stores/appStore';
+ import { loggers } from '@/utils/logger';
+-import { isDebugVersion } from '@/services/updateService';
+ import type {
+   Driver as DriverInstance,
+@@ -50,12 +49,7 @@ function hasActiveModal(): boolean {
+ export function OnboardingOverlay() {
+   const { t } = useTranslation();
+-  const { onboardingCompleted, setOnboardingCompleted, setShowAddTaskPanel, projectInterface } =
++  const { onboardingCompleted, setOnboardingCompleted, setShowAddTaskPanel } =
+     useAppStore();
+ 
+-  const isDevMode = useMemo(
+-    () => import.meta.env.DEV || isDebugVersion(projectInterface?.version),
+-    [projectInterface?.version],
+-  );
+-
+   const driverRef = useRef<DriverInstance | null>(null);
+   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+@@ -73,4 +67,12 @@ export function OnboardingOverlay() {
+     startedRef.current = true;
+ 
++    // driver.js 在第一步动画期间还没有 activeStep，此时 destroy() 不会调用 onDestroyed。
++    // 只在用户主动跳过或完成最后一步时记一次，关闭窗口仍保留下次引导。
++    const finishTour = () => {
++      if (tourFinishedRef.current) return;
++      tourFinishedRef.current = true;
++      setOnboardingCompleted(true);
++    };
++
+     const steps: DriveStep[] = [
+       {
+@@ -111,5 +113,5 @@ export function OnboardingOverlay() {
+           doneBtnText: t('onboarding.gotIt'),
+           onNextClick: (_el, _step, { driver: d }) => {
+-            tourFinishedRef.current = true;
++            finishTour();
+             d.moveNext();
+           },
+@@ -130,5 +132,4 @@ export function OnboardingOverlay() {
+         popoverClass: 'mxu-onboarding-popover',
+         onPopoverRender: (popover) => {
+-          if (!isDevMode) return;
+           const footer = popover.footerButtons;
+           if (!footer || footer.querySelector('.mxu-onboarding-skip')) return;
+@@ -137,7 +138,7 @@ export function OnboardingOverlay() {
+           btn.className = 'mxu-onboarding-skip';
+           btn.type = 'button';
+-          btn.textContent = t('onboarding.skipDev');
++          btn.textContent = t('onboarding.skip');
+           btn.addEventListener('click', () => {
+-            tourFinishedRef.current = true;
++            finishTour();
+             driverRef.current?.destroy();
+           });
+@@ -145,10 +146,5 @@ export function OnboardingOverlay() {
+         },
+         onDestroyed: () => {
+-          // 唯一的 completed 写入口；中途关闭（含关软件）走 false 分支，下次重新弹
+-          if (tourFinishedRef.current) {
+-            setOnboardingCompleted(true);
+-          } else {
+-            startedRef.current = false;
+-          }
++          if (!tourFinishedRef.current) startedRef.current = false;
+         },
+       });
+@@ -160,5 +156,5 @@ export function OnboardingOverlay() {
+       log.warn('Failed to load onboarding driver:', err);
+     }
+-  }, [onboardingCompleted, t, setOnboardingCompleted, setShowAddTaskPanel, isDevMode]);
++  }, [onboardingCompleted, t, setOnboardingCompleted, setShowAddTaskPanel]);
+ 
+   // 等待所有模态弹窗关闭后再启动引导
+diff --git a/src/components/SettingsPage.tsx b/src/components/SettingsPage.tsx
+index 8be0f48..b216395 100644
+--- a/src/components/SettingsPage.tsx
++++ b/src/components/SettingsPage.tsx
+@@ -7,5 +7,5 @@ import {
+   Settings2,
+   Download,
+-  Bug,
++  Monitor,
+   Info,
+   Menu,
+@@ -272,5 +272,5 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
+     }
+     items.push(
+-      { id: 'debug', icon: Bug, labelKey: 'debug.title' },
++      { id: 'debug', icon: Monitor, labelKey: 'debug.title' },
+       { id: 'about', icon: Info, labelKey: 'about.title' },
+     );
+diff --git a/src/components/settings/DebugSection.tsx b/src/components/settings/DebugSection.tsx
+index 8dcce33..e5688e2 100644
+--- a/src/components/settings/DebugSection.tsx
++++ b/src/components/settings/DebugSection.tsx
+@@ -2,6 +2,5 @@ import { useState, useEffect, useCallback } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import {
+-  Bug,
+-  RefreshCw,
++  Monitor,
+   FolderOpen,
+   ScrollText,
+@@ -27,8 +26,4 @@ export function DebugSection() {
+     projectInterface,
+     dataPath,
+-    devMode,
+-    setDevMode,
+-    saveDraw,
+-    setSaveDraw,
+     tcpCompatMode,
+     setTcpCompatMode,
+@@ -237,5 +232,5 @@ export function DebugSection() {
+     <section id="section-debug" className="space-y-4 scroll-mt-4">
+       <h2 className="text-sm font-semibold text-text-primary uppercase tracking-wider flex items-center gap-2">
+-        <Bug className="w-4 h-4" />
++        <Monitor className="w-4 h-4" />
+         {t('debug.title')}
+       </h2>
+@@ -357,28 +352,4 @@ export function DebugSection() {
+         </div>
+ 
+-        {/* 开发模式 */}
+-        <div className="flex items-center justify-between pt-4 border-t border-border">
+-          <div className="flex items-center gap-3">
+-            <RefreshCw className="w-5 h-5 text-accent" />
+-            <div>
+-              <span className="font-medium text-text-primary">{t('debug.devMode')}</span>
+-              <p className="text-xs text-text-muted mt-0.5">{t('debug.devModeHint')}</p>
+-            </div>
+-          </div>
+-          <SwitchButton value={devMode} onChange={(v) => setDevMode(v)} />
+-        </div>
+-
+-        {/* 保存调试图像 */}
+-        <div className="flex items-center justify-between pt-4 border-t border-border">
+-          <div className="flex items-center gap-3">
+-            <Bug className="w-5 h-5 text-accent" />
+-            <div>
+-              <span className="font-medium text-text-primary">{t('debug.saveDraw')}</span>
+-              <p className="text-xs text-text-muted mt-0.5">{t('debug.saveDrawHint')}</p>
+-            </div>
+-          </div>
+-          <SwitchButton value={saveDraw} onChange={(v) => setSaveDraw(v)} />
+-        </div>
+-
+         {/* 通信兼容模式 */}
+         <div className="flex items-center justify-between pt-4 border-t border-border">
+diff --git a/src/i18n/locales/en-US.ts b/src/i18n/locales/en-US.ts
+index 618631e..8fcd209 100644
+--- a/src/i18n/locales/en-US.ts
++++ b/src/i18n/locales/en-US.ts
+@@ -571,5 +571,5 @@ export default {
+   // Debug
+   debug: {
+-    title: 'Debug',
++    title: 'System and logs',
+     versions: 'Versions',
+     interfaceVersion: '{{name}} version',
+@@ -592,14 +592,8 @@ export default {
+     openLogDir: 'Open Log Dir',
+     exportLogs: 'Export Logs',
+-    exportLogsHint:
+-      'Pack logs and config into a zip archive, keeping newest debug images until it reaches about 24.5 MB; when "Save debug images" is on, vision images are also included',
++    exportLogsHint: 'Export logs, settings and recent screenshots. Remove personal information before sharing.',
+     exportingLogs: 'Exporting logs...',
+     logsExported: 'Logs exported',
+     exportLogsFailed: 'Failed to export logs',
+-    devMode: 'Developer Mode',
+-    devModeHint: 'Allow pressing F5 to refresh UI when enabled',
+-    saveDraw: 'Save Debug Images',
+-    saveDrawHint:
+-      'Save recognition and action debug images to log directory (auto-disabled on restart)',
+     tcpCompatMode: 'Communication Compat Mode',
+     tcpCompatModeHint:
+@@ -647,5 +641,5 @@ export default {
+     prev: 'Previous',
+     gotIt: 'Got it',
+-    skipDev: 'Skip (DEV)',
++    skip: 'Skip',
+   },
+ 
+diff --git a/src/i18n/locales/ja-JP.ts b/src/i18n/locales/ja-JP.ts
+index 25fe7f7..acacf67 100644
+--- a/src/i18n/locales/ja-JP.ts
++++ b/src/i18n/locales/ja-JP.ts
+@@ -569,5 +569,5 @@ export default {
+   // デバッグ
+   debug: {
+-    title: 'デバッグ',
++    title: 'システムとログ',
+     versions: 'バージョン情報',
+     interfaceVersion: '{{name}} バージョン',
+@@ -590,14 +590,8 @@ export default {
+     openLogDir: 'ログフォルダを開く',
+     exportLogs: 'ログをエクスポート',
+-    exportLogsHint:
+-      'ログと config を zip にまとめ、約 24.5 MB まで最新のデバッグ画像を自動で保持; 「デバッグ画像を保存」有効時は vision 画像も含める',
++    exportLogsHint: 'ログ、設定、最近のスクリーンショットを出力します。共有前に個人情報を削除してください。',
+     exportingLogs: 'ログをエクスポート中...',
+     logsExported: 'ログをエクスポートしました',
+     exportLogsFailed: 'ログのエクスポートに失敗しました',
+-    devMode: '開発者モード',
+-    devModeHint: '有効にすると F5 キーで UI をリフレッシュできます',
+-    saveDraw: 'デバッグ画像を保存',
+-    saveDrawHint:
+-      '認識と操作のデバッグ画像をログフォルダに保存します（再起動後は自動的にオフになります）',
+     tcpCompatMode: '通信互換モード',
+     tcpCompatModeHint:
+@@ -646,5 +640,5 @@ export default {
+     prev: '前へ',
+     gotIt: '了解しました',
+-    skipDev: 'スキップ (DEV)',
++    skip: 'スキップ',
+   },
+ 
+diff --git a/src/i18n/locales/ko-KR.ts b/src/i18n/locales/ko-KR.ts
+index 3740bcc..43355e5 100644
+--- a/src/i18n/locales/ko-KR.ts
++++ b/src/i18n/locales/ko-KR.ts
+@@ -560,5 +560,5 @@ export default {
+   // 디버그
+   debug: {
+-    title: '디버그',
++    title: '시스템 및 로그',
+     versions: '버전 정보',
+     interfaceVersion: '{{name}} 버전',
+@@ -581,14 +581,8 @@ export default {
+     openLogDir: '로그 폴더 열기',
+     exportLogs: '로그 내보내기',
+-    exportLogsHint:
+-      '로그와 config를 zip으로 묶고, 약 24.5 MB까지 최신 디버그 이미지를 자동으로 유지; "디버그 이미지 저장" 활성화 시 vision 이미지도 포함',
++    exportLogsHint: '로그, 설정 및 최근 스크린샷을 내보냅니다. 공유 전에 개인 정보를 삭제하세요.',
+     exportingLogs: '로그 내보내는 중...',
+     logsExported: '로그를 내보냈습니다',
+     exportLogsFailed: '로그 내보내기 실패',
+-    devMode: '개발자 모드',
+-    devModeHint: '활성화하면 F5 키로 UI를 새로고침할 수 있습니다',
+-    saveDraw: '디버그 이미지 저장',
+-    saveDrawHint:
+-      '인식 및 작업의 디버그 이미지를 로그 폴더에 저장합니다 (재시작 후 자동으로 비활성화됨)',
+     tcpCompatMode: '통신 호환 모드',
+     tcpCompatModeHint:
+@@ -634,5 +628,5 @@ export default {
+     prev: '이전',
+     gotIt: '알겠습니다',
+-    skipDev: '건너뛰기 (DEV)',
++    skip: '건너뛰기',
+   },
+ 
+diff --git a/src/i18n/locales/zh-CN.ts b/src/i18n/locales/zh-CN.ts
+index 6118b24..eaecc17 100644
+--- a/src/i18n/locales/zh-CN.ts
++++ b/src/i18n/locales/zh-CN.ts
+@@ -554,5 +554,5 @@ export default {
+   // 调试
+   debug: {
+-    title: '调试',
++    title: '系统与日志',
+     versions: '版本信息',
+     interfaceVersion: '{{name}} 版本',
+@@ -575,13 +575,8 @@ export default {
+     openLogDir: '打开日志目录',
+     exportLogs: '导出日志',
+-    exportLogsHint:
+-      '打包日志和 config，并按压缩包 24.5 MB 上限自动保留最近调试图片；开启「保存调试图像」时同时打包 vision 图片',
++    exportLogsHint: '导出日志、配置和近期截图。分享前请检查并遮盖个人信息。',
+     exportingLogs: '正在导出日志...',
+     logsExported: '日志已导出',
+     exportLogsFailed: '导出日志失败',
+-    devMode: '开发模式',
+-    devModeHint: '启用后允许按 F5 刷新 UI',
+-    saveDraw: '保存调试图像',
+-    saveDrawHint: '保存识别和操作的调试图像到日志目录（重启软件后自动关闭）',
+     tcpCompatMode: '通信兼容模式',
+     tcpCompatModeHint: '若启动任务后软件立即闪退，可尝试开启。仅限此情况使用，否则会影响运行效率',
+@@ -622,5 +617,5 @@ export default {
+     prev: '上一步',
+     gotIt: '知道了',
+-    skipDev: '跳过（DEV）',
++    skip: '跳过',
+   },
+ 
+diff --git a/src/i18n/locales/zh-TW.ts b/src/i18n/locales/zh-TW.ts
+index 9a3cdfc..3875400 100644
+--- a/src/i18n/locales/zh-TW.ts
++++ b/src/i18n/locales/zh-TW.ts
+@@ -550,5 +550,5 @@ export default {
+   // 除錯
+   debug: {
+-    title: '除錯',
++    title: '系統與日誌',
+     versions: '版本資訊',
+     interfaceVersion: '{{name}} 版本',
+@@ -571,13 +571,8 @@ export default {
+     openLogDir: '開啟日誌目錄',
+     exportLogs: '匯出日誌',
+-    exportLogsHint:
+-      '打包日誌與 config，並依 24.5 MB 上限自動保留最近的除錯圖片；開啟「儲存偵錯圖片」時同時打包 vision 圖片',
++    exportLogsHint: '匯出日誌、設定和近期截圖。分享前請檢查並遮蔽個人資訊。',
+     exportingLogs: '正在匯出日誌...',
+     logsExported: '日誌已匯出',
+     exportLogsFailed: '匯出日誌失敗',
+-    devMode: '開發模式',
+-    devModeHint: '啟用後允許按 F5 重新整理 UI',
+-    saveDraw: '儲存除錯圖像',
+-    saveDrawHint: '儲存識別和操作的除錯圖像到日誌目錄（重啟軟體後自動關閉）',
+     tcpCompatMode: '通訊相容模式',
+     tcpCompatModeHint: '若啟動任務後軟體立即閃退，可嘗試開啟。僅限此情況使用，否則會影響運行效率',
+@@ -618,5 +613,5 @@ export default {
+     prev: '上一步',
+     gotIt: '知道了',
+-    skipDev: '跳過（DEV）',
++    skip: '跳過',
+   },
+ 
+diff --git a/src/stores/appStore.ts b/src/stores/appStore.ts
+index 6a6c0cc..46db9ec 100644
+--- a/src/stores/appStore.ts
++++ b/src/stores/appStore.ts
+@@ -1,5 +1,4 @@
+ import i18n, { getInterfaceLangKey, setLanguage as setI18nLanguage } from '@/i18n';
+ import { saveConfig } from '@/services/configService';
+-import { maaService } from '@/services/maaService';
+ import { isTelemetryBlockedByBuild, setTelemetryEnabled } from '@/services/telemetryService';
+ import {
+@@ -361,16 +360,4 @@ export const useAppStore = create<AppState>()(
+     setSettingsTargetSection: (section) => set({ settingsTargetSection: section }),
+ 
+-    // 调试选项（不落盘，每次启动默认关闭）
+-    saveDraw: false,
+-    setSaveDraw: async (enabled) => {
+-      set({ saveDraw: enabled });
+-      // 调用 MaaFramework API 设置全局选项
+-      try {
+-        await maaService.setSaveDraw(enabled);
+-      } catch (err) {
+-        loggers.app.error('设置保存调试图像失败:', err);
+-      }
+-    },
+-
+     // Interface 数据
+     projectInterface: null,
+@@ -1512,5 +1499,4 @@ export const useAppStore = create<AppState>()(
+           defaultScreenshotFrameRate,
+         welcomeShownHash: config.settings.welcomeShownHash ?? '',
+-        devMode: config.settings.devMode ?? false,
+         tcpCompatMode: config.settings.tcpCompatMode ?? false,
+         allowLanAccess: config.settings.allowLanAccess ?? false,
+@@ -2013,7 +1999,4 @@ export const useAppStore = create<AppState>()(
+     setWelcomeShownHash: (hash) => set({ welcomeShownHash: hash }),
+ 
+-    // 开发模式
+-    devMode: false,
+-    setDevMode: (devMode) => set({ devMode }),
+ 
+     // 通信兼容模式
+@@ -2478,5 +2461,4 @@ function generateConfig(): MxuConfig {
+           proxy: state.proxySettings,
+           welcomeShownHash: state.welcomeShownHash,
+-          devMode: state.devMode,
+           tcpCompatMode: state.tcpCompatMode,
+           allowLanAccess: state.allowLanAccess,
+@@ -2557,5 +2539,4 @@ useAppStore.subscribe(
+     proxySettings: state.proxySettings,
+     welcomeShownHash: state.welcomeShownHash,
+-    devMode: state.devMode,
+     tcpCompatMode: state.tcpCompatMode,
+     allowLanAccess: state.allowLanAccess,
+diff --git a/src/stores/types.ts b/src/stores/types.ts
+index 6ba8cf3..ffae676 100644
+--- a/src/stores/types.ts
++++ b/src/stores/types.ts
+@@ -141,8 +141,4 @@ export interface AppState {
+   setSettingsTargetSection: (section: string | null) => void;
+ 
+-  // 调试选项（不落盘，每次启动默认关闭）
+-  saveDraw: boolean;
+-  setSaveDraw: (enabled: boolean) => void;
+-
+   // Interface 数据
+   projectInterface: ProjectInterface | null;
+@@ -399,8 +395,4 @@ export interface AppState {
+   setWelcomeShownHash: (hash: string) => void;
+ 
+-  // 开发模式
+-  devMode: boolean;
+-  setDevMode: (devMode: boolean) => void;
+-
+   // 通信兼容模式
+   tcpCompatMode: boolean;
+diff --git a/src/types/config.ts b/src/types/config.ts
+index c3717c1..0aeb776 100644
+--- a/src/types/config.ts
++++ b/src/types/config.ts
+@@ -158,5 +158,4 @@ export interface AppSettings {
+   rightPanelCollapsed?: boolean; // 右侧面板是否折叠
+   addTaskPanelHeight?: number; // 添加任务面板高度
+-  devMode?: boolean; // 开发模式，启用后允许 F5 刷新 UI
+   onboardingCompleted?: boolean; // 新用户引导是否已完成
+   hotkeys?: HotkeySettings; // 快捷键设置
+diff --git a/src/utils/runtimeLogPersistence.ts b/src/utils/runtimeLogPersistence.ts
+index 9ccf0a6..dea39c4 100644
+--- a/src/utils/runtimeLogPersistence.ts
++++ b/src/utils/runtimeLogPersistence.ts
+@@ -7,5 +7,5 @@ const STORAGE_WRITE_DEBOUNCE_MS = 250;
+ 
+ let pendingPersistedLogsPayload: string | null = null;
+-let pendingPersistedLogsTimeout: ReturnType<typeof window.setTimeout> | null = null;
++let pendingPersistedLogsTimeout: number | null = null;
+ let pendingPersistedLogsIdleCallback: number | null = null;
+ 

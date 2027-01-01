@@ -10,8 +10,10 @@ import numpy as np
 
 GUARDS = frozenset(("StoryMainPrompt", "StoryEventPrompt", "StoryBattlePrompt"))
 # 只有战斗开始或实际结算才能重置同名剧情。翻页、重新点 NEW 和转场重试都不算通关。
-MILESTONES = frozenset(("StartBattle_Auto_Main_Story", "StartBattle_Auto_Event_Story",
-                        "CheckBattleFinish_Auto_Main_Story", "CheckBattleFinish_Auto_Event_Story"))
+MILESTONES = frozenset((
+    "StartBattle_Auto_Main_Story", "StartBattle_Auto_Event_Story", "StartBattleCheckIfAtBattleLevel_Auto_Battle_Only",
+    "CheckBattleFinish_Auto_Main_Story", "CheckBattleFinish_Auto_Event_Story", "CheckBattleFinish_Auto_Battle_Only",
+))
 
 
 def summary_ink(frame: np.ndarray) -> np.ndarray:

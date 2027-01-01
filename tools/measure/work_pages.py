@@ -104,7 +104,8 @@ def measure_last_scroll(*, recovered: bool = False):
     if [p.name[:3] for p in paths] != [f"{i:03d}" for i in range(8, 20 if recovered else 18, 2)]:
         raise ValueError("缺少原始单次进页的扫描帧")
     notes, visits = [], []
-    state = Dispatch(5, notes.append)
+    # 历史录像在扫描期间没有空队帧。用只读列表路径复核末屏，不插入预览动作。
+    state = Dispatch(5, notes.append, quick=True)
     replay = paths if recovered else [*paths, paths[-1]]
     for i, path in enumerate(replay):
         image = read(path)
@@ -123,6 +124,27 @@ def measure_last_scroll(*, recovered: bool = False):
             "new": state.sent, "notes": notes}
 
 
+def measure_tail(attempt: int = 35):
+    """35 组末屏完整行存在 1/4 双重重叠。只用截断行给出的后继指纹消歧。"""
+    from work.dispatch import Dispatch
+
+    folder = EVIDENCE / f"guild-20261229/{attempt}-work-half-frames"
+    state = Dispatch(6, lambda _: None, quick=True)
+    result = []
+    for path in sorted(folder.glob("*-DispatchScan.png")):
+        pic = read(path)
+        rows = vision.read_rows(pic)
+        state.trailing_partial = vision.has_trailing_partial(pic, rows)
+        state.tail = vision.trailing_sample(pic, rows)
+        trace = {"frame": path.name, "tops": [row.top for row in rows], "hint": state.tail is not None}
+        if state.tails and state.tails[-1]:
+            trace["amount_visible"] = state.tails[-1].count is not None
+            trace["next_matches"] = [i for i, row in enumerate(rows) if state.tails[-1].matches(row.sample)]
+        trace["next"] = state.scan(rows)
+        result.append(trace)
+    return {"scans": result, "rows": len(state.board), "running": state.running}
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -130,8 +152,11 @@ if __name__ == "__main__":
     mode.add_argument("--refresh", action="store_true", help="量取换日后 14 行清单的定位偏差")
     mode.add_argument("--last-scroll", action="store_true", help="复核末屏短距离移动和模拟复读")
     mode.add_argument("--settled", action="store_true", help="复核第 46 组末屏滑动后的真实复读")
+    mode.add_argument("--tail", action="store_true", help="复核月卡列表末屏的重叠候选和残行指纹")
     args = parser.parse_args()
-    if args.last_scroll or args.settled:
+    if args.tail:
+        result = [measure_tail(i) for i in (35, 37)]
+    elif args.last_scroll or args.settled:
         result = measure_last_scroll(recovered=args.settled)
     else:
         result = measure_refresh() if args.refresh else measure()

@@ -19,6 +19,16 @@ FONTS = dict(zh_CN="msyhbd.ttc", zh_TW="msjhbd.ttc", en_US="segoeuib.ttf",
 NODES = ("EventFarmDeclinePass", "PassUpperLabel", "PassLowerLabel")
 
 
+def draw_label(pen, roi, label, font_path, size, background, ink):
+    x, y, width, height = roi
+    font = ImageFont.truetype(str(font_path), size)
+    while font.getlength(label) > width - 6 and size > 12:
+        size -= 1
+        font = ImageFont.truetype(str(font_path), size)
+    pen.rectangle((x, y, x + width - 1, y + height - 1), fill=background)
+    pen.text((x + width // 2, y + height // 2), label, anchor="mm", fill=ink, font=font)
+
+
 def render(directory: Path, font_dir: Path):
     with SOURCE.open(encoding="utf-8-sig", newline="") as stream:
         table = {r["key"]: r for r in csv.DictReader(stream)}
@@ -34,23 +44,18 @@ def render(directory: Path, font_dir: Path):
             img = Image.new("RGB", (720, 1280), (36, 35, 44))
             pen = ImageDraw.Draw(img)
 
-            def text_in(node, word, size, background, ink):
-                x, y, w, h = definitions[node + "Base"]["recognition"]["param"]["roi"]
-                label = table[word][locale]
-                font = ImageFont.truetype(str(font_dir / file), size)
-                while font.getlength(label) > w - 6 and size > 12:
-                    size -= 1
-                    font = ImageFont.truetype(str(font_dir / file), size)
-                pen.rectangle((x, y, x+w-1, y+h-1), fill=background)
-                pen.text((x+w//2, y+h//2), label, anchor="mm", fill=ink, font=font)
-
-            text_in("EventFarmBuyTitle", "MonthPass" if case == "other_title" else "EventFarmBuyTitle",
-                    30, "#5e176f", "white")
-            text_in("EventFarmCancelLabel", "confirm" if case == "confirm" else "cancel",
-                    25, "#ede5db", "#1b1915")
             upper = case == "ok"
-            for target, active in (("PassUpperLabel", upper), ("PassLowerLabel", not upper)):
-                text_in(target, "PassClaim" if active else "PassClaimed", button_size, "#ffdc41", "#181410")
+            labels = (
+                ("EventFarmBuyTitle", "MonthPass" if case == "other_title" else "EventFarmBuyTitle",
+                 30, "#5e176f", "white"),
+                ("EventFarmCancelLabel", "confirm" if case == "confirm" else "cancel",
+                 25, "#ede5db", "#1b1915"),
+                ("PassUpperLabel", "PassClaim" if upper else "PassClaimed", button_size, "#ffdc41", "#181410"),
+                ("PassLowerLabel", "PassClaimed" if upper else "PassClaim", button_size, "#ffdc41", "#181410"),
+            )
+            for node, word, size, background, ink in labels:
+                roi = definitions[node + "Base"]["recognition"]["param"]["roi"]
+                draw_label(pen, roi, table[word][locale], font_dir / file, size, background, ink)
             path = directory / f"{locale}-{case}-{button_size}.png"
             img.save(path, compress_level=1)
             cases[path] = dict(zip(NODES, (case == "ok", upper, not upper)))

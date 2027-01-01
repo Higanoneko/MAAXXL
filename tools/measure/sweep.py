@@ -59,7 +59,7 @@ def material_numbers(paths, standard=False):
         labels = ["BattleMaterialBalance", "SweepOne"]
         labels += [f"Material{field}{suffix}" for field in FIELDS for suffix in ("Before", "After")]
     rows = {p.as_posix(): {} for p in paths}
-    for row in probe(labels, paths):
+    for row in probe(labels, paths, readouts=Path(__file__).with_name("data") / "sweep.json"):
         best = row["detail"].get("best")
         rows[row["image"]][row["node"]] = {
             "hit": row["hit"], "text": best["text"] if best else "",

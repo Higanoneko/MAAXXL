@@ -75,7 +75,24 @@
         },
         "timeout": 9000
     },
-    "BattleRefillCancel": {
+    "BattleRefillGemArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/refill_arrow.png"],
+                "roi": [326, 519, 68, 58],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 9000
+    },
+    "BattleRefillGemPanel": {
+        "recognition": {"type": "And", "param": {"all_of": ["BattleRefillGemArrow", "GemDialogCancel"], "box_index": 1}},
+        "timeout": 9000,
+        "desc": "公共导航额外核实补能箭头，取消键与任务内提示复用全屏搜索。"
+    },
+    "BattleRefillDrinkPanel": {
         "recognition": {
             "type": "And",
             "param": {
@@ -88,6 +105,16 @@
                     "BattleRefillDecline"
                 ],
                 "box_index": 5
+            }
+        },
+        "timeout": 9000,
+        "desc": "药剂弹窗的闪电图标、箭头和双键，只返回左侧取消键。"
+    },
+    "BattleRefillCancel": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["BattleRefillGemPanel", "BattleRefillDrinkPanel"]
             }
         },
         "timeout": 9000,
@@ -109,7 +136,7 @@
                 "display": ["log", "toast"]
             }
         },
-        "desc": "识别两行能量、兑换箭头和双键，只点左侧取消。公共导航可回跳。",
+        "desc": "两种补充能量弹窗均只点左侧取消。公共导航可回跳。",
         "next": ["BattleRefillDismissed"]
     },
     "BattleRefillDismissed": {
@@ -359,7 +386,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleBothLow",
@@ -376,7 +403,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleNoAttempts",
@@ -393,7 +420,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleNoEnergy",
@@ -410,7 +437,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleBothLow",
@@ -427,7 +454,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleNoAttempts",
@@ -444,7 +471,7 @@
             }
         },
         "timeout": 9000,
-        "next": ["CheckHomepage_Template"],
+        "next": ["WorkshopReturn", "CheckHomepage_Template"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.BattleNoEnergy",

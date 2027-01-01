@@ -3,6 +3,7 @@
         "timeout": 15000,
         "rate_limit": 250,
         "next": [
+            "SessionPendingGem",
             "[JumpBack]TaskStartHome",
             "[JumpBack]SessionOpen",
             "SessionPlanBegin",
@@ -15,7 +16,7 @@
     "SessionXP": {
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionXPDecide", "SessionResumeXP"],
+        "next": ["SessionExchangeGem", "SessionXPDecide", "SessionResumeXP"],
         "desc": "请先手动打开目标舱室。仅在本舱抽牌，可继续未完成的牌局，结束不回主页。",
         "focus": {
             "Node.Action.Starting": {
@@ -117,11 +118,7 @@
             }
         },
         "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 240,
-            "target": [0, 1175, 720, 80],
-            "timeout": 2000
-        }
+        "post_wait_freezes": {"time": 1500, "target": [363, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
     },
     "SessionFirstEdge": {
         "recognition": {
@@ -455,12 +452,14 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionDailyGem", "SessionDailyExchange", "SessionDailyEmpty", "SessionDailyPlay"],
-        "post_wait_freezes": {
-            "time": 250,
-            "target": [270, 1186, 184, 53],
-            "timeout": 2400
-        }
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [393, 1200, 44, 20], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["SessionExchangeGem", "SessionDailyGem", "SessionDailyExchange", "SessionDailyEmpty", "SessionDailyPlay"]
     },
     "SessionDailyGem": {
         "recognition": {
@@ -502,7 +501,7 @@
         },
         "timeout": 75000,
         "rate_limit": 250,
-        "next": ["SessionRound1", "SessionAccelerate", "SessionCloseGame"],
+        "next": ["SessionExchangeGem", "SessionRound1", "SessionAccelerate", "SessionCloseGame"],
         "action": {
             "type": "Click",
             "param": {
@@ -522,12 +521,14 @@
         },
         "timeout": 5200,
         "rate_limit": 250,
-        "next": ["SessionXPComplete", "SessionXPGem", "SessionXPAttempt", "SessionXPLimit"],
-        "post_wait_freezes": {
-            "time": 250,
-            "target": [270, 1186, 184, 53],
-            "timeout": 2400
-        }
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [393, 1200, 44, 20], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["SessionExchangeGem", "SessionXPComplete", "SessionXPGem", "SessionXPAttempt", "SessionXPLimit"]
     },
     "SessionXPGem": {
         "recognition": {
@@ -590,7 +591,7 @@
         },
         "timeout": 75000,
         "rate_limit": 250,
-        "next": ["SessionRound1", "SessionCloseGame"],
+        "next": ["SessionExchangeGem", "SessionRound1", "SessionCloseGame"],
         "action": {
             "type": "Click",
             "param": {
@@ -922,33 +923,6 @@
         },
         "timeout": 9000
     },
-    "SessionResumeDaily": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["SessionInGame"],
-                "box_index": 0
-            }
-        },
-        "timeout": 75000,
-        "rate_limit": 250,
-        "next": [
-            "SessionRound1",
-            "SessionRound2",
-            "SessionRound3",
-            "SessionCloseGame",
-            "[JumpBack]SessionOutfit",
-            "[JumpBack]SessionDismissOutfit",
-            "[JumpBack]SessionDeclineMemory",
-            "[JumpBack]SessionDismissLevel",
-            "[Anchor]SessionGameReturn"
-        ],
-        "enabled": true,
-        "anchor": {
-            "SessionGameReturn": "SessionLeave",
-            "SessionExchangeReturn": "SessionLeave"
-        }
-    },
     "SessionResumeXP": {
         "recognition": {
             "type": "And",
@@ -1240,37 +1214,13 @@
         "timeout": 9000
     },
     "SessionExchangeGem": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
-                "roi": [156, 482, 400, 262],
-                "method": 10001,
-                "threshold": 0.88
-            }
-        },
-        "timeout": 9000
-    },
-    "SessionWalletGem": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": ["daily/market_currency_diamond.png", "daily/daily_market_diamond_item.png", "goods/diamond.png"],
-                "roi": [544, 73, 76, 63],
-                "method": 10001,
-                "threshold": 0.88
-            }
-        },
-        "timeout": 9000
-    },
-    "SessionGemVisible": {
-        "recognition": {
-            "type": "Or",
-            "param": {
-                "any_of": ["SessionExchangeGem", "SessionWalletGem"]
-            }
-        },
-        "timeout": 9000
+        "recognition": {"type": "And", "param": {"all_of": ["GemDialog"]}},
+        "timeout": 3500,
+        "desc": "用券弹窗变成虹石时只取消，不需要紫券图标、旧布局或顶栏余额。",
+        "rate_limit": 200,
+        "anchor": {"GemDialogReturn": "SessionExchangeEnd"},
+        "next": ["GemDialogCancel"],
+        "on_error": []
     },
     "SessionExchangePanel": {
         "recognition": {
@@ -1322,36 +1272,6 @@
         },
         "timeout": 9000
     },
-    "SessionExchangeGemCancel": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["SessionExchangePanel", "SessionGemVisible"],
-                "box_index": 0
-            }
-        },
-        "timeout": 15000,
-        "rate_limit": 250,
-        "next": ["[Anchor]SessionExchangeReturn"],
-        "action": {
-            "type": "Click",
-            "param": {
-                "target_method": "Center"
-            }
-        },
-        "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 240,
-            "target": [0, 1175, 720, 80],
-            "timeout": 2000
-        },
-        "focus": {
-            "Node.Action.Starting": {
-                "content": "$focus.SessionExchangeGemCancel",
-                "display": ["log", "toast"]
-            }
-        }
-    },
     "SessionExchangeUnknown": {
         "recognition": {
             "type": "And",
@@ -1392,13 +1312,15 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionExchangeGemCancel", "SessionDailyVoucher", "SessionExchangeUnknown"],
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [145, 403, 427, 394],
-            "timeout": 2800
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [431, 707, 63, 40], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
         },
-        "desc": "兑换框有缩放动画。先等两列稳定，再用下一帧重新确认所有图标及价格。"
+        "next": ["SessionExchangeGem", "SessionDailyVoucher", "SessionExchangeUnknown"],
+        "desc": "等紫券费用区稳定，再用下一帧复核两列图标、价格与虹石提示。"
     },
     "SessionDailyExchange": {
         "recognition": {
@@ -1410,7 +1332,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionDailyInspectExchange"],
+        "next": ["SessionExchangeGem", "SessionDailyInspectExchange"],
         "action": {
             "type": "Click",
             "param": {
@@ -1431,7 +1353,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionDailyGotOne"],
+        "next": ["SessionExchangeRemaining", "SessionExchangeGem", "SessionDailyGotOne"],
         "action": {
             "type": "Click",
             "param": {
@@ -1439,7 +1361,8 @@
             }
         },
         "max_hit": 1,
-        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。"
+        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。",
+        "anchor": {"SessionVoucherGem": "SessionDailyGem", "SessionVoucherPlay": "SessionDailyPlay"}
     },
     "SessionDailyGotOne": {
         "recognition": {
@@ -1451,19 +1374,39 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionDailyGem", "SessionDailyPlay"],
+        "anchor": {
+            "SessionVoucherGem": "SessionDailyGem",
+            "SessionVoucherPlay": "SessionDailyPlay"
+        },
+        "next": ["SessionAfterVoucher"],
         "action": {
             "type": "Click",
             "param": {
                 "target_method": "Center"
             }
         },
-        "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 240,
-            "target": [0, 1175, 720, 80],
-            "timeout": 2000
-        }
+        "max_hit": 1
+    },
+    "SessionAfterVoucher": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionControls"],
+                "box_index": 0
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [393, 1200, 44, 20], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["[Anchor]SessionVoucherGem", "[Anchor]SessionVoucherPlay"],
+        "on_error": [],
+        "desc": "已确认兑换成功。回舱等费用稳定后只核对虹石和本次 PLAY，不再兑换，也不重复计算 XP 局数。"
     },
     "SessionXPInspectExchange": {
         "recognition": {
@@ -1475,13 +1418,15 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionExchangeGemCancel", "SessionXPVoucher", "SessionExchangeUnknown"],
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [145, 403, 427, 394],
-            "timeout": 2800
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [431, 707, 63, 40], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
         },
-        "desc": "兑换框有缩放动画。先等两列稳定，再用下一帧重新确认所有图标及价格。"
+        "next": ["SessionExchangeGem", "SessionXPVoucher", "SessionExchangeUnknown"],
+        "desc": "等紫券费用区稳定，再用下一帧复核两列图标、价格与虹石提示。"
     },
     "SessionXPExchange": {
         "recognition": {
@@ -1493,7 +1438,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionXPInspectExchange"],
+        "next": ["SessionExchangeGem", "SessionXPInspectExchange"],
         "action": {
             "type": "Click",
             "param": {
@@ -1513,14 +1458,15 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionXPGotOne"],
+        "next": ["SessionExchangeRemaining", "SessionExchangeGem", "SessionXPGotOne"],
         "action": {
             "type": "Click",
             "param": {
                 "target_method": "Center"
             }
         },
-        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。"
+        "desc": "只提交一次。确认键会留在原处，必须等到持有 PLAY 变成 1 才退出。",
+        "anchor": {"SessionVoucherGem": "SessionXPGem", "SessionVoucherPlay": "SessionXPPlay"}
     },
     "SessionXPGotOne": {
         "recognition": {
@@ -1532,17 +1478,16 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionXPGem", "SessionXPPlay"],
+        "anchor": {
+            "SessionVoucherGem": "SessionXPGem",
+            "SessionVoucherPlay": "SessionXPPlay"
+        },
+        "next": ["SessionAfterVoucher"],
         "action": {
             "type": "Click",
             "param": {
                 "target_method": "Center"
             }
-        },
-        "post_wait_freezes": {
-            "time": 240,
-            "target": [0, 1175, 720, 80],
-            "timeout": 2000
         }
     },
     "SessionFastFlag": {
@@ -1689,7 +1634,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SessionXPGem", "SessionXPExchange", "SessionXPEmpty", "SessionXPPlay"],
+        "next": ["SessionExchangeGem", "SessionXPGem", "SessionXPExchange", "SessionXPEmpty", "SessionXPPlay"],
         "desc": "先核对抽牌按钮，再检查本局是否需要兑换。PI 的局数上限加在这里，耗尽后不得多换券。"
     },
     "SessionDrawLabelBase": {
@@ -2123,5 +2068,43 @@
         },
         "timeout": 10000,
         "rate_limit": 250
+    },
+    "SessionExchangeEnd": {
+        "timeout": 10000,
+        "next": [
+            "[Anchor]SessionExchangeReturn"
+        ]
+    },
+    "SessionExchangeRemaining": {
+        "desc": "最后一张券已到账且新报价变成虹石。先取消，再复核舱室内的 PLAY。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionExchangeGotOne", "GemDialog"]
+            }
+        },
+        "timeout": 3500,
+        "rate_limit": 200,
+        "anchor": {
+            "GemDialogReturn": "SessionAfterVoucher"
+        },
+        "next": ["GemDialogCancel"],
+        "on_error": []
+    },
+    "SessionPendingGem": {
+        "desc": "启动日常时已有付费窗口，需先辨认培欲房间背景，再取消并退出。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SessionDimLink", "GemDialog"]
+            }
+        },
+        "timeout": 3500,
+        "rate_limit": 200,
+        "anchor": {
+            "GemDialogReturn": "CheckHomepage_Template"
+        },
+        "next": ["GemDialogCancel"],
+        "on_error": []
     }
 }

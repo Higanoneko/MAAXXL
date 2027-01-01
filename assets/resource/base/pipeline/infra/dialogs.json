@@ -1,0 +1,132 @@
+{
+    "DialogOutline": {
+        "desc": "全屏寻找从紫到青绿的连通外框，返回实际大小。HSV 范围和像素数见 tools/measure/dialogs.py。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 0, 720, 1280],
+                "method": 40,
+                "lower": [75, 85, 126],
+                "upper": [155, 255, 255],
+                "connected": true,
+                "count": 18000,
+                "order_by": "Area"
+            }
+        },
+        "timeout": 3000
+    },
+    "DialogFrame": {
+        "desc": "先查左框线与取消键之间的青绿色底边，再查紫色标题棋格。先排除挑战菜单的窄卡片，避开速通滑条。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "DialogOutline",
+                    {
+                        "sub_name": "DialogBottom",
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": "DialogOutline",
+                                "roi_offset": [16, 0, -480, 0],
+                                "method": 4,
+                                "lower": [0, 204, 123],
+                                "upper": [18, 240, 161],
+                                "connected": true,
+                                "count": 260
+                            }
+                        }
+                    },
+                    {
+                        "sub_name": "DialogHeading",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "roi": "DialogOutline",
+                                "roi_offset": [48, -6, -464, 6],
+                                "template": ["work/auto_header.png"],
+                                "method": 10001,
+                                "threshold": 0.94
+                            }
+                        }
+                    }
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 3000
+    },
+    "GemDialog": {
+        "desc": "只在补给、兑换、刷关和刷新等禁止付虹石的分支中使用。框内只认图标，不读价格。命中后只允许重新定位取消键。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "DialogFrame",
+                    {
+                        "sub_name": "DialogGem",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "roi": "DialogFrame",
+                                "roi_offset": [7, 0, -14, -7],
+                                "template": [
+                                    "battle/refill_gem.png",
+                                    "daily/market_currency_diamond.png",
+                                    "daily/daily_market_diamond_item.png",
+                                    "goods/diamond.png"
+                                ],
+                                "method": 10001,
+                                "threshold": 0.89
+                            }
+                        }
+                    }
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 3500,
+        "rate_limit": 200,
+        "anchor": {"GemDialogReturn": "CheckHomepage_Template"},
+        "next": ["GemDialogCancel"],
+        "on_error": []
+    },
+    "DialogCancelAnywhere": {
+        "desc": "全屏搜索白色取消键的绿色折角，不依赖文字和固定纵坐标。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [0, 0, 720, 1280],
+                "template": ["navigation/cancel.png"],
+                "method": 10001,
+                "threshold": 0.955
+            }
+        },
+        "timeout": 3000
+    },
+    "GemDialogCancel": {
+        "desc": "新帧仍是虹石弹窗才搜索取消。候选必须唯一、属于当前弹框。找不到就停止，不回落到确认或重试提交。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GemDialog",
+                    {
+                        "sub_name": "DialogCancel",
+                        "recognition": {
+                            "type": "Custom",
+                            "param": {"custom_recognition": "Flow.DialogCancel", "roi": "GemDialog"}
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 10000,
+        "rate_limit": 200,
+        "next": ["[Anchor]GemDialogReturn"],
+        "on_error": [],
+        "focus": {"Node.Action.Starting": {"content": "$focus.GemDialogCancel", "display": ["log", "toast"]}}
+    }
+}

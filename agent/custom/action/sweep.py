@@ -2,6 +2,7 @@
 from maa.custom_action import CustomAction
 
 from battle.sweep import MATERIAL, TRACK_Y, slider_x
+from utils.routing import selected_next
 from utils.session import session_of
 from utils.status import Status
 
@@ -13,8 +14,9 @@ class SweepRoute(CustomAction):
         state = session_of(argv.task_detail.task_id)
         plan = state.sweep
         try:
-            if not plan or plan.route not in context.get_node_data(argv.node_name)["attach"]["routes"]:
+            if not plan:
                 raise ValueError("速通调整路径无效")
+            choices = selected_next(context.get_node_data(argv.node_name)["attach"], plan.route)
             patch = {}
             if plan.ready:
                 # 已占一次 FarmReserve。让本批的额外场数同样占用速通、逐场共享的剩余名额。
@@ -28,7 +30,7 @@ class SweepRoute(CustomAction):
                 }}}
             if patch and not context.override_pipeline(patch):
                 raise ValueError("速通场数设置失败")
-            if not context.override_next(argv.node_name, [plan.route]):
+            if not context.override_next(argv.node_name, choices):
                 raise ValueError("速通分流失败")
             if plan.ready and plan.panel.origin in MATERIAL:
                 # 成功提交并看到结果之前，Pipeline 不允许返回准备页重试。

@@ -1,0 +1,188 @@
+{
+    "DispatchPickOpen": {
+        "desc": "从目标空队打开编辑页。等六列候选卡区域停止移动，再核实首排、条件和空槽。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "post_wait_freezes": {
+            "target": [25, 758, 670, 405],
+            "time": 360,
+            "rate_limit": 90,
+            "timeout": 2250,
+            "method": 5,
+            "threshold": 0.98
+        },
+        "next": [
+            "DispatchPickRead"
+        ],
+        "max_hit": 75
+    },
+    "DispatchPickRead": {
+        "desc": "两班先读可用卡，再按主奖档位逐档分配同人双箭头和黄箭头。M、L 提供加成，XL、XXL 只补必要条件。仅选当前任务已见的卡，每步复核头像、箭头和绿字。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Work.Route"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "on_error": ["DispatchPickStale", "FlowRetryFirst"],
+        "next": [
+            "DispatchPickMember",
+            "DispatchPickMore",
+            "DispatchPickTop",
+            "DispatchPickConfirm",
+            "DispatchPickCancel"
+        ],
+        "max_hit": 1600,
+        "attach": {
+            "routes": [
+                "DispatchPickMember",
+                "DispatchPickMore",
+                "DispatchPickTop",
+                "DispatchPickConfirm",
+                "DispatchPickCancel"
+            ]
+        }
+    },
+    "DispatchPickStale": {
+        "desc": "只处理分班时首张卡一直无法复核的空队。必须是原窗口且从未点击成员，取消节点再核一次。其他超时仍走通用复核。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": ["DispatchPickCancel"]
+    },
+    "DispatchPickMember": {
+        "desc": "在原窗口、原列复核同一张未选的卡。回弹后连续两帧确认卡面和新位置，再按当前坐标点击。下一步仍要核对入座。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": [
+            "DispatchPickRead"
+        ],
+        "max_hit": 550
+    },
+    "DispatchPickMore": {
+        "desc": "首排登记后再核对一次卡位和内容，从第三、四列之间上滑。每次翻排后都等连续两帧一致。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [358, 1105],
+                "end": [358, 950],
+                "duration": 800
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": [
+            "DispatchPickRead"
+        ],
+        "max_hit": 680
+    },
+    "DispatchPickTop": {
+        "desc": "开窗偏离顶部时先回顶一次再读首排。选人中按卡面找回上排待选伙伴。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [358, 802],
+                "end": [358, 1120],
+                "duration": 330
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": [
+            "DispatchPickRead"
+        ],
+        "max_hit": 340
+    },
+    "DispatchPickConfirm": {
+        "desc": "仅在白黄双键和绿字同时出现时确认预览。此处与派遣坐标相同，禁止复按。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": [
+            "DispatchFilled"
+        ],
+        "max_hit": 75
+    },
+    "DispatchPickCancel": {
+        "desc": "观察结束或组合不可信时取消。双班只回到原空队并返回列表，其他模式可尝试单项系统编队。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 90,
+        "next": [
+            "DispatchLeaveTeam",
+            "DispatchForm"
+        ],
+        "max_hit": 75
+    }
+}

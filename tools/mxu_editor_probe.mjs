@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const textOnly = new Set(["普通碎片", "限时金酒铃礼包"]);
+
 function excerpt(source, start, end) {
   const a = source.indexOf(start);
   const b = source.indexOf(end, a + start.length);
@@ -19,7 +21,11 @@ export function stageEditor(work, src, base, pi) {
     if (!["checkbox", "input"].includes(opt.type)) continue;
     keys.push(key);
     for (const item of opt.cases || []) {
-      assert.match(item.icon, /^\.\/resource\/base\/image\/market\/items\/[a-zA-Z0-9_-]+\.png$/u);
+      if (textOnly.has(key)) {
+        assert.equal(item.icon, undefined, key);
+        continue;
+      }
+      assert.match(item.icon, /^\.\/resource\/base\/image\/market\/(?:items|event|fragment\/xxl)\/[\p{L}0-9_-]+(?:\.[\p{L}0-9_-]+)*\.png$/u);
       images["MAAXXL/" + item.icon.slice(2)] = readFileSync(join(base, item.icon)).toString("base64");
     }
   }
@@ -73,7 +79,7 @@ export async function checkEditor(page, work, ctx, path) {
   await page.evaluate((v) => { window.ctx = v; }, ctx);
   await page.addScriptTag({ path: join(work, "Editor.js") });
   await page.locator("main img").first().waitFor();
-  const count = keys.reduce((n, key) => n + (pi.option[key].cases?.length || 0), 0);
+  const count = keys.reduce((n, key) => n + (pi.option[key].cases?.filter(c => c.icon).length || 0), 0);
   await page.waitForFunction((count) => document.querySelectorAll("main img").length === count, count);
   await page.locator("main img").evaluateAll((nodes) => Promise.all(nodes.map((n) => n.decode())));
   await page.evaluate(() => document.fonts.ready);
@@ -88,17 +94,40 @@ export async function checkEditor(page, work, ctx, path) {
       const rows = await buttons.evaluateAll((els) => els.map((b) => {
         const img = b.querySelector("img");
         return { label: b.title, on: b.getAttribute("aria-pressed") === "true",
-          size: img.naturalWidth, data: img.src, visible: img.clientWidth > 0 && img.clientHeight > 0 };
+          size: img?.naturalWidth, data: img?.src, visible: img?.clientWidth > 0 && img?.clientHeight > 0 };
       }));
       assert.equal(rows.length, opt.cases.length);
       for (const [i, item] of opt.cases.entries()) {
         const row = rows[i];
         assert.equal(row.label, title(item.label));
         assert.equal(row.on, opt.default_case.includes(item.name));
+        if (!item.icon) {
+          assert(textOnly.has(key) && !row.visible, key);
+          continue;
+        }
         assert(row.visible && row.size > 0 && row.data === "data:image/png;base64," + images["MAAXXL/" + item.icon.slice(2)]);
         report.pictures++;
       }
       report.defaults[key] = rows.filter((r) => r.on).map((r) => r.label);
+      if (key === "限时金酒铃礼包") assert.deepEqual(opt.default_case, ["0"]);
+      if (key === "XXL角色碎片") {
+        assert.equal(await root.locator("input").count(), 0);
+        assert.deepEqual(report.defaults[key], []);
+        if (language === "zh_cn") {
+          await root.screenshot({ path: path.replace(/\.png$/, "-shards.png"), animations: "disabled" });
+        }
+        const pair = ["10425", "10446"];
+        const indexes = pair.map(id => opt.cases.findIndex(c => c.name === id));
+        assert(indexes.every(i => i >= 0));
+        const selected = () => page.evaluate(k => window.changes[k].caseNames, key);
+        for (const i of indexes) await buttons.nth(i).click();
+        assert.deepEqual(await selected(), pair);
+        await buttons.nth(indexes[0]).click();
+        assert.deepEqual(await selected(), pair.slice(1));
+        await buttons.nth(indexes[1]).click();
+        assert.deepEqual(await selected(), []);
+        report.changes += 4;
+      }
       for (const i of [0, rows.length - 1]) {
         const button = buttons.nth(i);
         await button.click();
@@ -108,14 +137,14 @@ export async function checkEditor(page, work, ctx, path) {
         report.changes += 2;
       }
     } else {
-      const fields = root.locator("input[type=number]");
+      const fields = root.locator("input");
       assert.equal(await fields.count(), opt.inputs.length);
       for (const [i, input] of opt.inputs.entries()) {
         const field = fields.nth(i);
         assert.equal(await field.inputValue(), input.default);
         assert((await root.textContent()).includes(title(input.label)));
         const error = title(input.pattern_msg);
-        await field.fill("0");
+        await field.fill(input.default === "0" || ["money", "tickets"].includes(input.name) ? "-1" : "0");
         assert((await root.textContent()).includes(error), key + " " + input.name);
         const valid = input.name === "chapter" ? "11" : input.name === "stage" ? "4" : input.verify.includes("1-3") ? "3" : "123";
         await field.fill(valid);

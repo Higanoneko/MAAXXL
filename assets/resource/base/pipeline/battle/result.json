@@ -292,14 +292,14 @@
             "type": "And",
             "param": {
                 "all_of": [
-                    "BattleResultPanel",
                     "BattleDefeatBand",
+                    "BattleResultPanel",
                     "BattleEmptyShape",
                     "BattleGrayLeft",
                     "BattleGrayMiddle",
                     "BattleGrayRight"
                 ],
-                "box_index": 0
+                "box_index": 1
             }
         },
         "timeout": 9000,
@@ -310,19 +310,6 @@
             }
         },
         "desc": "灰色分隔条、完整三灰星和每槽独立填色。失败页的黄色伙伴强化与下一关位置相同，禁止继续。"
-    },
-    "BattleInspectResult": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleResultPanel"],
-                "box_index": 0
-            }
-        },
-        "timeout": 5000,
-        "rate_limit": 250,
-        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleThreeStars"],
-        "desc": "独立检查战斗结束。只有所有星槽、结算面板和分隔条都符合才报告星级，不点按。"
     },
     "BattleTwoShape": {
         "recognition": {
@@ -341,14 +328,14 @@
             "type": "And",
             "param": {
                 "all_of": [
+                    "BattleGrayRight",
                     "BattleResultPanel",
                     "BattleSuccessBand",
                     "BattleTwoShape",
                     "BattleStarLeft",
-                    "BattleStarMiddle",
-                    "BattleGrayRight"
+                    "BattleStarMiddle"
                 ],
-                "box_index": 0
+                "box_index": 1
             }
         },
         "timeout": 9000,
@@ -389,15 +376,15 @@
             "type": "And",
             "param": {
                 "all_of": [
+                    "BattleGrayMiddle",
                     "BattleResultPanel",
                     "BattleSuccessBand",
                     "BattleFirstLitShape",
                     "BattleLastDimShape",
                     "BattleStarLeft",
-                    "BattleGrayMiddle",
                     "BattleGrayRight"
                 ],
-                "box_index": 0
+                "box_index": 1
             }
         },
         "timeout": 9000,

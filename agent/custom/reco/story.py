@@ -4,7 +4,7 @@ from maa.custom_recognition import CustomRecognition
 
 from battle.prompt import summary_ink
 from battle.story import Search, chapters, parse_title, row_for_label, same_page, stages
-from utils.recognition import matcher, single_text
+from utils.recognition import matcher, node_text
 from utils.session import session_of
 from utils.status import Status
 
@@ -43,7 +43,7 @@ class StoryView(CustomRecognition):
             prepared = hit("Story" + difficulty + "Ready")
             if not prepared:
                 return None
-            pair = parse_title(single_text(hit("StoryTargetNumber")))
+            pair = parse_title(node_text(context, frame, "StoryTargetNumber"))
             if pair != (plan.chapter, plan.stage):
                 return None
             return self.AnalyzeResult(box=list(prepared.box), detail={"chapter": pair[0], "stage": pair[1]})

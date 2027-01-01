@@ -14,6 +14,7 @@ from tools.measure.quests import BASE, CLAIMS, DISCOVERY, IMAGES, crop, measure,
 
 GUILD = IMAGES / "guild"
 REFRESH = CLAIMS.parent / "refresh-20261227"
+ROUTINE = CLAIMS.parent / "guild-20261229"
 SIGN_IN = REFRESH / "10-latest.png"
 SIGN_THREE = CLAIMS.parent / "routines-20261228/35-real-extended-frames/06-GuildDailyRewards.png"
 # 仅裁图标，避开公告、昵称、成员信息、红标、按钮文字和星数。
@@ -30,6 +31,21 @@ CROPS = {
     "sign_people": (SIGN_IN, (155, 511, 31, 37)),
     "sign_coin": (SIGN_IN, (185, 647, 54, 56)),
     "sign_button": (SIGN_IN, (283, 798, 29, 48)),
+    "pool_star": (ROUTINE / "03-lobby.png", (195, 237, 69, 68)),
+    "door_ear": (ROUTINE / "03-lobby.png", (313, 249, 35, 29)),
+    "wish_corner": (ROUTINE / "04-wish.png", (90, 467, 36, 39)),
+    "wish_corner_end": (ROUTINE / "04-wish.png", (318, 644, 38, 17)),
+    "wish_blue": (ROUTINE / "04-wish.png", (231, 510, 33, 32)),
+    "pool_progress": (ROUTINE / "04-wish.png", (112, 395, 34, 34)),
+    "timer": (ROUTINE / "17-escape.png", (185, 322, 28, 28)),
+    "escape_ear": (ROUTINE / "17-escape.png", (302, 402, 115, 50)),
+    "escape_progress": (ROUTINE / "17-escape.png", (452, 636, 35, 34)),
+    "panel_corner": (ROUTINE / "05-pool-panel.png", (145, 286, 49, 58)),
+    "panel_blue": (ROUTINE / "05-pool-panel.png", (127, 616, 37, 39)),
+    "panel_pink": (ROUTINE / "05-pool-panel.png", (127, 700, 37, 38)),
+    "panel_gold": (ROUTINE / "05-pool-panel.png", (127, 783, 37, 38)),
+    "panel_cancel": (ROUTINE / "05-pool-panel.png", (182, 869, 42, 49)),
+    "panel_escape": (ROUTINE / "18-escape-panel.png", (130, 385, 141, 52)),
 }
 
 
@@ -46,6 +62,24 @@ def verify_icons(write=False):
             raise OSError(target)
         if not np.array_equal(read(target), pixels):
             raise ValueError(f"模板与证据不一致 {target}")
+
+
+def simulated_wish(*, blank: bool):
+    """在内存里沿用本人卡与实拍字形。只用于测试领取和空卡分流，不能当作实机领取证据。"""
+    image = read(ROUTINE / "15-pool-receipt.png")
+    # 按钮只用于验证黄底状态。颜色取自同屏右侧亮按钮，实际点击框始终留在本人卡。
+    image[607:649, 102:217] = image[607:649, 378:493]
+    for top in (510, 561, 611):
+        row = image[top:top + 32]
+        if blank:
+            # 原图 12 / 20，仅保留斜线并将分母的 0 复制到两侧。
+            zero = row[:, 320:333].copy()
+            row[:, 264:294] = row[:, 264:265]
+            row[:, 306:337] = row[:, 264:265]
+            row[:, 278:291] = row[:, 309:322] = zero
+        else:
+            row[:, 267:293] = row[:, 307:333]
+    return image
 
 
 def samples():

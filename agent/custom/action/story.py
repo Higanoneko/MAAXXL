@@ -3,6 +3,7 @@
 from maa.custom_action import CustomAction
 
 from battle.prompt import GUARDS, MILESTONES, PromptHistory
+from utils.routing import select_route
 from utils.session import session_of
 from utils.status import Status
 
@@ -36,8 +37,7 @@ class StoryRoute(CustomAction):
             kind = {"StoryTargetChapterScan": "Chapter", "StoryTargetStageScan": "Stage"}[name]
             target = plan.decide(kind, state.story_labels)
             log.note(f"目标 {plan.chapter}-{plan.stage}，本屏 {[(l.chapter, l.stage) for l in state.story_labels]}，{target}")
-            routes = context.get_node_data(name)["attach"]["routes"]
-            return target in routes and context.override_next(name, [target])
+            return select_route(context, name, target)
         except Exception as exc:
             log.warn(f"主线关卡身份不明确，停止选关 {exc}")
             return False

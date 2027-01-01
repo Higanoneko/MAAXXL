@@ -11,13 +11,37 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING
+
+# 类型仅供静态检查。运行时由各业务自己创建状态，避免 utils 反向加载业务模块和框架。
+if TYPE_CHECKING:
+    from numpy import ndarray
+
+    from battle.expedition import Expedition
+    from battle.prompt import PromptHistory
+    from battle.story import Label, Search
+    from battle.sweep import Selection
+    from finish.emulator import Target
+    from guild.donation import Donation
+    from guild.wishes import Wishes
+    from market.catalog import Catalog
+    from market.cycle import Cycle
+    from market.event import Shopping
+    from rooms.plan import Plan
+    from rooms.screen import RoomView
+    from work.dispatch import Dispatch
 
 
 @dataclass
 class Session:
     """一次任务（一次 task_id）内的选择状态。"""
 
+    # 只保留此次主页稳定等待的节点号。交接只带上个任务和节点号，不传画面或业务决定。
+    stable_home: int | None = None
+    previous_home: tuple[int, int, float] | None = None
+    queue_entry: str = ""
+    page_successor: tuple[int, str, str] | None = None
+    previous_page: tuple[str, float] | None = None
     # 面板打开但没买成的商品：同一任务内不再选它，避免「选了买不成，再选同一件」的死循环。
     failed: set[str] = field(default_factory=set)
     # 是否已经买成过至少一件（日志与出口提示用）。
@@ -34,40 +58,42 @@ class Session:
     pending_item: str = ""
     # 刚点开的商品在清单里的编号（「第 N 屏 #M」），日志与跳过标记用。
     pending_slot: tuple[int, int] = (0, 0)
-    # 市集任务的商品清单缓存（`market.catalog.Catalog`）。类型写成 `Any` 是刻意的：
-    # 运行态容器只负责「按 task_id 存一个对象」，不该认识市集模块的类型——否则
-    # `utils` 会反过来依赖 `market`，把基础设施和业务绑在一起。
-    catalog: Any = None
+    catalog: Catalog | None = None
+    # 仅由连续刷市集入口创建。一次性购物和其它队列不得继承上一轮的刷新许可。
+    market_cycle: Cycle | None = None
+    # 仅活动市集使用。两币种、跨屏货架和待核对的订单不跨任务共享。
+    event_market: Shopping | None = None
     # 「隐藏已售完商品」这个勾选**是不是本任务取消的**。收尾要把它还原，而画面上
     # 「我们取消的」和「用户本来就没勾」长得一模一样，只能靠这里记一笔。
     hide_sold_toggled: bool = False
     # 仅在单次打工任务内保存翻页、编队与待确认的提交状态。
-    dispatch: Any = None
+    dispatch: Dispatch | None = None
+    # 只在当前公会捐赠面板保存分配计划和待确认的数量。
+    donation: Donation | None = None
+    # 会员赠送独立于顶部公会卡。只在同一次任务中保留翻页和待核对的扣减。
+    wishes: Wishes | None = None
+    bell_banners: list[ndarray] = field(default_factory=list)
+    # 月卡页连续两帧一致才确认商务护照。仅本次任务使用。
+    work_business: bool | None = None
+    work_probe: bool | None = None
     # 指定主线的翻页足迹和当前帧数字只在这一次选关中有效。
-    story_search: Any = None
+    story_search: Search | None = None
     # 推图只比较已验证的剧情概要。换任务后不得沿用旧的重复次数。
-    story_prompt: Any = None
-    story_ink: Any = None
-    story_labels: tuple = ()
-    story_probe: tuple = ()
-    expedition: Any = None
+    story_prompt: PromptHistory | None = None
+    story_ink: ndarray | None = None
+    story_labels: tuple[Label, ...] = ()
+    story_probe: tuple[Label, ...] = ()
+    expedition: Expedition | None = None
     # 培欲室配置、已实查的加速舱和当前帧的识别结果，不跨任务保存。
-    rooms: Any = None
-    room_view: Any = None
+    rooms: Plan | None = None
+    room_view: RoomView | None = None
     # 只在素材任务第一次出击或打开速通前记录，跨场必须逐次减少。
     material_tickets: int | None = None
     # 只保留当次速通面板的计划。确认前复读同一窗口，跨批按实际提交的场数计算。
-    sweep: Any = None
+    sweep: Selection | None = None
     sweep_extra: int = 0
-    # 推关补给确认时的预期值。只有核实实际余额后才能恢复原出击节点。
-    refill: Any = None
     # 队尾两次核对使用同一个连接和 PID，任务结束即丢弃。
-    emulator: Any = None
-    # 每日与每周分别从首屏校验。只读扫描完毕后释放本轮内容。
-    survey: Any = None
-    quest_page: Any = None
-    quest_day: str = ""
-    quest_activity: Any = None
+    emulator: Target | None = None
 
     def mark_failed(self, item: str) -> None:
         self.failed.add(item)
@@ -86,6 +112,6 @@ def session_of(task_id: int) -> Session:
     return _SESSIONS[key]
 
 
-def finish_session(task_id: int) -> None:
+def finish_session(task_id: int) -> Session | None:
     """完成、失败或取消后释放当轮的帧、表格和业务标记，不碰其他任务。"""
-    _SESSIONS.pop(int(task_id), None)
+    return _SESSIONS.pop(int(task_id), None)

@@ -6,7 +6,6 @@
         "next": [
             "[JumpBack]TaskStartHome",
             "CloseGachaResult",
-            "GachaReveal",
             "GachaInspect",
             "IntoGacha",
             "[JumpBack]BackToHomepage_Template"
@@ -75,6 +74,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [235, 889, 116, 68], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
         "next": ["GachaTicketOnly", "ClickFreeGacha"]
     },
     "GachaRegularPool": {
@@ -164,7 +170,7 @@
         "timeout": 8000
     },
     "ClickFreeGacha": {
-        "desc": "仅点一次常驻池 Free。已开门直接等待结果，未开门仅处理已确认的触摸提示。",
+        "desc": "仅点一次常驻池 Free。优先关闭结果，仍有演出时识别 SKIP。",
         "recognition": {
             "type": "And",
             "param": {
@@ -261,40 +267,14 @@
         "rate_limit": 250,
         "next": ["GachaDrawConfirmed"]
     },
-    "GachaDoorPlate": {
+    "GachaSkipIcon": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
-                "template": ["rewards/gacha_door.png"],
-                "roi": [51, 353, 124, 138],
-                "method": 10001,
-                "threshold": 0.94
-            }
-        },
-        "timeout": 9000
-    },
-    "GachaHangingSign": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": ["rewards/gacha_wood.png"],
-                "roi": [252, 83, 207, 169],
-                "method": 10001,
-                "threshold": 0.94
-            }
-        },
-        "timeout": 9000
-    },
-    "GachaTouchGlow": {
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [232, 1011, 254, 92],
-                "lower": [160, 0, 170],
-                "upper": [255, 166, 255],
-                "connected": false,
-                "count": 4500,
-                "method": 4
+                "template": ["rewards/gacha_skip.png"],
+                "roi": [73, 72, 40, 44],
+                "method": 5,
+                "threshold": 0.95
             }
         },
         "timeout": 9000
@@ -303,21 +283,22 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["GachaDoorPlate", "GachaHangingSign", "GachaTouchGlow"],
-                "box_index": 2
+                "all_of": ["GachaSkipIcon", "StorySkipLatin"],
+                "box_index": 1
             }
         },
         "timeout": 45000,
-        "desc": "木门和悬挂牌同时可见，只点底部紫色触摸提示一次。禁止重按单抽。",
+        "desc": "仅在免费单抽已提交后点击左上角 SKIP。先查结果，演出仍显示跳过时最多再点两次。",
         "action": {
             "type": "Click",
             "param": {
                 "target_method": "Center"
             }
         },
-        "max_hit": 1,
+        "max_hit": 3,
         "rate_limit": 250,
-        "next": ["CloseGachaResult"]
+        "post_delay": 1000,
+        "next": ["CloseGachaResult", "GachaReveal"]
     },
     "GachaDrawConfirmed": {
         "desc": "关闭结果后复核单抽已需用券。此处是正常收尾，不显示跳过提示。",

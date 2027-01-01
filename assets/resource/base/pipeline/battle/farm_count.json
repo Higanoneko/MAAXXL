@@ -80,6 +80,7 @@
         },
         "rate_limit": 250,
         "next": [
+            "GemDialog",
             "BattleRefillStop",
             "BattleEnergyLow",
             "BattleWorkshopShortage",
@@ -132,7 +133,7 @@
     "FarmLastPass": {
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["SweepConfirm"],
+        "next": ["GemDialog", "SweepConfirm"],
         "recognition": {
             "type": "And",
             "param": {
@@ -182,6 +183,7 @@
         "max_hit": 1,
         "rate_limit": 250,
         "next": [
+            "GemDialog",
             "BattleRefillStop",
             "BattleEnergyLow",
             "BattleWorkshopShortage",
@@ -200,7 +202,7 @@
     "FarmMaterialLast": {
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["[Anchor]MaterialConfirm", "MaterialSweepCancel"],
+        "next": ["GemDialog", "[Anchor]MaterialConfirm", "MaterialSweepCancel"],
         "recognition": {
             "type": "And",
             "param": {
@@ -285,11 +287,7 @@
                 "box_index": 0
             }
         },
-        "post_wait_freezes": {
-            "time": 330,
-            "target": [174, 1172, 368, 78],
-            "timeout": 2300
-        },
+        "post_wait_freezes": {"time": 330, "target": [174, 1172, 368, 78], "timeout": 2300, "rate_limit": 160},
         "timeout": 3900,
         "next": ["[Anchor]FarmTrySweep", "FarmSweepMissing"]
     },
@@ -320,7 +318,7 @@
         "inverse": true,
         "timeout": 3300,
         "rate_limit": 250,
-        "next": ["BattleEnergyLow", "BattleWorkshopShortage", "BattleGymShortage", "StoryHardShortage", "[Anchor]FarmManual"],
+        "next": ["GemDialog", "BattleEnergyLow", "BattleWorkshopShortage", "BattleGymShortage", "StoryHardShortage", "[Anchor]FarmManual"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.FarmUnavailable",

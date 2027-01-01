@@ -9,6 +9,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [497, 1200, 28, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["[JumpBack]FarmFirst", "EventFarmSweepOpen", "FarmCheckSweep"],
         "desc": "活动复刷只接受 10 体力普通关。独立于从准备页刷同一关、素材及主线。",
         "anchor": {
@@ -32,7 +39,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["BattleRefillStop", "EventFarmInspect", "EventFarmDeclinePass"]
+        "next": ["GemDialog", "BattleRefillStop", "EventFarmInspect", "EventFarmDeclinePass"]
     },
     "EventFarmInspect": {
         "recognition": {
@@ -44,12 +51,14 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
-        "next": ["SweepRejectGem", "EventFarmNoPass", "BatchSelect", "SweepCancel"],
-        "post_wait_freezes": {
-            "time": 260,
-            "target": [151, 479, 457, 319],
-            "timeout": 2800
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [170, 486, 375, 148], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
         },
+        "next": ["GemDialog", "EventFarmNoPass", "BatchSelect", "SweepCancel"],
         "anchor": {
             "BatchCheck": "EventFarmReview"
         }
@@ -213,7 +222,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["EventFarmComplete"],
+        "next": ["GemDialog", "EventFarmComplete"],
         "anchor": {
             "EventFarmResume": "EventFarmFight"
         },
@@ -235,7 +244,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["EventFarmComplete"],
+        "next": ["GemDialog", "EventFarmComplete"],
         "anchor": {
             "EventFarmResume": "EventFarmSweepOpen"
         }

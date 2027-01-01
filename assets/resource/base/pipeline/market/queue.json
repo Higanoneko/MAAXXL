@@ -1,0 +1,12 @@
+{
+    "DailyToWorkShelf": {
+        "desc": "购物袋、每日选中页签和未选中的打工页签同帧可见。",
+        "recognition": {"type": "And", "param": {"all_of": ["DailyMarketPageReady", "WorkMarketTabInactive"]}},
+        "timeout": 3000
+    },
+    "WorkToEssenceShelf": {
+        "desc": "打工页身份、余额和未选中的碎片页签同帧可见。",
+        "recognition": {"type": "And", "param": {"all_of": ["WorkMarketPageReady", "EssenceMarketTabInactive"]}},
+        "timeout": 3000
+    }
+}

@@ -1,0 +1,78 @@
+{
+    "QuestActivityValue": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    115,
+                    344,
+                    78,
+                    29
+                ],
+                "expected": [
+                    "^(0|[1-9][0-9]{0,3})$"
+                ],
+                "only_rec": true,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestActivityZero": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    135,
+                    344,
+                    38,
+                    29
+                ],
+                "expected": [
+                    "^0$"
+                ],
+                "only_rec": true,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestDailyGoal": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    530,
+                    344,
+                    78,
+                    29
+                ],
+                "expected": [
+                    "^100$"
+                ],
+                "only_rec": true,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestWeeklyGoal": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    530,
+                    344,
+                    78,
+                    29
+                ],
+                "expected": [
+                    "^1000$"
+                ],
+                "only_rec": true,
+                "threshold": 0.85
+            }
+        },
+        "timeout": 8000
+    }
+}

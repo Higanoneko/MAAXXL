@@ -83,9 +83,25 @@ def native_node(resource, name: str, parents=(), aliases=()) -> dict:
     return node
 
 
-def probe(names: list[str], images: list[Path]):
+def attach_readouts(resource, source: Path) -> None:
+    """只添加量取用的原生识别，不能重写现有节点或引入动作与跳转。"""
+    nodes = json.loads(source.read_text(encoding="utf-8"))
+    if not nodes or set(nodes).intersection(resource.node_list):
+        raise ValueError(f"离线识别为空或与正式节点重名 {source}")
+    for name, node in nodes.items():
+        if not node.get("recognition") or node.keys() - {"recognition", "timeout", "desc"}:
+            raise ValueError(f"只允许离线识别 {name}")
+    if not resource.override_pipeline(nodes):
+        raise RuntimeError(f"无法载入离线识别 {source}")
+    for name in nodes:
+        native_node(resource, name)
+
+
+def probe(names: list[str], images: list[Path], *, readouts: Path | None = None):
     Tasker.set_stdout_level(LoggingLevelEnum.Off)
     resource = load_bundle(DEFAULT_RESOURCE)
+    if readouts is not None:
+        attach_readouts(resource, readouts)
     nodes = {name: native_node(resource, name) for name in names}
     controller = OfflineController()
     tasker = Tasker()

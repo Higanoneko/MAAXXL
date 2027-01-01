@@ -12,6 +12,7 @@ import tempfile
 import numpy as np
 from maa import Library
 from maa.custom_action import CustomAction
+from maa.define import LoggingLevelEnum
 from maa.resource import Resource
 from maa.tasker import Tasker
 
@@ -28,7 +29,7 @@ PROBE = "MAAXXLReadClientOptions"
 def options_from_mxu(checkout: Path, package: Path, pi: dict) -> tuple[dict, dict]:
     """上游 JS 从固定 Git 提交读取，不依赖工作树变动或 node_modules。"""
     script = ROOT / "tools/check_mxu_options.mjs"
-    with tempfile.TemporaryDirectory(prefix="pi-", dir=ROOT / "debug") as tmp:
+    with tempfile.TemporaryDirectory(prefix="maaxxl-pi-") as tmp:
         output = Path(tmp) / "client.json"
         run = subprocess.run(["node", "--experimental-vm-modules", str(script), str(checkout.resolve()),
                               str(package.resolve()), str(output), Library.version()], timeout=60, check=True, stdout=subprocess.PIPE,
@@ -122,9 +123,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path, help="包含 MXU v2.5.3 提交的 Git 仓库")
+    parser.add_argument("--package", type=Path, default=OUTPUT, help="已组装的便携版目录")
     args = parser.parse_args()
+    package = args.package.resolve()
     Tasker.set_log_dir(str(ROOT / "debug/mxu-probe"))
-    Tasker.set_stdout_level(0)
-    pi = json.loads((OUTPUT / "interface.json").read_text(encoding="utf8"))
-    report, summary = options_from_mxu(args.checkout, OUTPUT, pi)
-    print(json.dumps(audit(OUTPUT, pi, report, summary)))
+    Tasker.set_stdout_level(LoggingLevelEnum.Error)
+    pi = json.loads((package / "interface.json").read_text(encoding="utf8"))
+    report, summary = options_from_mxu(args.checkout, package, pi)
+    print(json.dumps(audit(package, pi, report, summary)))

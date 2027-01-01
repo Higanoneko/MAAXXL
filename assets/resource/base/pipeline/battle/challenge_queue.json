@@ -1,0 +1,45 @@
+{
+    "WorkshopExit": {
+        "recognition": {"type": "Or", "param": {"any_of": ["WorkshopListBack", "WorkshopPrepareBack"]}},
+        "timeout": 3000
+    },
+    "WorkshopReturn": {
+        "desc": "工坊耗尽票或体力时，确认同一队列的健身任务待执行。只读复核，返回操作逐页重认。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Flow.QueuePage"}},
+        "timeout": 10000,
+        "next": ["GemDialog", "WorkshopListBack", "WorkshopPrepareBack", "CheckHomepage_Template"]
+    },
+    "WorkshopPrepareBack": {
+        "desc": "工坊准备页已确认费用不足。复核票种、页面和两侧导航，只点左下角返回。",
+        "recognition": {"type": "And", "param": {
+            "all_of": ["BattleWorkshopShortage", "NavHome", "NavBack"], "box_index": 2
+        }},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["GemDialog", "WorkshopListBack"],
+        "on_error": ["CheckHomepage_Template"]
+    },
+    "WorkshopListBack": {
+        "recognition": {"type": "And", "param": {
+            "all_of": ["BattleWorkshopPage", "NavHome", "NavBack"], "box_index": 2
+        }},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["GemDialog", "WorkshopMenuReady"],
+        "on_error": ["CheckHomepage_Template"]
+    },
+    "WorkshopMenuReady": {
+        "recognition": {"type": "And", "param": {"all_of": ["BattleChallengeMenu"]}},
+        "timeout": 10000,
+        "next": ["QueuePageEnd", "CheckHomepage_Template"]
+    },
+    "WorkshopToGymMenu": {
+        "desc": "挑战菜单和健身中心卡片同时可见。新任务仍须按所选项目核验所有费用与次数。",
+        "recognition": {"type": "And", "param": {"all_of": ["BattleChallengeMenu", "BattleGymCard"]}},
+        "timeout": 3000
+    }
+}

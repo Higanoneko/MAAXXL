@@ -172,12 +172,46 @@
         "timeout": 10000
     },
     "BattleLevelPage": {
+        "desc": "新章没有难度切换条。普通关卡的绿边与章节星数条同屏也可确认列表。",
+        "recognition": {"type": "Or", "param": {"any_of": ["StoryNormalList", "BattleMainProgressList"]}},
+        "timeout": 10000
+    },
+    "BattleMainProgressList": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BattleLevelArrow", "ExpeditionTotal", "NavHome", "NavBack", "BattleMainCardEdge"]}
+        },
+        "timeout": 10000
+    },
+    "BattleMainCardEdge": {
+        "desc": "左右两列普通卡的右侧绿边，排除困难紫边和锁关暗边。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [486, 158, 85, 916], "method": 4,
+                "lower": [0, 211, 131], "upper": [5, 226, 145], "count": 500, "connected": true
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleMainNewCard": {
+        "desc": "12-2 的 NEW 框为 (222,884,68,22)。同一张卡右边缘内侧的 8×64 色块实测 512 个绿色像素。",
         "recognition": {
             "type": "And",
             "param": {
                 "all_of": [
-                    "BattleLevelArrow",
-                    "BattleChapterNormal"
+                    "BattleLevelNew",
+                    {
+                        "sub_name": "MainNewEdge",
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": "BattleLevelNew", "roi_offset": [338, 37, -60, 42], "method": 4,
+                                "lower": [0, 211, 131], "upper": [5, 226, 145], "count": 360, "connected": true
+                            }
+                        }
+                    },
+                    "BattleLevelPage"
                 ],
                 "box_index": 0
             }
@@ -417,6 +451,17 @@
                     "BattleEventTasksLit"
                 ],
                 "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "ProgressGrayStars": {
+        "desc": "活动和试炼的未通关卡共用右上灰星。要求亮底三灰星，不能把被遮暗的锁关或橙星算作未通关。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_new_stars.png"], "roi": [480, 193, 113, 827],
+                "method": 10001, "threshold": 0.991, "order_by": "Vertical", "index": 0
             }
         },
         "timeout": 10000

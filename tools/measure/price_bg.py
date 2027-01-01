@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from tools.paths import EVIDENCE as EVIDENCE_DIR, ROOT
+from tools.paths import EVIDENCE as EVIDENCE_DIR
 
 CELL_W = 136
 NAME_ROWS = (540, 726, 912)

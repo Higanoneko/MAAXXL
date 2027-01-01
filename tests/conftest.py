@@ -7,14 +7,23 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+import pytest
+
+from tests import ROOT, EVIDENCE
+
 AGENT_DIR = ROOT / "agent"
 
 for path in (str(ROOT), str(AGENT_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-EVIDENCE = ROOT / "DevDocs" / "evidence" / "daily-market"
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """全新克隆自动略过私有回放。有证据库时缺失的样本仍应报错。"""
+    if EVIDENCE.is_dir():
+        return
+    missing = pytest.mark.skip(reason="需要本机 DevDocs/evidence 实拍")
+    for item in items:
+        if item.get_closest_marker("evidence") is not None:
+            item.add_marker(missing)

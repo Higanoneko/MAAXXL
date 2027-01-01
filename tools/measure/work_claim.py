@@ -13,6 +13,7 @@ import numpy as np
 from tools.measure.quests import BASE, CLAIMS, IMAGES, crop, measure, read
 
 
+READOUTS = Path(__file__).with_name("data") / "work.json"
 WORK = IMAGES / "work"
 REFRESH = CLAIMS.parent / "refresh-20261227"
 AUTO_PANEL = REFRESH / "15-work-in-game.png"
@@ -66,6 +67,7 @@ def measured_nodes():
 
     nodes = pipeline("daily/daily_work")
     nodes.update(pipeline("daily/work_auto"))
+    nodes.update(json.loads(READOUTS.read_text(encoding="utf-8")))
     nodes["NavBack"] = pipeline("infra/mainpage")["NavBack"]
     popup = pipeline("infra/rewardpopup")
     for name in ("RewardStripeTop", "RewardStripeBottom"):

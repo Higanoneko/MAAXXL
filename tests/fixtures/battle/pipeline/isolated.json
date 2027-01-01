@@ -1,0 +1,296 @@
+{
+    "BattleSingle": {
+        "desc": "从已选关卡准备页出击一次。仅三星回主页，其他结果保留现场。",
+        "timeout": 10000,
+        "next": [
+            "BattleEnergyLow",
+            "BattleSingleStart"
+        ]
+    },
+    "BattleSingleStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattlePrepare"
+                ],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center"
+            }
+        },
+        "timeout": 300000,
+        "rate_limit": 500,
+        "max_hit": 1,
+        "next": [
+            "BattleSingleResult"
+        ]
+    },
+    "BattleSingleResult": {
+        "desc": "等待星级动画。识别到非三星结果就停止。未知结果仅复核画面，超过重试次数报错。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleResultPanel"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "BattleZeroStars",
+            "BattleOneStar",
+            "BattleTwoStars",
+            "BattleSingleFinish"
+        ]
+    },
+    "BattleSingleFinish": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleThreeStars"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": [
+            "CheckHomepage_Template"
+        ]
+    },
+    "BattleInspectResult": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleResultPanel"],
+                "box_index": 0
+            }
+        },
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": ["BattleZeroStars", "BattleOneStar", "BattleTwoStars", "BattleThreeStars"],
+        "desc": "独立检查战斗结束。只有所有星槽、结算面板和分隔条都符合才报告星级，不点按。"
+    },
+    "BattleTrial": {
+        "timeout": 10000,
+        "next": [
+            "BattleTrialMountainSelect",
+            "BattleTrialSelect",
+            "[JumpBack]BattleTrialEnter",
+            "[JumpBack]BattleChallengeOpen",
+            "[JumpBack]BattleChallengeFromHome",
+            "[JumpBack]BackToHomepage_Template"
+        ],
+        "rate_limit": 250,
+        "desc": "全能试炼是一次性推关。这里只检查或预览所选区域的顶部三星零体力关，绝不出击。"
+    },
+    "BattleTrialFire": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialFireOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialWater": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialWaterOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialSelect": {
+        "desc": "试炼区域只选择目标行，点击前再次确认该行已开放。未开放时不替换其他区域。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialHub"]
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountain"]
+    },
+    "BattleTrialMountain": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialMountainOpen"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialForest": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialForestOpen"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [471, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "timeout": 10000,
+        "next": ["BattleTrialMountainSelect"]
+    },
+    "BattleTrialTargetCard": {
+        "desc": "和试炼区域联动，列表重入或切换画面后仍须是选定的图标。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialFist"]
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialMountainSelect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialLevels"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "next": ["BattleTrialCompleted"],
+        "desc": "四区共用的检查与预览开关。打开关卡前再次核对区域、三星和零体力。"
+    },
+    "BattleTrialTopShape": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["battle/trial_stars.png"],
+                "roi": [482, 205, 105, 44],
+                "method": 10001,
+                "threshold": 0.985
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialTopColor": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [490, 211, 89, 32],
+                "method": 4,
+                "lower": [
+                    [245, 117, 28]
+                ],
+                "upper": [
+                    [255, 141, 52]
+                ],
+                "count": 450,
+                "connected": false
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialTargetComplete": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleTrialTargetCard",
+                    "BattleTrialZeroCost",
+                    "BattleTrialCostNumber",
+                    "BattleTrialTopShape",
+                    "BattleTrialTopColor",
+                    "BattleMaterialArrow"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleTrialCompleted": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialTargetComplete"]
+            }
+        },
+        "timeout": 10000,
+        "next": ["CheckHomepage_Template"],
+        "desc": "画面顶部三星已确认，未出击。"
+    },
+    "BattleTrialOpenTop": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialTargetComplete"],
+                "box_index": 0
+            }
+        },
+        "timeout": 10000,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target_offset": [212, -2, 0, 0]
+            }
+        },
+        "max_hit": 1,
+        "rate_limit": 250,
+        "next": ["BattleTrialReady"],
+        "desc": "只打开实拍顶部的零体力三星关卡。"
+    },
+    "BattleTrialReady": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["BattleTrialZero"]
+            }
+        },
+        "timeout": 10000,
+        "next": []
+    }
+}

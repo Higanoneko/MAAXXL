@@ -4,9 +4,11 @@ import os
 
 from maa.custom_action import CustomAction
 
+from utils.routing import select_route
 from utils.session import session_of
 from utils.status import Status
 from work.dispatch import Dispatch
+from work.quota import resolve_limit
 
 
 class DispatchRoute(CustomAction):
@@ -21,9 +23,14 @@ class DispatchRoute(CustomAction):
                 if state is not None:
                     Status(context, argv.node_name).warn("本次打工已经开始，拒绝重置派遣状态")
                     return False
+                setting = context.get_node_data("WorkDispatch")["attach"]["limit"]
+                limit = "all" if setting == "all" else resolve_limit(setting, session.work_business)
+                note = Status(None, "WorkDispatch").note
+                if setting == "half":
+                    status = "生效" if session.work_business else "未生效"
+                    note(f"商务护照{status}，每天 {limit * 2} 项，分两班，每班 {limit} 项")
                 session.dispatch = Dispatch(
-                    limit=context.get_node_data("WorkDispatch")["attach"]["limit"],
-                    note=Status(None, "WorkDispatch").note,
+                    limit=limit, note=note, shifts=setting == "half",
                     quick=context.get_node_data("WorkAuto")["attach"]["quick"],
                 )
                 return True
@@ -35,14 +42,17 @@ class DispatchRoute(CustomAction):
                 return False
             if argv.node_name == "DispatchScan":
                 target = state.scan(state.rows)
+                if state.limit == "all" and state.board and not state.sent and target == "DispatchOpenRow":
+                    # 全打工的逐项回退以本轮全表长度作为提交保护，不继承固定 6 项。
+                    if not context.override_pipeline({"DispatchSubmit": {"max_hit": len(state.board)}}):
+                        raise ValueError("无法设置本轮打工的提交保护")
+            elif argv.node_name == "DispatchPickRead" and state.picker:
+                target = state.picker.route
             elif argv.node_name in ("DispatchEmpty", "DispatchFilled"):
                 target = state.review(state.team)
             else:
                 return False
-            # 只允许走该节点在资源里声明的路径。override_next 会改写运行态，
-            # 因此候选路径从不变的 attach 读取。
-            allowed = context.get_node_data(argv.node_name)["attach"]["routes"]
-            if target not in allowed or not context.override_next(argv.node_name, [target]):
+            if not select_route(context, argv.node_name, target):
                 raise ValueError(f"打工分支不可用 {target}")
             if target in ("DispatchFinish", "DispatchShortfall"):
                 report = state.report(os.environ.get("PI_CLIENT_LANGUAGE", "zh_cn"),

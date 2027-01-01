@@ -3,6 +3,7 @@
 from maa.custom_action import CustomAction
 
 from rooms.plan import Plan
+from utils.routing import select_route
 from utils.session import session_of
 from utils.status import Status
 
@@ -41,8 +42,7 @@ class RoomsRoute(CustomAction):
             else:
                 return False
             task.room_view = None
-            routes = context.get_node_data(name)["attach"]["routes"]
-            if target not in routes or not context.override_next(name, [target]):
+            if not select_route(context, name, target):
                 raise ValueError(f"培欲分支不可用 {target}")
             return True
         except Exception as exc:

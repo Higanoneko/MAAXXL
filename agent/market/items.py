@@ -30,7 +30,7 @@
 ## 复合判断
 
 徽标（免费 / 20% / 50%）是**图**，由 `badge.find_badges` 用模板匹配读；它按
-**完整商品框**（检出框向上延伸 36px，见 `layout.COMPLETE_FRAME_UP`）归属到格子——徽标有
+**完整商品框**（检出框向上延伸 36px，见 `grid.COMPLETE_FRAME_UP`）归属到格子——徽标有
 一半探出卡片上缘，向上延伸之后「这一格有没有徽标」就在同一格的范围里成立。于是
 「免费（徽标）」「免费（价格 0）」「金币（价格区无蓝）」「已售完（文字）」四路证据都落在
 **同一个格子对象**上，结论不需要再跨格拼。
@@ -38,7 +38,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Callable
 
 import numpy as np
@@ -46,11 +48,12 @@ import numpy as np
 from .infra import badge as badge_mod
 from .infra import text as text_mod
 from .art import match_cell_art
-from .currency import COIN, WORK, list_currency
+from .currency import COIN, ESSENCE, WORK, list_currency
+from .fragments import match_fragment
 from .payment import parse_amount
-from .infra.layout import CellRect, GridLayout
-from .infra.price import find_price_bar, price_region
-from .infra.text import Token, ZONE_COIN, ZONE_DISCOUNT, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK
+from .infra.grid import CellRect, GridLayout
+from .infra.price import find_price_bar
+from .infra.text import Token, ZONE_COIN, ZONE_DISCOUNT, ZONE_ESSENCE, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK
 
 # 逐格 ROI 的形状（720 基准，按列周期缩放）。
 #
@@ -94,6 +97,7 @@ class MarketItem:
     click_source: str = "cell"
     tokens: tuple[Token, ...] = field(default_factory=tuple)
     preview_price: int | None = None  # 仅打工预览日志，不能用来生成订单
+    price_deferred: bool = False  # 已认出图案和币种，名单以外的商品不出价
 
     @property
     def known(self) -> bool:
@@ -107,7 +111,7 @@ class MarketItem:
     @property
     def buyable_now(self) -> bool:
         """只判「这一格现在能不能下单」，不考虑用户名单——名单在 `rules` 里判。"""
-        return not self.sold_out
+        return not self.sold_out and not self.price_deferred
 
     def signature_key(self) -> tuple[int, str]:
         """内容指纹的一格：列 + 名字（名字不在池里时用美术识别出的名称）。
@@ -126,9 +130,13 @@ class MarketItem:
             return "金币"
         if self.zone == ZONE_WORK:
             return "打工代币"
+        if self.zone == ZONE_ESSENCE:
+            return "精华"
         return "原价"
 
     def price_text(self) -> str:
+        if self.price_deferred:
+            return "未选，略过报价"
         if self.sold_out:
             return "已售完"
         if self.price is None:
@@ -187,8 +195,8 @@ def cell_regions(
     if x1 <= x0 or y1 <= y0:
         return (cell.x, cell.y, cell.w, cell.h), bar.box
 
-    price_box = price_region(screen, cell, price_top=price_top, scale=scale)
-    return (x0, y0, x1 - x0, y1 - y0), price_box
+    # price_top 已从布局或格顶取得，bar.box 同时覆盖正常与售罄的退化价格框。
+    return (x0, y0, x1 - x0, y1 - y0), bar.box
 
 
 def cell_text_roi(
@@ -312,6 +320,69 @@ def _in_price_box(
     return x <= cx <= x + w
 
 
+def price_text_box(box, name: str, *, work: bool):
+    """打工市集精华格的右边框被读成 12,500]。其他规格保留完整价格框。"""
+    x, y, w, h = box
+    # tools/measure/market_cycles.py --prices。银酒铃三件装收窄后反而误读。
+    return (x, y, w - 4, h) if work and name == "精华" and w > 4 else box
+
+
+def _shelf_art(screen, layout, match):
+    """同一帧的图案比对与逐格 OCR 重叠，按原格顺序取结果。工作线程不接触 Maa。"""
+    cells = layout.cells
+    if not cells:
+        return
+    identify = partial(match, screen, layout)
+    # 首格在调用线程加载共享图鉴，避免冷启动时重复解码。
+    first = identify(cells[0])
+    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="market-art") as workers:
+        rest = workers.map(identify, cells[1:])
+        yield first
+        yield from rest
+
+
+@dataclass
+class OverlapPrices:
+    """仅复用同一货架上逐像素相同的正数价格条。图案、币种、徽标和格位始终重认。"""
+
+    excluded: frozenset[str]
+    known: dict[tuple, Token] = field(default_factory=dict, repr=False)
+    hits: int = 0
+
+    def read(self, image, box, cell, name, ocr, threshold):
+        if not name or name in self.excluded:
+            return ocr(box, OCR_EXPECTED, threshold)
+        x, y, w, h = box
+        key = (name, cell.col, cell.w, w, h, threshold, image[y:y+h, x:x+w].tobytes())
+        previous = self.known.get(key)
+        if previous:
+            self.hits += 1
+            dx, dy, tw, th = previous.box
+            return [Token(previous.text, (x + dx, y + dy, tw, th))]
+        tokens = ocr(box, OCR_EXPECTED, threshold)
+        if len(tokens) == 1 and read_price(tokens, price_box=box, price_min_x=price_number_min_x(box, cell)):
+            left, top, tw, th = tokens[0].box
+            self.known[key] = Token(tokens[0].text, (left - x, top - y, tw, th))
+        return tokens
+
+
+def _quote(tokens, box, cell):
+    parsed = read_cell(tokens, [], price_box=box, price_min_x=price_number_min_x(box, cell))
+    return dict(tokens=tuple(tokens), price=parsed["price"], limit=parsed["limit"], total=parsed["total"],
+                sold_out=parsed["sold_out"] or parsed["limit"] == 0)
+
+
+def complete_work_price(image, layout, item, ocr, threshold):
+    """勾选规格尚不齐全时，整张周表可能参与判底。仅补查本帧未读的单规格。"""
+    if not item.price_deferred:
+        return item
+    box = price_text_box(cell_regions(image, layout, item.cell)[1], item.name, work=True)
+    quote = _quote(ocr(box, OCR_EXPECTED, threshold), box, item.cell)
+    if quote["sold_out"]:
+        quote.update(currency="", zone=ZONE_FULL_PRICE)
+    return replace(item, price_deferred=False, **quote)
+
+
 def read_items(
     screen: np.ndarray,
     layout: GridLayout,
@@ -323,6 +394,10 @@ def read_items(
     threshold: float = DEFAULT_THRESHOLD,
     free_by_price: bool = True,
     keep_blank: bool = False,
+    fragments: bool = False,
+    work: bool = False,
+    defer_names: frozenset[str] = frozenset(),
+    overlap_prices: OverlapPrices | None = None,
 ) -> list[MarketItem]:
     """逐格读出商品信息。
 
@@ -341,37 +416,41 @@ def read_items(
 
     `keep_blank=True` 时连**空位**也返回（当日上架不足满排时最后一行会空出格子）。
     默认剔除，因为空位不是商品，留着它会把编号与「当日共几件」算错。做分区统计
-    （不需要 OCR，见 `tools/e2e_market_scan.py`）时传 True，才看得到完整的几何网格。
+    （不需要 OCR，见 `tools/measure/market_scan.py`）时传 True，才看得到完整的几何网格。
 
-    **耗时**：逐格 OCR 每格约 0.3s，15 格约 4.5s（旧实现是「整屏一遍 + 逐行价格一遍」，
-    约 1s）。这是逐格换来的确定性代价，靠 `catalog` 的清单缓存抵掉——一屏只读一次，
-    之后的购买循环复用清单，不再重读。
+    图案比对可以提前处理后续格。价格 OCR、徽标归属和清单登记始终按格序执行。
+    选品沿用本屏清单，翻页、换货或复核冲突后重新读取。
     """
     items: list[MarketItem] = []
     badges = badge_mod.find_badges(screen, layout, templates, badge_roi) if templates else {}
 
-    for position, cell in enumerate(layout.cells, start=1):
-        roi, price_box = cell_regions(screen, layout, cell)
-        art = match_cell_art(screen, layout, cell)
+    match = match_fragment if fragments else match_cell_art
+    artwork = _shelf_art(screen, layout, match)
+    for position, (cell, art) in enumerate(zip(layout.cells, artwork, strict=True), start=1):
+        _, price_box = cell_regions(screen, layout, cell)
+        price_box = price_text_box(price_box, art.name, work=work)
         # 商品身份只来自图像；OCR 只扫描价格框，不读名称、不作未命中回退。
-        tokens = ocr(price_box, OCR_EXPECTED, threshold)
-        parsed = read_cell(
-            tokens,
-            [],
-            price_box=price_box,
-            price_min_x=price_number_min_x(price_box, cell),
-        )
+        # 每日市集的零价也是免费证据。其他市集仅对未勾选、图案与币种均明确的格子延后读价。
+        currency = ""
+        if (not free_by_price and (work or fragments) and art.name and art.name in pool
+                and art.name in defer_names and position - 1 not in badges):
+            currency = list_currency(screen, layout, cell, price_box)
+        deferred = currency == (WORK if work else ESSENCE)
+        quote = {}
+        if not deferred:
+            if overlap_prices and art.name in pool and position - 1 not in badges:
+                tokens = overlap_prices.read(screen, price_box, cell, art.name, ocr, threshold)
+            else:
+                tokens = ocr(price_box, OCR_EXPECTED, threshold)
+            quote = _quote(tokens, price_box, cell)
         item = MarketItem(
             index=position,
             cell=cell,
             name=art.name if art.name in pool else "",
             name_source="template" if art.name else "unmatched",
             raw_text=art.name,
-            sold_out=parsed["sold_out"],
-            limit=parsed["limit"],
-            total=parsed["total"],
-            price=parsed["price"],
-            tokens=tuple(tokens),
+            price_deferred=deferred,
+            **quote,
         )
 
         # 徽标（模板匹配，按完整商品框归属）：格子下标 = position - 1
@@ -404,17 +483,16 @@ def read_items(
         if not keep_blank and _is_blank(item):
             continue
 
-        if not item.sold_out and item.limit == 0:
-            item.sold_out = True
-
         if not item.sold_out:
-            item.currency = list_currency(screen, layout, cell, price_box)
+            item.currency = currency or list_currency(screen, layout, cell, price_box)
         # 未匹配到币种不等于金币。标记原价且保留空币种，不能进入付费流程。
         if item.zone == ZONE_FULL_PRICE and not item.sold_out:
             item.blue_pixels = badge_mod.blue_pixels(
                 screen, cell, price_top=layout.row_price_top(cell.row)
             )
-            if item.currency == COIN and item.blue_pixels < badge_mod.BLUE_MIN_PIXELS:
+            if fragments and item.currency == ESSENCE:
+                item.zone = ZONE_ESSENCE
+            elif item.currency == COIN and item.blue_pixels < badge_mod.BLUE_MIN_PIXELS:
                 item.zone = ZONE_COIN
             elif item.currency == WORK:
                 item.zone = ZONE_WORK
@@ -427,12 +505,21 @@ def read_items(
             item.click = (cell.x + cell.w // 2, cell.y + cell.h // 2)
             item.click_source = "cell"
 
-        items.append(item)
+        items.append(describe_sold_item(screen, layout, item, match))
 
     # 编号按**去空位后**的顺序重排：清单上的「第 N 件」要与用户数商品时数到的一致。
     for order, item in enumerate(items, start=1):
         item.index = order
     return items
+
+
+def describe_sold_item(image, layout: GridLayout, item: MarketItem, match=match_cell_art) -> MarketItem:
+    """售罄图案只补显示名来维护跨屏指纹，不能重新获得购买资格。"""
+    if item.sold_out and not (item.name or item.raw_text):
+        art = match(image, layout, item.cell, sold_out=True)
+        if art.name:
+            return replace(item, raw_text=art.name, name_source="sold-out-template")
+    return item
 
 
 def _is_blank(item: MarketItem) -> bool:

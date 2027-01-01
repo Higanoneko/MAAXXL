@@ -82,10 +82,8 @@
                 "custom_action": "Battle.SweepRoute"
             }
         },
-        "attach": {
-            "routes": ["BatchReady", "BatchMax", "BatchSlide"]
-        },
-        "next": ["BatchReady", "BatchMax", "BatchSlide"],
+        "attach": {"routes": ["BatchReady", "BatchMax", "BatchSlide"], "guard": "GemDialog"},
+        "next": ["GemDialog", "BatchReady", "BatchMax", "BatchSlide"],
         "on_error": [],
         "desc": "读取实际余额、所选/最大场数和总价，选取游戏可用上限与手填剩余场数中的较小值。"
     },
@@ -110,7 +108,7 @@
             "timeout": 2500
         },
         "rate_limit": 230,
-        "next": ["SweepRejectGem", "MaterialSweepRejectGem", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
+        "next": ["GemDialog", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
         "desc": "只按亮起的最大按钮。若已在上限则直接复核。"
     },
     "BatchSlide": {
@@ -136,7 +134,7 @@
             "timeout": 2500
         },
         "rate_limit": 230,
-        "next": ["SweepRejectGem", "MaterialSweepRejectGem", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
+        "next": ["GemDialog", "BatchAdjust", "SweepCancel", "MaterialSweepCancel"],
         "desc": "用已核实的当前格与目标格覆盖起止位置。仅拖动滑块，不点加减。"
     },
     "BatchAdjust": {
@@ -153,10 +151,8 @@
                 "custom_action": "Battle.SweepRoute"
             }
         },
-        "attach": {
-            "routes": ["BatchReady", "BatchMax", "BatchSlide"]
-        },
-        "next": ["BatchReady", "BatchMax", "BatchSlide"],
+        "attach": {"routes": ["BatchReady", "BatchMax", "BatchSlide"], "guard": "GemDialog"},
+        "next": ["GemDialog", "BatchReady", "BatchMax", "BatchSlide"],
         "on_error": [],
         "desc": "移动后重读同一面板的新扣减。最多调整两次，仍不符则取消。"
     },
@@ -168,26 +164,26 @@
     "SweepReview": {
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["SweepRejectGem", "FarmLastPass", "SweepConfirm", "SweepCancel"]
+        "next": ["GemDialog", "FarmLastPass", "SweepConfirm", "SweepCancel"]
     },
     "MaterialWorkshopReview": {
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "MaterialWorkshopConfirm", "MaterialSweepCancel"]
+        "next": ["GemDialog", "FarmMaterialLast", "MaterialWorkshopConfirm", "MaterialSweepCancel"]
     },
     "MaterialGymReview": {
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "MaterialGymConfirm", "MaterialSweepCancel"]
+        "next": ["GemDialog", "FarmMaterialLast", "MaterialGymConfirm", "MaterialSweepCancel"]
     },
     "StoryHardReview": {
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialLast", "StoryHardConfirm", "MaterialSweepCancel"]
+        "next": ["GemDialog", "FarmMaterialLast", "StoryHardConfirm", "MaterialSweepCancel"]
     },
     "EventFarmReview": {
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["SweepRejectGem", "EventFarmLastPass", "EventFarmConfirm", "SweepCancel"]
+        "next": ["GemDialog", "EventFarmLastPass", "EventFarmConfirm", "SweepCancel"]
     }
 }

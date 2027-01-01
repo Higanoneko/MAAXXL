@@ -1,0 +1,75 @@
+{
+    "WorkAllIdle": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "WorkAutoIdle",
+                    "WorkAllRunning"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 14000,
+        "rate_limit": 250,
+        "max_hit": 1,
+        "next": [
+            "DispatchFinish"
+        ],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.WorkAllIdle",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "WorkAllRunning": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 10000,
+        "desc": "首屏两次确认均在计时。一键已灰时不逐条打开详情。"
+    },
+    "WorkAllPartial": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "WorkClaimDone",
+                    "WorkAutoLeft",
+                    "WorkAutoRight",
+                    "WorkAutoFill",
+                    "WorkAllReceipt"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 14000,
+        "rate_limit": 250,
+        "max_hit": 1,
+        "next": ["WorkRefreshGem", "DispatchScan"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.WorkAllPartial",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "WorkAllReceipt": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Work.View"
+            }
+        },
+        "timeout": 10000,
+        "desc": "有可派任务时须看到至少一项从可派转成在岗，才允许逐项补足。不重复一键提交。"
+    }
+}

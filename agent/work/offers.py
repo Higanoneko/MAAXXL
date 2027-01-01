@@ -2,16 +2,30 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-TICKETS = ("特卖型录", "观光工坊入场券")
+TICKETS = ("特卖型录", "观光工坊入场券", "征才广告")
+CARDS = ("培欲房卡", "困难模式入场券", "健身中心入场券")
 STICKER = "好宝宝贴纸"
+BELLS_AND_GEMS = ("金酒铃", "银酒铃", "虹石")
+NAMED_TIERS = (TICKETS, (STICKER,), CARDS, BELLS_AND_GEMS)
+PRIORITY = {name: i for i, group in enumerate(NAMED_TIERS) for name in group}
+# 其他已识别的入场券排在健身之后。换档时，入场券兜底与档内顺序一起移动。
+CARD_TIER = NAMED_TIERS.index(CARDS)
+ORDERED_TIERS = frozenset((NAMED_TIERS.index(TICKETS), CARD_TIER))
+# 贴纸与券按份数比较，酒铃和虹石同档且不设兑换率。
+UNIT_TIERS = ORDERED_TIERS | {PRIORITY[STICKER]}
+# 兼容历史测量结果中的旧名。新识别统一使用游戏物品表原名。
+ALIASES = {"培欲卡": "培欲房卡", "培育券": "培欲房卡", "金铃铛": "金酒铃", "银铃铛": "银酒铃"}
 ELEMENTS = ("fire", "water", "wood")
 CLASSES = ("fighter", "guard", "healer", "support", "disrupt")
-RARITIES = ("M", "L", "XL", "XXL")
+WORK_RARITIES = ("M", "L")
+RARITIES = (*WORK_RARITIES, "XL", "XXL")
 STARS = ("one", "two", "three", "four", "five")
 KINDS = (*ELEMENTS, *CLASSES, *STARS, "any", *RARITIES)
 GRADES = ("gold", "purple", "blue", "green")
+FRAME_TIERS = {grade: i for i, grade in enumerate(GRADES, start=len(NAMED_TIERS))}
+TIER_COUNT = len(NAMED_TIERS) + len(FRAME_TIERS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +44,8 @@ class Requirement:
 class Prize:
     name: str | None
     grade: str | None
-    chance: int | None
+    # 只供离线奖励预览。数值动画或缺读不改变打工身份及派遣授权。
+    chance: int | None = field(compare=False)
     amount: int | None
 
     def __post_init__(self):
@@ -43,12 +58,23 @@ class Prize:
 
     @property
     def tier(self) -> int:
-        # 两种票和贴纸只计一次，无论外框是什么颜色。
-        if self.name in TICKETS:
-            return 0
-        if self.name == STICKER:
-            return 1
-        return {"gold": 2, "purple": 3}.get(self.grade, 4)
+        # 物品优先于框色。未识别到品名和框色的格子不给任何档位加分。
+        name = ALIASES.get(self.name, self.name)
+        if name in PRIORITY:
+            return PRIORITY[name]
+        if name and name.endswith("入场券"):
+            return CARD_TIER
+        return FRAME_TIERS.get(self.grade, TIER_COUNT)
+
+    @property
+    def rank(self) -> tuple[int, int]:
+        """档位和档内顺序共用一把排序键，未指定顺序的同档物品平级。"""
+        tier = self.tier
+        if tier in ORDERED_TIERS:
+            names = NAMED_TIERS[tier]
+            name = ALIASES.get(self.name, self.name)
+            return tier, names.index(name) if name in names else len(names)
+        return tier, 0
 
     @property
     def hundredths(self) -> int | None:
@@ -65,6 +91,18 @@ class TeamInfo:
     extra: int | None
     matched: int | None
     prizes: tuple[Prize, ...]
+    green: bool | None = None
+    paired: int | None = None
+
+    @property
+    def condition_met(self) -> bool | None:
+        """达标文字与伙伴箭头是两个独立信号。颜色与可读人数相斥时不判为达标。"""
+        if self.matched is not None and self.need.count is not None:
+            result = self.matched >= self.need.count
+            if self.green is None or result == self.green:
+                return result
+            return None
+        return self.green
 
     @property
     def formed(self) -> bool | None:
@@ -79,12 +117,21 @@ class TeamInfo:
         return self.prizes[1].name if len(self.prizes) >= 2 else None
 
     @property
-    def eligible(self) -> bool:
-        # 一人也可出发。没有证据的槽位或加成不能当作 0。
+    def readable(self) -> bool:
+        """红字也可以是读完的编队，供明确退出。提交另看 eligible。"""
         return (type(self.members) is int and 1 <= self.members <= 5
                 and all(type(n) is int and 0 <= n <= self.members for n in (self.base, self.extra))
                 and (self.matched is None or type(self.matched) is int and 0 <= self.matched <= self.members)
+                and (self.paired is None or type(self.paired) is int
+                     and max(0, self.base + self.extra - self.members) <= self.paired <= min(self.base, self.extra))
                 and self.has_core_rewards)
+
+    @property
+    def eligible(self) -> bool:
+        """必须直接读到绿字。人数、箭头、概率都不能替代绿字。"""
+        return (self.readable and self.green is True and self.condition_met is True
+                and self.paired is not None
+                and (self.need.count is None or self.need.count <= self.members))
 
     @property
     def has_core_rewards(self) -> bool:

@@ -15,7 +15,7 @@ from maa.pipeline import JOCR
 from maa.tasker import Tasker
 
 from tools.device import DEFAULT_RESOURCE, _run_reco, load_bundle
-from market.actions import DailyMarketPanelGuard
+from market import panel
 from market.currency import COIN
 from market.daily import make_ocr
 from market.infra.layout import detect_layout
@@ -122,14 +122,14 @@ def check_work_home(ctx, locale):
 
 
 def check_language(ctx, locale):
-    start, home, fast, gacha, market, panel = CAPTURES[locale]
+    start, home, fast, gacha, market, panel_name = CAPTURES[locale]
     room = read_frame(LANG / (fast + ".png"))
     listing = read_frame(LANG / (market + ".png"))
-    dialog = read_frame(LANG / (panel + ".png"))
+    dialog = read_frame(LANG / (panel_name + ".png"))
     single = matched_frame(LANG, gacha, "GachaTicketOnly")
     model = "Korean" if locale == "ko_KR" else "Base"
     label = ctx.node("SessionFastLabel" + model, room)
-    titles = DailyMarketPanelGuard.read_titles(ctx, dialog)
+    titles = panel.read_titles(ctx, dialog)
     layout = detect_layout(listing)
     roi = cell_regions(listing, layout, layout.cells[0])[1]
     sold = [t.text for t in make_ocr(ctx, listing)(roi, [".+"], DEFAULT_THRESHOLD)]
@@ -149,8 +149,8 @@ def check_language(ctx, locale):
         "sold_out": any(map(is_sold_out, sold)),
         "limit": any(parse_limit(t.text) == (0, 1) for t in limit.filtered_results),
         "dialog": ctx.hit("MarketPurchaseDialog", dialog),
-        "item": bool(DailyMarketPanelGuard.match_unique(titles, order.name)),
-        "reject_wrong_item": not DailyMarketPanelGuard.match_unique(titles, "金酒铃"),
+        "item": bool(panel.match_unique(titles, order.name)),
+        "reject_wrong_item": not panel.match_unique(titles, "金酒铃"),
         "quantity": read_quantity(ctx, dialog) == (1, 1),
         "amount": price_matches(ctx, dialog, order, 1),
         "cancel": ctx.hit("NavCancelPurchase", dialog),

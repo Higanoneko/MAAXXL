@@ -1,0 +1,571 @@
+{
+    "GuildPanelCorner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_corner.png"
+                ],
+                "roi": [
+                    136,
+                    277,
+                    67,
+                    76
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelBlue": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_blue.png"
+                ],
+                "roi": [
+                    118,
+                    607,
+                    55,
+                    57
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelPink": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_pink.png"
+                ],
+                "roi": [
+                    118,
+                    691,
+                    55,
+                    56
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelGold": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_gold.png"
+                ],
+                "roi": [
+                    118,
+                    774,
+                    55,
+                    56
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelCancel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_cancel.png"
+                ],
+                "roi": [
+                    173,
+                    860,
+                    60,
+                    67
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelEars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/panel_escape.png"
+                ],
+                "roi": [
+                    121,
+                    376,
+                    159,
+                    70
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelStripe": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    113,
+                    541,
+                    495,
+                    10
+                ],
+                "lower": [
+                    168,
+                    0,
+                    195
+                ],
+                "upper": [
+                    233,
+                    39,
+                    255
+                ],
+                "connected": false,
+                "count": 480,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPanelConfirm": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    382,
+                    872,
+                    153,
+                    46
+                ],
+                "lower": [
+                    232,
+                    203,
+                    45
+                ],
+                "upper": [
+                    255,
+                    242,
+                    90
+                ],
+                "connected": false,
+                "count": 4510,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolFrame": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    271,
+                    501,
+                    314,
+                    6
+                ],
+                "lower": [
+                    227,
+                    218,
+                    206
+                ],
+                "upper": [
+                    255,
+                    251,
+                    240
+                ],
+                "connected": false,
+                "count": 410,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildDonationPanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildWishBlue",
+                    "GuildWishPink",
+                    "GuildWishGold",
+                    "GuildPanelCorner",
+                    "GuildPanelBlue",
+                    "GuildPanelPink",
+                    "GuildPanelGold",
+                    "GuildPanelCancel",
+                    "GuildPanelStripe"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolPanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildDonationPanel",
+                    "GuildPoolFrame"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapePanel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildDonationPanel",
+                    "GuildPanelEars"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolPick": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolReady": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolDepleted": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolLoaded": {
+        "desc": "只在首次打开时等三项库存稳定，再复核面板与数量。逐次调整沿用回执检查。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolPanel"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [173, 196, 408, 35], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "timeout": 9500,
+        "rate_limit": 160,
+        "next": ["GuildPoolReview"],
+        "on_error": ["GuildPoolCancel"]
+    },
+    "GuildPoolReview": {
+        "desc": "每次仅按一个加号。未核实同色减号、滑条和个人计数的变化时不再加量。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolPanel"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9500,
+        "rate_limit": 180,
+        "next": ["GuildPoolSubmit", "GuildPoolAdd", "GuildPoolEmpty"],
+        "on_error": ["GuildPoolCancel"]
+    },
+    "GuildPoolAdd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolPanel",
+                    "GuildPoolPick"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 8000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 4,
+        "rate_limit": 180,
+        "next": ["GuildPoolReview"]
+    },
+    "GuildPoolEmpty": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolPanel",
+                    "GuildPoolDepleted"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildPoolCancel"]
+    },
+    "GuildPoolSubmit": {
+        "desc": "复核三色分配与原库存，单次提交后只等独立奖励层及对应返回页。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolPanel",
+                    "GuildPanelConfirm",
+                    "GuildPoolReady"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "anchor": { "QuestAfterClaim": "GuildPoolReceipt" },
+        "rate_limit": 180,
+        "next": ["QuestCloseReward"]
+    },
+    "GuildPoolCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolPanel",
+                    "GuildPanelCancel"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildWishInspect"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildPoolCancel",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildEscapePick": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeReady": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeDepleted": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeLoaded": {
+        "desc": "只在首次打开时等三项库存稳定，再复核面板与数量。逐次调整沿用回执检查。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildEscapePanel"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [173, 196, 408, 35], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "timeout": 9500,
+        "rate_limit": 160,
+        "next": ["GuildEscapeReview"],
+        "on_error": ["GuildEscapeCancel"]
+    },
+    "GuildEscapeReview": {
+        "desc": "每次仅按一个加号。未核实同色减号、滑条和个人计数的变化时不再加量。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePanel"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 9500,
+        "rate_limit": 180,
+        "next": ["GuildEscapeSubmit", "GuildEscapeAdd", "GuildEscapeEmpty"],
+        "on_error": ["GuildEscapeCancel"]
+    },
+    "GuildEscapeAdd": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePanel",
+                    "GuildEscapePick"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 8000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 3,
+        "rate_limit": 180,
+        "next": ["GuildEscapeReview"]
+    },
+    "GuildEscapeEmpty": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePanel",
+                    "GuildEscapeDepleted"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildEscapeCancel"]
+    },
+    "GuildEscapeSubmit": {
+        "desc": "复核三色分配与原库存，单次提交后只等独立奖励层及对应返回页。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePanel",
+                    "GuildPanelConfirm",
+                    "GuildEscapeReady"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 18000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "anchor": { "QuestAfterClaim": "GuildEscapeReceipt" },
+        "rate_limit": 180,
+        "next": ["QuestCloseReward"]
+    },
+    "GuildEscapeCancel": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePanel",
+                    "GuildPanelCancel"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildLeaveEscape"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildEscapeCancel",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildPoolReceived": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolReceipt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolCard",
+                    "GuildPoolReceived"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildWishInspect"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildPoolReceipt",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildEscapeReceipt": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePage"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveEscape"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildEscapeReceipt",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    }
+}

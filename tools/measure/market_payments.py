@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-import jsonc
-
+from tools.pipeline_nodes import load_pipeline
 from tools.paths import EVIDENCE as EVIDENCE_DIR, ROOT
 
 sys.path.insert(0, str(ROOT / "agent"))
@@ -57,8 +56,7 @@ def button_samples():
 
 def button_report(resource, controller, tasker):
     metrics = ("DailyMarketBuyLeft", "DailyMarketBuyRight", "DailyMarketBuyFill", "DailyMarketFreePrice")
-    source = ROOT / "assets/resource/base/pipeline/market/daily.json"
-    data = jsonc.loads(source.read_text(encoding="utf-8"))
+    data = load_pipeline(ROOT / "assets/resource/base/pipeline/market")
     nodes = {name: data[name] for name in metrics}
     report = {}
     for name, image in button_samples():

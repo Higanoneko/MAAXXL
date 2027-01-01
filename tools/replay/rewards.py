@@ -68,6 +68,18 @@ def four_claims(read):
     return [*frames[:i], active, frames[2], *frames[i:]]
 
 
+def five_claims(read):
+    """前四次复用既有链。接上开放的下期，再用实拍灰键模拟第五次关闭后的状态。"""
+    frames = four_claims(read)
+    folder = EVIDENCE / "wishes-20270101"
+    first = read(folder / "31-first.png")
+    second = read(folder / "32-second.png")
+    second_done = second.copy()
+    second_done[1178:1245, 270:450] = first[1178:1245, 270:450]
+    frames[-4][1100:1160, 360:] = first[1100:1160, 360:]
+    return [*frames[:-2], first, second, frames[-3], second_done, frames[-1]]
+
+
 def localized_tabs():
     """首档已领但一键领取仍可用。五语实拍共用相同的收据和后续页面，按语言逐组读入。"""
     receipt, = captured(MORNING, 6)

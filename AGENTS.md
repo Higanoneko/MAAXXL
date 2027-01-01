@@ -6,7 +6,7 @@
 
 ## 仓库现状
 
-从 MaaPracticeBoilerplate 派生。`agent/` 包含 AgentServer、Custom 注册、市集及打工业务和通用转场恢复。回放测试在 `tests/`，私有实拍在被 Git 忽略的 `DevDocs/evidence/`，公开测试数据在 `tests/fixtures/`。项目没有独立的 `tasks/`、`i18n/` 或 `pnpm format/test/check` 脚本。任务与选项内联在 `assets/interface.json`。功能以 [任务清单](docs/zh_cn/tasks.md)为准。
+从 MaaPracticeBoilerplate 派生。`agent/` 包含 AgentServer、Custom 注册、市集及打工业务和通用转场恢复。测试按业务分在 `tests/{battle,daily,market,work,runtime,resources,release}/`，私有实拍在被 Git 忽略的 `DevDocs/evidence/`，公开测试数据在 `tests/fixtures/`。项目没有独立的 `tasks/`、`i18n/` 或 `pnpm format/test/check` 脚本。任务与选项内联在 `assets/interface.json`。功能以 [任务清单](docs/zh_cn/tasks.md)为准。
 
 根目录执行 `uv sync --locked` 和 `npm ci`。CI 和本机打包默认取最新公开发布的 MaaFramework，并同步 Python 包。运行时使用该次构建的依赖快照。手动更新用 `.venv/Scripts/python.exe tools/maafw_release.py sync`，详见[构建说明](docs/zh_cn/development.md#初始化与构建)。设备工具仍为 `maafw-cli==0.1.6`。源码态 Agent 从 `assets/` 执行 `uv run --locked --project . python ../agent/main.py`。先看[开发指南](docs/zh_cn/development.md#开发与检查)，其中包含面向新克隆仓库的检查与本机实拍回放说明。
 
@@ -72,16 +72,21 @@
 
 ## 质量闸门
 
-从 Git 克隆的项目不含本机实拍。无原图时按[开发指南](docs/zh_cn/development.md#开发与检查)使用 `tests/ci.txt`。提交前运行 `.venv/Scripts/python.exe tools/clean_mpe.py`。需要保留的 MPE 布局应先在本机备份，再传 `--write` 清理。
+从 Git 克隆的项目不含本机实拍。无原图时按[开发指南](docs/zh_cn/development.md#开发与检查)使用 `tests/ci.txt`。只有依赖私有实拍或识别记录的用例才标 `@pytest.mark.evidence`，其余测试由 CI 自动发现。提交前运行 `.venv/Scripts/python.exe tools/clean_mpe.py`。需要保留的 MPE 布局应先在本机备份，再传 `--write` 清理。
 
 改完一轮按顺序执行，任一失败即停下修：
 
 ```powershell
 .venv\Scripts\python.exe tools/validate_refs.py assets/resource
 .venv\Scripts\python.exe tools/validate_schema.py --schema-dir deps/tools --resource-dirs assets/resource --interface-files assets/interface.json
-npx @nekosu/maa-tools check          # 需要 npm_config_cache 指到工作区
+$env:npm_config_cache = Join-Path $PWD '.gate-npm-cache'
+$env:MAAFW_VERSION = .venv\Scripts\python.exe tools/maafw_release.py verify
+node tools/app_icon.mjs
+npm run maa:prepare
+npx --no-install @nekosu/maa-tools check
 .venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 .venv\Scripts\python.exe tools/check_interface.py     # PI 选项与商品池自洽
+.venv\Scripts\python.exe tools/pipeline_catalog.py --check
 ```
 
 `tools/validate_refs.py` 检查跨文件重名节点、悬空 `next` / `on_error`、缺失的模板图。
@@ -92,6 +97,8 @@ npx @nekosu/maa-tools check          # 需要 npm_config_cache 指到工作区
 `pytest` 自建的缓存目录会被拒绝。
 
 ## 设备探索与回放
+
+默认不做实机验证，也不用为已在其他 Pipeline 落地的操作重新截图。复用已有逻辑时，先对照原流程检查状态、分支和提交条件，按改动范围选用现有测试或历史画面离线回放，无需逐项重测。用户明确要求设备排查时，按指定实例和范围操作。
 
 设备操作走**钉住版本**的 `maafw-cli`（装在 `.venv` 里，见[连接设备](docs/zh_cn/development.md#连接设备)）。
 会话名包含端口，一次会话只绑一台设备：
@@ -134,4 +141,4 @@ daemon 若报 `Toolkit is not available in AgentServer context.`（上一次 `cu
 
 ## 完成标准
 
-一项功能改动只有在以下条件同时满足时才算完成：相关界面证据已记录并可在 `DevDocs/modules/` 或证据目录中找到；Pipeline / Agent 职责边界符合上面的工程约束；五条质量闸门全部通过；受影响入口在全新会话中至少成功回放一次；失败路径与已知限制已写明；PI 选项、i18n、Pipeline 与文档对同一能力给出一致描述。
+相关界面证据应可在 `DevDocs/modules/` 或证据目录中找到，复用既有操作时可沿用已有证据。保持 Pipeline / Agent 的职责边界，检查受影响的逻辑和失败路径，写明已知限制。PI 选项、i18n、Pipeline 与文档对同一能力给出一致描述。五条质量闸门在本地离线执行，复用既有流程时 pytest 可只跑相关测试。

@@ -1,0 +1,16 @@
+{
+    "WorkAutoRunning": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [497, 279, 109, 37],
+                "lower": [222, 213, 200],
+                "upper": [255, 249, 242],
+                "connected": false,
+                "count": 2700,
+                "method": 4
+            }
+        },
+        "timeout": 9000
+    }
+}

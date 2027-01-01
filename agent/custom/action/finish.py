@@ -22,7 +22,7 @@ def _running(controller) -> bool:
 
 def _close_client(context, name, log):
     action, params = client_action(name)
-    log.note(f"正在请求 {name} 退出当前 MAAXXL 客户端")
+    log.result(f"正在请求 {name} 退出当前 MAAXXL 客户端")
     result = context.run_action_direct("Custom", JCustomAction(action, custom_action_param=params))
     if not result or not result.success:
         raise ValueError("客户端未接受退出请求，不尝试结束其他进程")
@@ -61,7 +61,7 @@ class FinishRoute(CustomAction):
             if plan.emulator:
                 target = session_of(argv.task_detail.task_id).emulator
                 emulator.shutdown(target, tasker.controller.info, lambda: tasker.stopping)
-                log.note(f"已确认当前 {target.label} 关闭")
+                log.result(f"已确认当前 {target.label} 关闭")
             if tasker.stopping:
                 return False
             if plan.client:

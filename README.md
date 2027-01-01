@@ -1,87 +1,104 @@
-<p align="center"><img src="assets/MAAXXL.png" width="112" height="112" alt="MAAXXL 灰猫图标"></p>
+<div align="center">
+
+<img src="assets/MAAXXL.png" width="176" height="176" alt="MAAXXL 灰猫图标">
 
 # MAAXXL
 
-《XXL WOOFIA》非官方日常助手。通过 MaaFramework 和 Android ADB 自动领取、打工、购物、培欲、刷关及推图。支持官服 **9∶16 竖屏**，例如 720×1280 和 1080×1920。支持简中、繁中、英语、日语和韩语。
+**《XXL WOOFIA》非官方日常助手**
 
-[下载 Beta-0.5.0](https://github.com/Higanoneko/MAAXXL/releases/tag/v0.5.0-beta) · [8 组、24 个功能入口](docs/zh_cn/tasks.md) · [升级前检查](docs/zh_cn/tasks.md#旧队列迁移)
+用 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 识别游戏画面，通过 Android ADB 完成日常、打工排班、市集购物与推图。
 
-| 使用环境 | 下载与启动 |
+[**下载发行包**](https://github.com/Higanoneko/MAAXXL/releases) · [使用说明](docs/zh_cn/usage.md) · [任务清单](docs/zh_cn/tasks.md) · [开发指南](docs/zh_cn/development.md) · [问题反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)
+
+[![构建检查](https://github.com/Higanoneko/MAAXXL/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Higanoneko/MAAXXL/actions/workflows/check.yml)
+[![发行版本](https://img.shields.io/github/v/release/Higanoneko/MAAXXL?include_prereleases&label=Release)](https://github.com/Higanoneko/MAAXXL/releases)
+[![MIT 许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![总下载量](https://img.shields.io/github/downloads/Higanoneko/MAAXXL/total?style=social)](https://github.com/Higanoneko/MAAXXL/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/Higanoneko/MAAXXL?style=social)](https://github.com/Higanoneko/MAAXXL/stargazers)
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어
+
+</div>
+
+## 快速开始
+
+**Windows x64 推荐使用便携版。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases) 中选择文件名带 `portable` 的 ZIP。以 1.0 版为例，下载 `MAAXXL-win-x86_64-portable-v1.0.0.zip`，完整解压到新目录后运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+1. 打开《XXL WOOFIA》官服，核对账号。模拟器使用 **9∶16 竖屏**，推荐 1080 × 1920，开启 ADB。
+2. 启动 MAAXXL，按引导选择设备。也可以点「跳过」后自行设置。多开时请核对实例，同一实例只运行一个控制器。
+3. 第一次先到游戏主页，单独运行「领取邮件」。确认识别正常后再选预设，检查每项任务的勾选状态和资源消耗。
+
+> [!WARNING]
+> **「日常」和「日常Lite」都会刷活动、购物和捐赠，可能消耗虹石、体力、票券与许愿星。** 两者默认关闭游戏和当前模拟器。要保留模拟器，请在队尾「关闭游戏」中取消「关闭模拟器」。
+>
+> 每日市集只想领免费商品时，请同时关闭「购买金币商品」和「购买打折商品」。连续刷新即使没找到目标也会用券，请先检查[市集保留量](docs/zh_cn/markets.md)。
+
+<details>
+<summary>其他系统、校验与旧版升级</summary>
+
+| 发行包 | 使用方式 |
 | --- | --- |
-| Windows x64，推荐 | [MAAXXL 便携版](https://github.com/Higanoneko/MAAXXL/releases/download/v0.5.0-beta/MAAXXL-win-x86_64-portable-v0.5.0-beta.zip) 内置 Python，解压到新目录后运行 `mxu.exe`，需要 WebView2 |
-| Windows、Linux、macOS 通用桌面版 | 选择相应系统和 CPU 的通用包。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后运行 MFAAvalonia，首次使用需联网 |
-| Android 集成 | 提供原生库和资源，需要自行配置兼容 Python Agent 的宿主，无法直接作为 APK 安装 |
+| Windows、Linux、macOS 通用版 | 按系统和 CPU 选择 `x86_64` 或 `aarch64`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
+| Android 集成包 | 提供原生库与资源，需要能运行 Python Agent 的宿主，无法直接作为 APK 安装 |
 
-## 第一次运行
+在 Windows 上，打开下载目录中的 PowerShell，运行以下命令。将输出的哈希值与发行附件 `SHA256SUMS` 中同名文件的值对照。
 
-1. 开启模拟器 ADB，核对实例、账号和游戏内队伍。逐场战斗和推关需要预先启用游戏里的自动战斗功能。同一实例请只运行一套控制器。
-2. 用客户端选择 MAAXXL 和正确的安卓设备。首次尝试可以先运行「启动与登录」，检查是否进入了预期账号的主页。
-3. 打开「添加任务」，按分组、名称或 Emoji 选取需要的功能。可先试「免费日常」。如需打工和公会奖励，可用「扩展日常」。两个预设都只领市集免费品和培欲结算，不使用 PLAY。
-4. 升级前先备份并[检查旧队列](docs/zh_cn/development.md#检查旧队列)。旧预览或单场限制可能失效，用药与购买开关仍可能保留。请按[迁移表](docs/zh_cn/tasks.md#旧队列迁移)检查后再运行。
+```powershell
+Get-FileHash .\MAAXXL-win-x86_64-portable-v1.0.0.zip -Algorithm SHA256
+```
 
-> **注意消耗**　单独添加「每日市集购物」时，打折与金币购买默认开启。打折商品可能消耗虹石。只领免费品请关闭两项购买。自动抽取 XP 卡默认会用 PLAY 和紫券，直到满卡或机会用完。复刷默认会一次选满当前可速通的场数。想保留资源，请先填写场数。
+升级时先备份 `config` 和 `userdata`，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
 
-安装包的 `PIPELINES.html` 可直接在浏览器离线打开。搜索支持五语标题、选项、Emoji 和入口名，可查商品图、默认值与每项消耗。手册不读取账号或编辑队列。
+</details>
 
-## 从哪里开始
+## 功能列表
 
-普通任务每次先确认主页。启动与登录负责冷启动、签到及已识别的公告和弹窗。以下五项保留游戏当前页，排队时请确保上一项能停在所需页面。
+1.0 版共 **9 组、30 个任务**。可按需添加单项，或在便携版首次启动时创建的四个标签页中调整队列。
 
-| 任务 | 启动前准备 |
-| --- | --- |
-| 自动抽取XP卡 | 手动进入目标舱室。开始和结束都留在该舱，出现「加速培欲」即停 |
-| 从准备页刷取同一关 | 打开可重复刷取的 10 体力普通关准备页 |
-| 连续推关 | 打开战斗准备页，适合只含战斗的挑战关 |
-| 全能试炼推关 | 打开所选起始层的零体力准备页。三人双空位默认仅检查 |
-| 集结之塔推关 | 先设好两队，进入一次战斗后退出，再打开准备页。每层复核两队各五人，不换人 |
+| 预设 | 项数 | 包含的任务 |
+| --- | ---: | --- |
+| 日常 | 16 | 登录、邮件、免费单抽、培欲、领取体力和每日任务体力、工坊、健身、活动刷取、打工、公会、三个市集、领奖和关闭游戏 |
+| 日常Lite | 14 | 跳过观光工坊和健身中心，保留其他日常任务 |
+| 推图 | 6 | 秘境、全能试炼、集结之塔、主线、活动、连续推关 |
+| 特殊功能 | 6 | 自动抽取 XP 卡、碎片市集刷碎片、每日市集刷商品、活动市集购物、限时金酒铃、赠送许愿碎片。后两项默认未勾选 |
 
-## 队尾操作
+### 自动打工
 
-最后添加 **🛑 关闭游戏**，默认只关闭当前设备上的 XXL。游戏已关闭会跳过。该任务不需要进入主页，也不自动加入任何预设。
+先领取报酬，再读取整张打工列表。普通账号默认分成 **5 + 5**，商务护照生效时分成 **6 + 6**。助手会比较两班的奖励和伙伴加成，优先考虑特卖型录、观光工坊入场券和征才广告，派遣前逐队核对条件。
 
-- **关闭模拟器**默认关闭。Windows 支持 MuMu、雷电、夜神、逍遥。请使用模拟器自带的 ADB。仅关闭[核实过的当前实例](docs/zh_cn/emulators.md)，其中的所有应用会停止。
-- **退出 MAAXXL**默认关闭。退出当前客户端会结束其中的所有队列。MXU 请求正常退出，MFAAvalonia 直接结束自身进程。请先保存设置。
+每次运行只派当前班。上一班还有人在岗时只收报酬，等全员收工后再运行一次即可。助手会按当时能识别的条件和可见伙伴重新排班，最多查看 8 排候选。也可改为固定在岗数量，或用「全打工」执行游戏内的一键派遣。详见[排班与加成计算](docs/zh_cn/development.md#打工编队与验证)。
 
-## 日常与领奖
+### 其他常用功能
 
-「领取体力」每次按游戏柜台领取，结算后如果还有免费机会就继续。月卡额外机会和普通份使用同一种领取方式。再次开放后重新运行即可。
+- **日常培欲**默认领取产出、补空舱并使用一次 PLAY。单独运行「自动抽取 XP 卡」前请打开目标舱室，该任务可能用完紫券。想保留紫券，请关闭「允许紫券兑换」。
+- **市集**支持按商品、角色图标和价值档选择。打工市集按最大可购数量兑换，默认不预留贴纸。活动市集可按优先级购物和兑换余币。限时金酒铃默认只选免费档。
+- **刷取**可指定主线章节、难度和关卡，也可从准备页重复刷当前关。默认优先速通，缺票后逐场战斗。想限制体力消耗，请先填场数。
+- **推图**遇到剧情可自动跳过，战斗取得三星才继续。体力药剂默认关闭。逐场战斗前请先在游戏中设置队伍和自动战斗。
+- 刷关前可单独运行**领取每日任务体力**。队尾统一检查日常、周常、活跃宝箱、里程碑、已激活月卡和活动任务奖励。
 
-| 功能 | 行为 |
-| --- | --- |
-| **邮件、体力、免费单抽** | 分别添加。邮件不删除。体力默认掷骰 20～180，可选固定 50。单抽只抽明确标为免费的常驻单抽，需券时提示“今日已抽取”并跳过 |
-| **☀ 领取每日任务体力** | 刷关前按需添加。先领取已完成的每日任务，日活满 20 可得 20 体力。游戏会一起结算其他已解锁的宝箱。体力已领或活跃度不足时跳过 |
-| **公会每日奖励** | 签到、检查可领档位，不捐赠、不聊天、不许愿 |
-| **🎁 领取奖励** | 在日常任务后、关闭游戏前运行一次。收取每日、每周的任务及活跃宝箱、里程碑、已激活的两种月卡和当期活动任务奖励。不会为补日活派遣、抽牌或培养伙伴，不购买或续费。通行证活跃度与奖励尚未开放，暂未接入 |
-| **自动打工** | 进一次列表，先收报酬。按特卖型录与观光工坊入场券、好宝宝贴纸、金框、紫框、普通蓝绿框的顺序选任务，同档难配的先派。只给选中的任务一键编队。**在岗合计默认 5 项**，可选 1～5，已有 2 项就补 3 项。单独的「一键打工」默认关闭，整批会超额时改为逐项 |
-| **每日市集购物** | 折扣默认只选金酒铃。金币默认选金酒铃、银酒铃、培欲房卡、观光工坊入场券、特卖型录和征才广告。免费商品独立检查 |
-| **打工市集购物** | 默认勾选金酒铃和虹石。启用兑换后以打工代币购买，同名格分别核价 |
-| **❤️ 日常培欲** | 先领结算。可只领取、自动选舱抽一次，或指定第一、第二、第三间抽一次。自动模式优先未出「加速培欲」的舱，全加速时选契合度最低者。MAX 伙伴会换成未满 V 且可用的人选，固定舱不参与自动排序 |
-| **自动抽取XP卡** | 每局三轮都选中间卡。三张金边仍提示「抽牌」时继续。可关闭兑换或限制局数，无券或要求虹石即停。已满卡不点加速 |
+## 使用说明
 
-体力和单抽直接查看游戏状态，不打开个人档案。两项都不读写本地完成记录。单抽价格看不清时停止，不用抽卡券或虹石。
+- [首次运行与各项设置](docs/zh_cn/usage.md)涵盖起始画面、队伍准备、消耗与停止条件。
+- [完整任务清单](docs/zh_cn/tasks.md)列出选项默认值和已验证范围。安装目录里的 `PIPELINES.html` 支持离线搜索五种语言的任务说明。
+- [市集设置](docs/zh_cn/markets.md)说明商品名单、刷新券、兑换和保留量。[队尾操作](docs/zh_cn/emulators.md)说明支持的模拟器与多开时的关闭范围。
+- 遇到异常可[提交反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)，请附上版本、客户端、游戏语言、任务选项和停留画面。便携版可在「系统与日志」导出日志，Agent 记录在 `debug/agent.log`。分享前请遮盖账号、昵称和设备地址。
 
-## 刷取与推关
+## 开发相关
 
-- **复刷**默认「当前体力上限」和「速通」。按最大按钮一次选满，受手填上限约束时直接拖动滑块。速通不可用时，只有体力和挑战次数都足够才改为逐场战斗。两种方式共用手填总场数。费用有歧义、扣款不符或出现虹石时取消或停止，不会借此切换战斗。
-- **主线刷取**默认普通难度、自动选已完成的三星关。可选困难，或输入章节与关卡号。指定模式再次核对准备页，找不到目标时不会改刷别关。普通每场 10 体力，困难每场 20 体力和本关 1 次机会。
-- **活动关卡刷取**选择下方活动，用五语「出发」文字进入列表。末尾有四个挑战关时向下轻拉，保留两个挑战图标，在它们上方选最下方完整的普通三星关。仅刷 10 体力关。
-- **日常观光工坊、日常健身中心**各用自己的每日票池。可指定分类或按开放情况选择，最多各 3 场。指定关卡未开放时提示并跳过，不改选其他关卡。每场消耗 20 体力和 1 张对应入场券，速通另用 1 张速通票。
-- **普通主线、活动和连续推关**默认不设场数上限。主线、活动识别 NEW，确认剧情后使用 SKIP。活动遇到 0 体力挑战结束普通推图。「是否使用体力药剂推关」默认关闭。开启后仅在已确认的 10 体力不足页面使用小药 +10 或大药 +60，可能连续使用。药剂耗尽后停止，不用虹石、不买票、不复活。
-- **秘境探险**目前适配野露冰原。推关结束自动检查 20、40、60 星宝箱，运行日志报告楼层、星数和通关状态。60 星只代表最高奖励档，仍有第 21 层。
-- 所有战斗都需三星才会继续。零星、低星和无法确认的结算停止出击。当前屏未发现 NEW、暂无奖励、已完成等情况也可能正常结束。实际次数以日志为准。
+[ProjectInterface V2](assets/interface.json) 定义任务和选项，[Pipeline](assets/resource/base/pipeline) 负责页面跳转与操作，[Python Agent](agent) 处理复杂识别、商品规则和打工排班。
 
-客户端和游戏识别支持简中、繁中、英语、日语和韩语，可独立设置。主要按钮的[识别词表](assets/resource/base/i18n/recognition.csv)覆盖五种语言。部分首次解锁、罕见弹窗和消费分支仍缺实拍。
+请从[开发指南](docs/zh_cn/development.md)开始。全新克隆可以直接使用公开样本完成[离线检查](docs/zh_cn/development.md#无设备检查)。贡献代码时请说明改动影响的任务、默认值和验证范围。
 
-## 构建与更新
+[持续集成](.github/workflows/check.yml) · [Windows 便携版构建](.github/workflows/portable.yml) · [发行流程](.github/workflows/release.yml)
 
-[构建流程](.github/workflows/install.yml)每次查询最新公开发布的 MaaFramework，包含预发布版。八种平台组合和 Windows 便携版使用同一份框架版本清单和 Python 依赖快照。安装后不会在启动时更换框架。
+## 鸣谢
 
-升级时解压到新目录。保留旧配置的备份，核对队列名称、用药、场数及购买选项。
+- [MaaFramework](https://github.com/MaaXYZ/MaaFramework)、[MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets) 与 [MaaPracticeBoilerplate](https://github.com/MaaXYZ/MaaPracticeBoilerplate) 提供自动化框架、OCR 模型和项目模板。
+- [MXU](https://github.com/MaaXYZ/MXU) 与 [MFAAvalonia](https://github.com/MaaXYZ/MFAAvalonia) 提供桌面客户端。
+- [M9A](https://github.com/MAA1999/M9A) 为本项目的构建流程和文档组织提供了参考。感谢提供反馈、复现步骤和测试记录的玩家。
 
-从源码运行、配置设备及检查旧队列，请看[开发指南](docs/zh_cn/development.md)。需要核对默认值和实测范围时，请查看[任务清单](docs/zh_cn/tasks.md)。
+## 许可与声明
 
-## 许可与反馈
+MAAXXL 原创代码使用 [MIT 许可](LICENSE)。客户端、框架和模型遵循各自许可，详见[第三方组件与源码](licenses/SOURCES.md)。
 
-- 项目源码使用 [MIT 许可](LICENSE)，源自 MaaPracticeBoilerplate。框架、客户端和 OCR 模型的源码及许可见[第三方组件](licenses/SOURCES.md)。
-- 游戏原图、名称及相关素材归原权利人所有。本项目与游戏官方无隶属关系。自动化可能影响账号及游戏资源，请根据游戏规则和自身情况决定是否使用。
-- 遇到问题可[提交反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)。请附任务名称、选项、游戏语言和停止位置，先遮盖个人信息。
+本项目与游戏官方无隶属关系，游戏名称与素材归原权利人所有。自动化可能影响账号和游戏资源，请遵守游戏规则，运行前确认队列与选项。

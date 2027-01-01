@@ -1,0 +1,224 @@
+{
+    "EventMarketPolicy": {
+        "desc": "活动市集独立名单。按特殊、高、中、低、无限分档。只统计启用的特殊商品和 PI 勾选的 pick_event_<商品名>，买完本档再进入下一档。",
+        "attach": {
+            "buy_special": true,
+            "exchange_surplus": true,
+            "pool": [
+                "金酒铃", "银酒铃", "虹石", "能量大满罐", "符纹钥匙", "好宝宝贴纸", "心得兑换券",
+                "速通票", "高级营养自选包", "入门营养自选包", "精华", "符纹墨水",
+                "初级营养自选包", "中级营养自选包", "进阶营养自选包",
+                "金币", "经验果冻", "回忆的古币"
+            ]
+        },
+        "timeout": 3000
+    },
+    "EventMarket": {
+        "desc": "活动页直接找市集，已在活动市集则复核页签。其他起点先返回主页，沿活动任务的路径进入当前活动。",
+        "next": ["EventMarketPageReady", "EventMarketEnter", "[JumpBack]TaskStartHome", "EventMarketGo"],
+        "rate_limit": 200,
+        "timeout": 18000
+    },
+    "EventMarketGo": {
+        "recognition": {"type": "And", "param": {"all_of": ["QuestEventGo"]}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["EventMarketMenu"],
+        "timeout": 18000
+    },
+    "EventMarketMenu": {
+        "recognition": {"type": "And", "param": {"all_of": ["QuestEventMenu"]}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["EventMarketCard"],
+        "timeout": 18000
+    },
+    "EventMarketCard": {
+        "recognition": {"type": "And", "param": {"all_of": ["QuestEventCard"]}},
+        "action": {"type": "Click", "param": {"target_method": "Center", "target_offset": [229, -2, 0, 0]}},
+        "next": ["EventMarketEnter"],
+        "timeout": 18000
+    },
+    "EventMarketTextColor": {
+        "desc": "礼盒背景会干扰韩文检测，先按活动按钮的米白色文字过滤。",
+        "recognition": {"type": "ColorMatch", "param": {
+            "method": 4, "lower": [215, 205, 195], "upper": [255, 255, 255], "count": 12
+        }},
+        "timeout": 3000
+    },
+    "EventMarketLabelBase": {
+        "recognition": {"type": "OCR", "param": {
+            "roi": [20, 380, 680, 710], "expected": ["^市\\s*集$", "(?i)^Market$", "^商\\s*店$"], "threshold": 0.86
+        }},
+        "timeout": 3000
+    },
+    "EventMarketLabelKorean": {
+        "recognition": {"type": "OCR", "param": {
+            "roi": [20, 380, 680, 710], "expected": ["^마\\s*켓$"], "model": "ko_kr", "threshold": 0.86
+        }},
+        "timeout": 3000
+    },
+    "EventMarketLabel": {
+        "recognition": {"type": "Or", "param": {"any_of": ["EventMarketLabelBase", "EventMarketLabelKorean"]}},
+        "timeout": 3000
+    },
+    "EventMarketLightLabelBase": {
+        "recognition": {"type": "OCR", "param": {
+            "roi": [20, 550, 680, 550], "expected": ["^市\\s*集$", "(?i)^Market$", "^商\\s*店$"],
+            "threshold": 0.70, "color_filter": "EventMarketTextColor"
+        }},
+        "timeout": 3000
+    },
+    "EventMarketLightLabelKorean": {
+        "recognition": {"type": "OCR", "param": {
+            "roi": [20, 550, 680, 550], "expected": ["^마\\s*켓$"], "model": "ko_kr",
+            "threshold": 0.70, "color_filter": "EventMarketTextColor"
+        }},
+        "timeout": 3000
+    },
+    "EventMarketLightLabel": {
+        "recognition": {"type": "Or", "param": {"any_of": ["EventMarketLightLabelBase", "EventMarketLightLabelKorean"]}},
+        "timeout": 3000
+    },
+    "EventMarketButton": {
+        "recognition": {"type": "Or", "param": {"any_of": ["EventMarketLabel", "EventMarketLightLabel"]}},
+        "timeout": 3000
+    },
+    "EventMarketEnter": {
+        "desc": "活动页上核对出发、主页及返回图标，只点击当前画面中市集文字的中心。",
+        "recognition": {"type": "And", "param": {"all_of": ["BattleEventLobby", "EventMarketButton"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["EventMarketPageReady"],
+        "timeout": 18000
+    },
+    "EventMarketTab": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "template": ["market/event/tab.png"], "roi": [182, 1143, 114, 75], "method": 10001, "threshold": 0.94
+        }},
+        "timeout": 3000
+    },
+    "EventMarketPageReady": {
+        "recognition": {"type": "And", "param": {"all_of": ["DailyMarketBag", "EventMarketTab"]}},
+        "action": {"type": "Custom", "param": {
+            "custom_action": "Flow.WaitStable",
+            "custom_action_param": {"time": 1800, "target": [182, 1143, 114, 75], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+        }},
+        "next": ["EventMarketUnhide", "EventMarketVisible"],
+        "timeout": 6000
+    },
+    "EventMarketUnhide": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketPageReady", "DailyMarketCheckedBox"]}},
+        "action": {"type": "Click", "param": {"target": [56, 323]}},
+        "post_wait_freezes": {"time": 300, "target": [0, 415, 720, 655]},
+        "next": ["EventMarketUnhidden"],
+        "timeout": 3500
+    },
+    "EventMarketUnhidden": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketVisible"]}},
+        "action": {"type": "Custom", "param": {"custom_action": "DailyMarket.HideSoldFixMark"}},
+        "next": ["EventMarketScan"],
+        "on_error": ["EventMarketFailure"],
+        "timeout": 8000
+    },
+    "EventMarketVisible": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketPageReady", "DailyMarketUncheckedBox"]}},
+        "next": ["EventMarketScan"],
+        "on_error": ["EventMarketFailure"],
+        "timeout": 8000
+    },
+    "EventMarketScan": {
+        "desc": "从首两格提取当期兑换关系，按重叠整行拼接到底。提交后复核原货位，售罄才解锁，红价保留价值锁。余额只作辅助。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "EventMarket.View"}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "EventMarket.Route",
+                "custom_action_param": {
+                    "top": "EventMarketToTop",
+                    "down": "EventMarketDown",
+                    "open": "EventMarketOpen",
+                    "restore": "EventMarketRestore",
+                    "finish": "CheckHomepage_Template"
+                }
+            }
+        },
+        "next": ["EventMarketToTop", "EventMarketDown", "EventMarketOpen", "EventMarketRestore", "CheckHomepage_Template"],
+        "on_error": ["EventMarketFailure"],
+        "rate_limit": 180,
+        "timeout": 6000,
+        "anchor": {
+            "MarketReview": "EventMarketMax",
+            "EventMarketDirectPay": "EventMarketPay",
+            "MarketShelf": "EventMarketVisible",
+            "MarketAfterCancel": "EventMarketFailure",
+            "MarketFailure": "EventMarketFailure"
+        }
+    },
+    "EventMarketToTop": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketVisible"]}},
+        "action": {"type": "Swipe", "param": {"begin": [366, 522], "end": [366, 708], "duration": 520}},
+        "post_wait_freezes": {"time": 350, "target": [0, 415, 720, 655]},
+        "next": ["EventMarketVisible"],
+        "on_error": ["EventMarketFailure"],
+        "timeout": 5000
+    },
+    "EventMarketDown": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketVisible"]}},
+        "action": {"type": "Swipe", "param": {"begin": [359, 984], "end": [359, 798], "duration": 580}},
+        "post_wait_freezes": {"time": 350, "target": [0, 415, 720, 655]},
+        "next": ["EventMarketVisible"],
+        "on_error": ["EventMarketFailure"],
+        "timeout": 5000
+    },
+    "EventMarketOpen": {
+        "desc": "复读货架、币种与目标格的价签，只打开本轮已选中的非红价商品。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "EventMarket.View"}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["MarketPanelReady"],
+        "on_error": ["MarketPanelCancel", "EventMarketFailure"],
+        "timeout": 5000
+    },
+    "EventMarketMax": {
+        "desc": "只在数量为 1 且可买多份时点击最大。按钮丢失或数值未变不能提交。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "EventMarket.View"}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["EventMarketPay"],
+        "on_error": ["MarketPanelCancel", "EventMarketFailure"],
+        "rate_limit": 160,
+        "timeout": 3000
+    },
+    "EventMarketPay": {
+        "desc": "仅支付一次。复读商品图、已知商品的完整标题、币种、已达上限的数量和非红色总价。只等收据，不重放支付。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "EventMarket.View"}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["MarketRewardClose"],
+        "on_error": ["MarketCancelUnconfirmed", "EventMarketFailure"],
+        "rate_limit": 200,
+        "timeout": 10000
+    },
+    "EventMarketFailure": {
+        "desc": "只在确认仍是活动市集时恢复本轮改过的设置，失败后不再选品。",
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketVisible"]}},
+        "action": {"type": "Custom", "param": {
+            "custom_action": "DailyMarket.PickAction",
+            "custom_action_param": {
+                "abort_reason": "活动货架、订单或回执未确认，停止购买",
+                "restore_node": "EventMarketRestore", "restore_confirmed_node": "EventMarketRestored",
+                "abort_node": "DailyMarketAborted"
+            }
+        }},
+        "next": ["DailyMarketAborted"],
+        "on_error": [],
+        "timeout": 3000
+    },
+    "EventMarketRestore": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketVisible"]}},
+        "action": {"type": "Click", "param": {"target": [56, 323]}},
+        "post_wait_freezes": {"time": 300, "target": [0, 415, 720, 655]},
+        "next": ["EventMarketRestored"],
+        "timeout": 3500
+    },
+    "EventMarketRestored": {
+        "recognition": {"type": "And", "param": {"all_of": ["EventMarketPageReady", "DailyMarketCheckedBox"]}},
+        "next": ["CheckHomepage_Template"],
+        "timeout": 5000
+    }
+}

@@ -34,7 +34,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["PassPage", "PassTab"],
+        "next": ["PassPage", "PassTab", "[JumpBack]NavSslRetry"],
         "max_hit": 2
     },
     "PassCart": {
@@ -99,7 +99,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["PassPage"],
+        "next": ["PassPage", "[JumpBack]NavSslRetry"],
         "max_hit": 2
     },
     "PassPage": {
@@ -112,12 +112,14 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
-        "next": ["PassBothDone", "PassUpperClaim", "PassLowerClaim", "PassRecheck"],
-        "post_wait_freezes": {
-            "time": 350,
-            "target": [95, 400, 530, 669],
-            "timeout": 3000
-        }
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 2500, "target": [91, 752, 55, 54], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5700}
+            }
+        },
+        "next": ["PassBothDone", "PassUpperClaim", "PassLowerClaim", "PassRecheck"]
     },
     "PassUpperGraphic": {
         "recognition": {
@@ -277,7 +279,17 @@
         },
         "timeout": 11000,
         "rate_limit": 250,
-        "next": ["PassPage"]
+        "desc": "收据关闭后先核实原卡白勾和灰键。两卡已领即可结束，另一卡仍可领取时再次核实，状态不完整则重等。",
+        "next": ["PassBothDone", "PassContinueLower", "PassPage"]
+    },
+    "PassContinueLower": {
+        "recognition": {"type": "And", "param": {
+            "all_of": ["PassUpperGot", "PassLowerActive", "PassLowerAlert", "PassLowerGold"],
+            "box_index": 0
+        }},
+        "timeout": 11000,
+        "rate_limit": 250,
+        "next": ["PassLowerClaim", "PassPage"]
     },
     "PassLowerGraphic": {
         "recognition": {
@@ -436,7 +448,17 @@
         },
         "timeout": 11000,
         "rate_limit": 250,
-        "next": ["PassPage"]
+        "desc": "收据关闭后先核实原卡白勾和灰键。两卡已领即可结束，另一卡仍可领取时再次核实，状态不完整则重等。",
+        "next": ["PassBothDone", "PassContinueUpper", "PassPage"]
+    },
+    "PassContinueUpper": {
+        "recognition": {"type": "And", "param": {
+            "all_of": ["PassLowerGot", "PassUpperActive", "PassUpperAlert", "PassUpperGold"],
+            "box_index": 0
+        }},
+        "timeout": 11000,
+        "rate_limit": 250,
+        "next": ["PassUpperClaim", "PassPage"]
     },
     "PassReceipt": {
         "recognition": {

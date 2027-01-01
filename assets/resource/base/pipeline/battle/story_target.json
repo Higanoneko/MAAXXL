@@ -203,7 +203,7 @@
             }
         },
         "max_hit": 1,
-        "next": ["StoryTargetVerify"]
+        "next": ["GemDialog", "StoryTargetVerify"]
     },
     "StoryTargetVerify": {
         "recognition": {
@@ -215,7 +215,7 @@
         "timeout": 15000,
         "rate_limit": 250,
         "desc": "准备页与目标编号必须一致，速通和逐场战斗重复提交前再次复核。",
-        "next": ["StoryNormalReady", "StoryHardReady"]
+        "next": ["GemDialog", "StoryNormalReady", "StoryHardReady"]
     },
     "StoryTargetNumber": {
         "recognition": {

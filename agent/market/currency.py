@@ -7,12 +7,14 @@ from functools import lru_cache
 
 import cv2
 
-from .paths import IMAGE_DIR
+from utils.images import read_image
+from utils.paths import IMAGE_DIR
 
 DIAMOND = "diamond"
 COIN = "coin"
 WORK = "work"
-ICONS = (DIAMOND, COIN, WORK)
+ESSENCE = "essence"
+ICONS = (DIAMOND, COIN, WORK, ESSENCE)
 ICON_THRESHOLD = 0.90
 PANEL_PRICE = (380, 750, 165, 34)
 
@@ -26,11 +28,10 @@ class CurrencyIcon:
 
 @lru_cache(maxsize=24)
 def _template(name: str, size: int):
+    if name == ESSENCE and size == 22:
+        name = "essence_panel"
     path = IMAGE_DIR / "daily" / f"market_currency_{name}.png"
-    image = cv2.imread(str(path))
-    if image is None:
-        raise ValueError(f"无法读取币种模板 {path}")
-    return cv2.resize(image, (size, size))
+    return cv2.resize(read_image(path), (size, size))
 
 
 def candidates(image, roi, size: int) -> list[CurrencyIcon]:

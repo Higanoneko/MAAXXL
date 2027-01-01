@@ -54,7 +54,8 @@ def guide_data(pi: dict, translations: dict) -> dict:
             "entry": task["entry"],
             "label": word(task["label"]),
             "description": word(task["description"]),
-            "defaults": {options[key]["label"]: [word(v) for v in selected] for key, selected in defaults.items()},
+            "defaults": {options[key]["label"]: (selected if options[key]["fields"]
+                         else [word(v) for v in selected]) for key, selected in defaults.items()},
         })
     indexed = {value["label"]: value for value in options.values()}
     if len(indexed) != len(options) or len(groups) != len(pi["group"]):
@@ -68,16 +69,15 @@ def guide_data(pi: dict, translations: dict) -> dict:
 
 def write_guide(folder: Path, pi: dict) -> None:
     data = guide_data(pi, validate(folder, pi))
-    # 商品只用随包的 PNG，手册不向外部请求图片。
+    # 商品与 PI 共用同一份 PNG。只允许包内的相对路径，避免手册重复嵌入整套资源。
     root = folder.resolve()
     for option in data["options"].values():
-        for key, name in tuple(option["icons"].items()):
-            if not re.fullmatch(r"\./resource/base/image/market/items/[\w.-]+\.png", name):
+        for name in option["icons"].values():
+            if not re.fullmatch(r"\./resource/base/image/market/(?:items|fragment/xxl|event)/[\w.-]+\.png", name):
                 raise ValueError("无效商品图路径")
             icon = (root / name).resolve()
             if not icon.is_relative_to(root) or not icon.is_file():
                 raise ValueError(f"缺少商品图 {name}")
-            option["icons"][key] = "data:image/png;base64," + base64.b64encode(icon.read_bytes()).decode("ascii")
     # 页面只用 textContent 创建文字。转义标签起始符，避免词条提前关闭 JSON 块。
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     html = TEMPLATE.read_text(encoding="utf-8")
@@ -92,34 +92,64 @@ def write_guide(folder: Path, pi: dict) -> None:
     (folder / GUIDE).write_text(html.replace(MARKER, payload), encoding="utf-8", newline="\n")
 
 
+def desktop_runtime(folder: Path, platform: str) -> str:
+    """从随包客户端读取运行时版本。自包含客户端无需另装 .NET。"""
+    config = folder / "MFAAvalonia.runtimeconfig.json"
+    if not config.is_file():
+        return ""
+    options = json.loads(config.read_text(encoding="utf-8-sig"))["runtimeOptions"]
+    if not (options.get("framework") or options.get("frameworks")):
+        return ""
+    match = re.fullmatch(r"net(\d+\.\d+)", options["tfm"])
+    if not match:
+        raise ValueError(f"无法确定客户端运行时版本 {options['tfm']}")
+    version = match[1]
+    runtime = "Desktop Runtime" if platform == "win" else "Runtime"
+    return (f"请先安装对应架构的 [.NET {version} {runtime}]"
+            f"(https://dotnet.microsoft.com/download/dotnet/{version})。")
+
+
 def write_install_readme(folder: Path, platform: str, version: str) -> None:
     if platform == "android":
         launch = ("此包用于已有 Android 宿主的集成，不能直接当 APK 安装。"
                   "请由宿主加载 [interface.json](interface.json)，并为 Python Agent 提供兼容运行环境。")
     else:
         exe = "MFAAvalonia.exe" if platform == "win" else "./MFAAvalonia"
-        client = f"启动 `{exe}`" if (folder / exe).is_file() else "使用已安装的 PI V2 客户端"
-        launch = ("安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 并确保客户端能从 PATH 找到它。"
-                  f"首次运行需要联网下载依赖。{client}，选择本目录的 [interface.json](interface.json) 和设备。XXL 仅有官服。")
+        bundled = (folder / exe).is_file()
+        client = f"启动 `{exe}`" if bundled else "使用已安装的 PI V2 客户端"
+        runtime = desktop_runtime(folder, platform) if bundled else ""
+        launch = (f"{runtime}安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确保客户端能从 PATH 找到它。"
+                  f"首次运行 Agent 需要联网下载依赖。{client}，选择本目录的 [interface.json](interface.json) 和设备。XXL 仅有官服。")
     guide = f"""# MAAXXL {version}
-
-用浏览器打开 [任务功能清单]({GUIDE})。可以切换简中、繁中、英语、日语和韩语，按分组查找功能、默认值及选项。手册不会操作设备或更改队列。
 
 {launch}
 
-仅支持 9∶16 竖屏。先核对账号和选项。只领免费商品时，关闭每日市集的金币和折扣购买。折扣可能消耗虹石。连续抽取 XP 卡可能用完紫券。活动刷取默认刷到体力不足 10 点，缺票会自动转逐场战斗。
+[打开离线任务手册]({GUIDE})
 
-## 从旧版升级
-
-- 队尾可添加「关闭游戏」，默认只关 XXL。可选关闭本机 Windows MuMu 当前实例，或退出 MAAXXL。退出会停止当前客户端的所有队列，请先保存设置。
-- 普通任务先返回主页。自动抽取 XP 卡请先打开目标舱室。连续推关、刷当前关和全能试炼从准备页启动。集结之塔先设置两队，进一次战斗再退出到准备页。
-- 体力和免费单抽分别添加，直接按游戏画面检查。体力领完所有免费机会，常驻单抽需券时跳过。每日任务只领奖，检查日周活跃度和回到主页由流程内部使用。
-- 自动打工先领报酬，默认逐项补到 5 项在岗。开启一键打工也遵守在岗总数，整批超额时改逐项。
-- 主线可选难度、章节和关卡。复刷默认用当前体力，场数可手填。工坊和健身各最多 3 场，指定关卡未开放时提示并跳过。推关只在三星后继续。
-- 日常培欲先领结算，再按选项用一次 PLAY。只领取不换人、不用卡。秘境结束自动检查星级奖励。
-
-已保存的队列不会自动更新，请核对以上选项。请勿分享含账号信息的配置、userdata 和调试截图。
+{usage()}
 
 由 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 驱动，项目基于 MaaPracticeBoilerplate。游戏图标与游戏素材归原权利人所有。本项目为非官方助手。许可见 [LICENSE](LICENSE)。
 """
     (folder / "README.md").write_text(guide, encoding="utf-8", newline="\n")
+
+
+def usage() -> str:
+    path = Path(__file__).resolve().parents[1] / "docs/zh_cn/usage.md"
+    return path.read_text(encoding="utf-8").split("\n", 1)[1].strip()
+
+
+def write_portable_readme(folder: Path, version: str, mxu: str, framework: str) -> None:
+    body = re.sub(r"^## (.+)$", r"【\1】", usage(), flags=re.MULTILINE).replace("**", "")
+    text = f"""MAAXXL {version} 便携版 · MXU {mxu} · MaaFramework {framework}
+
+请完整解压，启动 MAAXXL.exe。需要 Windows x64、WebView2 和设备可用的 ADB。Python、OCR 模型和 Agent 已内置。
+
+{body}
+
+【来源与许可】
+
+本项目为非官方助手。游戏图标与游戏素材归原权利人所有。
+基于 MXU {mxu}，MAAXXL 调整了引导、设置、文件名和图标。许可见 MXU-LICENSE，源码与构建说明见 licenses/SOURCES.md。
+框架及绑定源码 https://github.com/MaaXYZ/MaaFramework/tree/{framework}
+"""
+    (folder / "使用说明.txt").write_text(text, encoding="utf-8-sig")

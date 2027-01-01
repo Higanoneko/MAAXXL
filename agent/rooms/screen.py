@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import re
 
-from maa.pipeline import JOCR
-
 from rooms.plan import Plan, Room, same_card
-from rooms.vision import PITCH, bar_state, cards, roster_key, selection
+from rooms.vision import PITCH, Card, RosterKey, bar_state, cards, roster_key, selection
+from utils.recognition import local_ocr, single_text
+
+PickerView = tuple[str, tuple[Card, ...], RosterKey]
+RosterView = tuple[RosterKey, RosterKey]
+RoomView = tuple[Room, ...] | PickerView | RosterView
 
 NAMES = ("First", "Second", "Third")
 
@@ -22,13 +25,11 @@ def read_bond(context, image, number):
     for suffix in ("Base", "Korean"):
         key = "SessionBondLevel" + suffix
         params = dict(context.get_node_data(key)["recognition"]["param"])
-        x, y, w, h = params["roi"]
-        params["roi"] = [x, y + PITCH*(number-1), w, h]
-        result = context.run_recognition_direct("OCR", JOCR(**params), image)
-        if result and result.hit and len(result.filtered_results) == 1:
-            match = re.search(r"(MAX|[0-9]{1,2})\s*$", result.filtered_results[0].text.upper())
-            if match:
-                return match.group(1)
+        x, y, w, h = params.pop("roi")
+        result = local_ocr(context, image, (x, y + PITCH*(number-1), w, h), **params)
+        match = re.search(r"(MAX|[0-9]{1,2})\s*$", single_text(result).upper())
+        if match:
+            return match.group(1)
     return None
 
 
@@ -43,21 +44,22 @@ def room_status(context, image, number):
     return None
 
 
-def read_rooms(context, image, plan: Plan):
+def read_rooms(context, image, plan: Plan) -> tuple[Room, ...] | None:
     if not detected(context, image, "SessionFinalBoard"):
         return None
     states = tuple(room_status(context, image, i) for i in (1, 2, 3))
     if None in states:
         return None
-    # 识别进度数字只服务于全舱加速时的等级排序。点“抽牌”、固定舱和换人都不依赖 OCR 等级。
+    # 仅剩一间未探查时，如果它也是全加速时的首选，则不必退出再进一次。
     active = {i for i, status in enumerate(states, 1) if status == "active"}
-    compare = plan.manage and not plan.fixed and len(active) > 1 and active <= plan.accelerated
+    compare = (plan.manage and not plan.fixed and not plan.submitted and len(active) > 1
+               and len(active - plan.accelerated) <= 1)
     levels = {i: read_bond(context, image, i) for i in active} if compare else {}
     return tuple(Room(i, status, int(levels[i]) if (levels.get(i) or "").isdigit() else None)
                  for i, status in enumerate(states, 1))
 
 
-def read_roster(context, image):
+def read_roster(context, image) -> RosterView | None:
     if not detected(context, image, "SessionRosterPage"):
         return None
     visible = cards(image, roster=True)
@@ -84,7 +86,7 @@ def picker_status(context, image):
     return room_status(context, image, 1)
 
 
-def read_picker(context, image, plan):
+def read_picker(context, image, plan: Plan) -> PickerView | None:
     status = picker_status(context, image)
     if not status or plan.after_release and status != "empty":
         return None
@@ -104,9 +106,8 @@ def guarded_click(context, image, plan, node):
             return None
         if plan.fixed and plan.target != plan.fixed:
             return None
-        if room_status(context, image, plan.target) == "active":
-            return detected(context, image, "Session"+NAMES[plan.target-1]+"Entry")
-        return None
+        entry = detected(context, image, "Session"+NAMES[plan.target-1]+"Entry")
+        return entry if entry and bar_state(image, plan.target) == "active" else None
     if not plan.manage or plan.submitted or not plan.configuring:
         return None
     if node == "SessionPlanRelease":

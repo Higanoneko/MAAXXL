@@ -1,12 +1,74 @@
-"""Maa 任务终态清理。仅处理 Tasker.Task，节点、识别和子流程完成不会提前丢状态。"""
+"""任务终态清理与相邻任务交接。事件回调只记录标识，禁止在回调中发起 IPC 查询。"""
 
+from time import monotonic
+
+from maa.context import ContextEventSink
+from maa.controller import ControllerEventSink
 from maa.event_sink import NotificationType
 from maa.tasker import TaskerEventSink
 
-from utils.session import finish_session
+from utils.session import finish_session, session_of
+
+
+class HomeWait(ContextEventSink):
+    def on_node_wait_freezes(self, context, noti_type, detail):
+        parent = detail.parent or {}
+        if (noti_type == NotificationType.Succeeded and detail.phase == "post"
+                and detail.name in ("Main", "AtHomepage_Template")
+                and parent.get("kind") == "node" and not detail.parent_task_id):
+            session_of(detail.task_id).stable_home = parent["id"]
 
 
 class SessionExpiry(TaskerEventSink):
+    def __init__(self):
+        self.previous = None
+        self.current = None
+
+    def invalidate(self):
+        """控制器收到额外输入，撤销未用的交接依据。当前任务的业务记录仍然有效。"""
+        self.previous = None
+        state = self.current
+        if state is not None:
+            state.previous_home = state.previous_page = None
+            state.stable_home = state.page_successor = None
+
     def on_tasker_task(self, tasker, noti_type, detail):
-        if noti_type in (NotificationType.Succeeded, NotificationType.Failed, NotificationType.Cancelled):
-            finish_session(detail.task_id)
+        if noti_type == NotificationType.Starting:
+            previous, self.previous = self.previous, None
+            self.current = state = session_of(detail.task_id)
+            if getattr(detail, "entry", "") and detail.uuid and detail.hash:
+                state.queue_entry = detail.entry
+            if previous:
+                last, node_id, successor, end = previous
+                # 日常日志的相邻任务间隔为 2–5 ms。超过入口轮询周期就按独立任务处理。
+                if (monotonic() - end <= .2 and last.uuid == detail.uuid and last.hash == detail.hash
+                        and last.task_id != detail.task_id):
+                    if successor and successor[:2] == (detail.task_id, detail.entry):
+                        state.previous_page = (successor[2], end + 1.5)
+                    elif node_id:
+                        state.previous_home = (last.task_id, node_id, end + 1.5)
+        elif noti_type in (NotificationType.Succeeded, NotificationType.Failed, NotificationType.Cancelled):
+            state = finish_session(detail.task_id)
+            self.current = None
+            self.previous = None
+            if (noti_type == NotificationType.Succeeded and state and (state.stable_home or state.page_successor)
+                    and detail.reason == "completed" and detail.uuid and detail.hash):
+                self.previous = (detail, state.stable_home, state.page_successor, monotonic())
+
+
+class QueueInput(ControllerEventSink):
+    """截图不改变页面。任务间出现点击、滑动、重连等控制器操作时重新导航。"""
+
+    def __init__(self, lifecycle):
+        self.lifecycle = lifecycle
+
+    def on_controller_action(self, controller, noti_type, detail):
+        if detail.action != "screencap":
+            self.lifecycle.invalidate()
+
+
+def register_lifecycle(add_tasker, add_context, add_controller):
+    lifecycle = SessionExpiry()
+    add_tasker(lifecycle)
+    add_context(HomeWait())
+    add_controller(QueueInput(lifecycle))

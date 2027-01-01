@@ -31,7 +31,8 @@ sys.path.insert(0, str(ROOT / "agent"))
 
 from tools.device import capture, make_tasker, save_image  # noqa: E402
 
-from market.infra.layout import COMPLETE_FRAME_UP, detect_layout  # noqa: E402
+from market.infra.grid import COMPLETE_FRAME_UP
+from market.infra.layout import detect_layout
 from market.infra.price import is_free_price, price_region  # noqa: E402
 from market.infra.text import SOLDOUT_MARK  # noqa: E402
 from market.items import TEXT_BAND_ABOVE, cell_text_roi  # noqa: E402
@@ -96,7 +97,6 @@ def main() -> int:
     print("\n[2] 逐格 token（偏移 = 相对该格左上角）")
     for index, cell in enumerate(layout.cells):
         price_top = layout.row_price_top(cell.row)
-        anchor = price_top if price_top is not None else cell.y
         band = cell_text_roi(image, layout, cell)
         variants = {
             "整格": (cell.x, cell.y, cell.w, cell.h),

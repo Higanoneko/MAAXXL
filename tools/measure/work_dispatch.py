@@ -16,12 +16,13 @@ from tools.paths import EVIDENCE, ROOT
 if str(ROOT / "agent") not in sys.path:
     sys.path.insert(0, str(ROOT / "agent"))
 
+from utils.paths import IMAGE_DIR
 from work import vision
 
 
 CLAIMS = EVIDENCE / "assistant-20261226"
 DISPATCH = EVIDENCE / "dispatch-20261226"
-TEMPLATES = vision.IMAGES / "work_dispatch"
+TEMPLATES = IMAGE_DIR / "work_dispatch"
 ROUTINES = EVIDENCE / "routines-20261228"
 LIVE = ROUTINES / "28-work-preview-frames"
 EXTRA_ICONS = {
@@ -46,16 +47,22 @@ def read(path: Path) -> np.ndarray:
     return image
 
 
+TICKET_CROPS = {
+    "hard_stage_ticket": (DISPATCH / "01-board.png", (143, 261, 52, 52)),
+    "gym_ticket": (EVIDENCE / "guild-20261229/35-work-half-frames/017-DispatchScan.png", (143, 755, 52, 52)),
+}
+
+
 def verify_icons(write=False):
     if write:
         TEMPLATES.mkdir(parents=True, exist_ok=True)
     sources = {key: (DISPATCH / f"{stem}.png", region) for key, (stem, region) in CROPS.items()}
-    for key, (source, (x, y, w, h)) in {**sources, **EXTRA_ICONS}.items():
+    for key, (source, (x, y, w, h)) in {**sources, **EXTRA_ICONS, **TICKET_CROPS}.items():
         image = read(source)
         if image.shape != (1280, 720, 3):
             raise ValueError(source)
         crop = image[y:y+h, x:x+w]
-        path = TEMPLATES / f"{key}.png"
+        path = (IMAGE_DIR / "goods" if key in TICKET_CROPS else TEMPLATES) / f"{key}.png"
         if write:
             cv2.imencode(".png", crop)[1].tofile(path)
         if not np.array_equal(read(path), crop):
@@ -82,9 +89,25 @@ def measure(image):
         values = {**asdict(team), "condition": vision.condition_scores(image),
                   "base_areas": vision.bonus_areas(image, extra=False),
                   "extra_areas": vision.bonus_areas(image, extra=True),
-                  "best_icon": round(max(vision.reward_scores(image[1074:1139, 205:281], 46).values()), 4)}
+                  "best_icon": round(max(vision.reward_scores(image[1069:1139, 205:281], 46).values()), 4)}
     return {"rows": rows, "team": values, "edges": vision.row_edges(image) if records else (),
             "trailing_partial": vision.has_trailing_partial(image, records) if records else None}
+
+
+def simulated_flyer(board_size=72, team_size=64):
+    """在实拍的两个主奖位置叠加现有市集美术，仅作缩放接线正例，不作为掉落记录。"""
+    art = IMAGE_DIR / "market/items/recruit_flyer.png"
+    rgba = cv2.imdecode(np.fromfile(art, np.uint8), cv2.IMREAD_UNCHANGED)
+
+    def place(frame, cx, cy, size):
+        patch = cv2.resize(rgba, (size, size), interpolation=cv2.INTER_AREA)
+        alpha = patch[:, :, 3:4].astype(np.float32) / 255
+        x, y = cx - size // 2, cy - size // 2
+        frame[y:y+size, x:x+size] = np.rint(patch[:, :, :3] * alpha + (1-alpha) * (48, 50, 54))
+        return frame
+
+    return (place(read(DISPATCH / "01-board.png"), 169, 287, board_size),
+            place(read(DISPATCH / "03-sticker-formed.png"), 246, 1100, team_size))
 
 
 def compare_rewards():

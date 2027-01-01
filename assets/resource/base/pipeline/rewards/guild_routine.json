@@ -1,0 +1,850 @@
+{
+    "GuildLobbyStar": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/pool_star.png"
+                ],
+                "roi": [
+                    186,
+                    228,
+                    87,
+                    86
+                ],
+                "method": 10001,
+                "threshold": 0.91
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildDoorEar": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/door_ear.png"
+                ],
+                "roi": [
+                    304,
+                    240,
+                    53,
+                    47
+                ],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPreparing": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    324,
+                    305,
+                    74,
+                    23
+                ],
+                "lower": [
+                    232,
+                    203,
+                    45
+                ],
+                "upper": [
+                    255,
+                    242,
+                    90
+                ],
+                "connected": false,
+                "count": 520,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildInProgress": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    324,
+                    305,
+                    74,
+                    23
+                ],
+                "lower": [
+                    0,
+                    201,
+                    116
+                ],
+                "upper": [
+                    28,
+                    236,
+                    169
+                ],
+                "connected": false,
+                "count": 520,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOpenWish": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildLobbyReady",
+                    "GuildLobbyStar"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 14000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildPoolCardLoaded"]
+    },
+    "GuildTopProgress": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/pool_progress.png"
+                ],
+                "roi": [
+                    103,
+                    386,
+                    52,
+                    52
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildTopPurple": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    91,
+                    251,
+                    534,
+                    131
+                ],
+                "lower": [
+                    107,
+                    13,
+                    138
+                ],
+                "upper": [
+                    180,
+                    108,
+                    234
+                ],
+                "connected": false,
+                "count": 11200,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolCard": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildWishPage",
+                    "GuildTopPurple",
+                    "GuildTopProgress"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    499,
+                    391,
+                    114,
+                    41
+                ],
+                "lower": [
+                    232,
+                    203,
+                    45
+                ],
+                "upper": [
+                    255,
+                    242,
+                    90
+                ],
+                "connected": false,
+                "count": 2650,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolLimit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    501,
+                    393,
+                    108,
+                    36
+                ],
+                "lower": [
+                    76,
+                    32,
+                    100
+                ],
+                "upper": [
+                    161,
+                    105,
+                    197
+                ],
+                "connected": false,
+                "count": 1400,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildPoolButtonState": {
+        "recognition": {"type": "Or", "param": {"any_of": ["GuildPoolButton", "GuildPoolLimit"]}},
+        "timeout": 8000
+    },
+    "GuildPoolCardLoaded": {
+        "desc": "顶部公会卡按钮出现后等可捐或已满状态稳定，再从新截图决定。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildPoolCard", "GuildPoolButtonState"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 2500, "target": [499, 391, 114, 41], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5700}
+            }
+        },
+        "timeout": 14000,
+        "rate_limit": 180,
+        "next": ["GuildOpenPool", "GuildPoolFull"]
+    },
+    "GuildOpenPool": {
+        "desc": "只点顶部公会紫色卡片，排除下方所有会员卡片。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolCard",
+                    "GuildPoolButton"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildPoolLoaded"]
+    },
+    "GuildPoolFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolCard",
+                    "GuildPoolLimit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildWishInspect"]
+    },
+    "GuildOwnLeft": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/wish_corner.png"
+                ],
+                "roi": [
+                    81,
+                    458,
+                    54,
+                    57
+                ],
+                "method": 10001,
+                "threshold": 0.92
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnRight": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/wish_corner_end.png"
+                ],
+                "roi": [
+                    309,
+                    635,
+                    56,
+                    35
+                ],
+                "method": 10001,
+                "threshold": 0.9
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnStar": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/wish_blue.png"
+                ],
+                "roi": [
+                    222,
+                    501,
+                    51,
+                    50
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnCard": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolCard",
+                    "GuildOwnLeft",
+                    "GuildOwnRight",
+                    "GuildOwnStar"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnGold": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    102,
+                    607,
+                    115,
+                    42
+                ],
+                "lower": [
+                    232,
+                    203,
+                    45
+                ],
+                "upper": [
+                    255,
+                    242,
+                    90
+                ],
+                "connected": false,
+                "count": 2580,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnGray": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    102,
+                    607,
+                    115,
+                    42
+                ],
+                "lower": [
+                    118,
+                    112,
+                    113
+                ],
+                "upper": [
+                    150,
+                    145,
+                    140
+                ],
+                "connected": false,
+                "count": 2530,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildOwnWhite": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    102,
+                    607,
+                    115,
+                    42
+                ],
+                "lower": [
+                    227,
+                    218,
+                    206
+                ],
+                "upper": [
+                    255,
+                    251,
+                    240
+                ],
+                "connected": false,
+                "count": 2470,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildWishComplete": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildWishBlank": {
+        "recognition": {
+            "type": "Custom",
+            "param": { "custom_recognition": "Guild.View" }
+        },
+        "timeout": 8000
+    },
+    "GuildWishInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildPoolCard"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 5700,
+        "rate_limit": 180,
+        "next": ["GuildWishWaiting", "GuildWishKeep", "GuildWishReceive", "GuildWishNew"],
+        "on_error": ["GuildWishUnclear"]
+    },
+    "GuildWishWaiting": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildOwnCard",
+                    "GuildOwnGray"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveWish"]
+    },
+    "GuildWishKeep": {
+        "desc": "白色按钮可能解除本人许愿，不操作。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildOwnCard",
+                    "GuildOwnWhite"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveWish"]
+    },
+    "GuildWishReceive": {
+        "desc": "仅本人金框、黄按钮和三组非零进度全部达标时领取一次。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildOwnCard",
+                    "GuildOwnGold",
+                    "GuildWishComplete"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 17000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "anchor": { "QuestAfterClaim": "GuildWishNew" },
+        "rate_limit": 180,
+        "next": ["QuestCloseReward"]
+    },
+    "GuildWishNew": {
+        "desc": "空卡三组 0/0。待采集真实选片页、选中标记及确认回执，不依据帮助示意图替用户选角。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildOwnCard",
+                    "GuildOwnGold",
+                    "GuildWishBlank"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveWish"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildWishNew",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildWishUnclear": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildWishPage"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveWish"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildWishUnclear",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildLeaveWish": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildWishPage",
+                    "NavBack"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 12000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildDoorLoaded"]
+    },
+    "GuildDoorState": {
+        "recognition": {"type": "Or", "param": {"any_of": ["GuildPreparing", "GuildInProgress"]}},
+        "timeout": 8000
+    },
+    "GuildDoorLoaded": {
+        "desc": "返回大厅后等待密室状态牌稳定，重新区分准备中与进行中。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildDoorEar", "GuildDoorState"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [324, 305, 74, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildOpenEscape", "GuildEscapeRunning"]
+    },
+    "GuildEscapeRunning": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildLobbyReady",
+                    "GuildDoorEar",
+                    "GuildInProgress"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "desc": "密室进行中。大厅已在等待状态牌前后复核过靶心和齿轮，未离开大厅，重新定位任务入口即可。",
+        "next": ["GuildOpenQuests"],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$focus.GuildEscapeRunning",
+                "display": [
+                    "log"
+                ]
+            }
+        }
+    },
+    "GuildOpenEscape": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildLobbyReady",
+                    "GuildDoorEar",
+                    "GuildPreparing"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildEscapePageLoaded"]
+    },
+    "GuildEscapeTimer": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/timer.png"
+                ],
+                "roi": [
+                    135,
+                    272,
+                    128,
+                    128
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeEars": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/escape_ear.png"
+                ],
+                "roi": [
+                    293,
+                    393,
+                    133,
+                    68
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeProgress": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "guild/escape_progress.png"
+                ],
+                "roi": [
+                    443,
+                    627,
+                    53,
+                    52
+                ],
+                "method": 10001,
+                "threshold": 0.94
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapePage": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildTitle",
+                    "NavBack",
+                    "NavHome",
+                    "GuildEscapeEars",
+                    "GuildEscapeProgress",
+                    "GuildEscapeTimer"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeButton": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    283,
+                    1038,
+                    154,
+                    48
+                ],
+                "lower": [
+                    232,
+                    203,
+                    45
+                ],
+                "upper": [
+                    255,
+                    242,
+                    90
+                ],
+                "connected": false,
+                "count": 4500,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeLimit": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    283,
+                    1038,
+                    154,
+                    48
+                ],
+                "lower": [
+                    195,
+                    57,
+                    0
+                ],
+                "upper": [
+                    255,
+                    160,
+                    55
+                ],
+                "connected": false,
+                "count": 135,
+                "method": 4
+            }
+        },
+        "timeout": 8000
+    },
+    "GuildEscapeButtonState": {
+        "recognition": {"type": "Or", "param": {"any_of": ["GuildEscapeButton", "GuildEscapeLimit"]}},
+        "timeout": 8000
+    },
+    "GuildEscapePageLoaded": {
+        "desc": "密室捐赠按钮出现后等可捐或已满状态稳定，再重新识别入口。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildEscapePage", "GuildEscapeButtonState"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 2500, "target": [283, 1038, 154, 48], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5700}
+            }
+        },
+        "timeout": 13000,
+        "rate_limit": 180,
+        "next": ["GuildOpenContribution", "GuildEscapeFull"]
+    },
+    "GuildOpenContribution": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePage",
+                    "GuildEscapeButton"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildEscapeLoaded"]
+    },
+    "GuildEscapeFull": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePage",
+                    "GuildEscapeLimit"
+                ],
+                "box_index": 0
+            }
+        },
+        "timeout": 8000,
+        "rate_limit": 180,
+        "next": ["GuildLeaveEscape"]
+    },
+    "GuildLeaveEscape": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "GuildEscapePage",
+                    "NavBack"
+                ],
+                "box_index": 1
+            }
+        },
+        "timeout": 13000,
+        "action": {
+            "type": "Click",
+            "param": { "target_method": "Center" }
+        },
+        "max_hit": 1,
+        "rate_limit": 180,
+        "next": ["GuildQuestsTargetLoaded"]
+    }
+}

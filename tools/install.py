@@ -13,10 +13,12 @@ if __package__:
     from . import maafw_release as fw
     from .package_guide import write_install_readme
     from .project_payload import copy_project
+    from .release import write_zip
 else:
     import maafw_release as fw
     from package_guide import write_install_readme
     from project_payload import copy_project
+    from release import write_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 DOTNET_OS = {"win": "win", "macos": "osx", "linux": "linux"}
@@ -123,6 +125,7 @@ def main() -> None:
     parser.add_argument("--framework", help="与上游检查任务的输出交叉核对")
     parser.add_argument("--frontend", type=Path, help="解压后的 MFAAvalonia 目录")
     parser.add_argument("--output", type=Path, default=ROOT / "install")
+    parser.add_argument("--archive", type=Path, help="将安装目录写入新的 ZIP 文件")
     parser.add_argument("--cache", type=Path, default=ROOT / "debug/maafw-downloads")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -133,6 +136,9 @@ def main() -> None:
             inputs = Path(tmp)
             fw.export_build(release, inputs)
         build(args.version, args.os, args.arch, inputs, args.output, args.cache, args.frontend, args.framework)
+    if args.archive:
+        files = (p.relative_to(args.output).as_posix() for p in args.output.rglob("*") if p.is_file())
+        write_zip(args.output, args.archive, files)
 
 
 if __name__ == "__main__":

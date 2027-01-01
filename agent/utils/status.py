@@ -1,55 +1,104 @@
-"""带节点名的日志包装。
-
-流程结论必须能在日志里看到：买不成的原因（两份名单都空、不在目标页、原价不买、已售完）
-全部由这里输出，不做静默失败。Client 会把 Agent 子进程的 stdout 收进任务日志。
-
-**同时落一份到 `debug/agent.log`。** 实测框架的日志回调也在写 stdout，长任务里
-Python 侧的 stdout 会被缓冲/交错，只靠 stdout 排查会丢行；文件那份是权威记录。
-
-**路径从本文件位置推出，不用相对路径**：`tools/device.py` 与 `maafw-cli` 的工作目录都
-不是仓库根，`Path("debug")` 会把日志写到别处（实测 `maafw-cli` 那次就写丢了），
-而日志恰恰是排查时唯一能看的东西。
-"""
+"""Agent 只把结果与告警送到客户端，排查细节写入有大小上限的本机日志。"""
 
 from __future__ import annotations
 
+import logging
 import os
+import sys
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from threading import Lock
+from time import monotonic
+from typing import TYPE_CHECKING
 
-from maa.context import Context
+from .paths import LOG_DIR
 
-# 仓库根 = agent/utils/status.py 往上三层
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-LOG_PATH = PROJECT_ROOT / "debug" / "agent.log"
+if TYPE_CHECKING:
+    from maa.context import Context
+
+LOG_PATH = LOG_DIR / "agent.log"
+LEVELS = {"WARN": logging.WARNING, "INFO": logging.INFO, "DEBUG": logging.DEBUG}
+
+
+class _AgentFile(RotatingFileHandler):
+    def shouldRollover(self, record: logging.LogRecord) -> bool:
+        # tell() 用字节计数。中文、Emoji 和 Windows 换行也要按实际写入的长度判断。
+        if self.stream is None:
+            self.stream = self._open()
+        position = self.stream.tell()
+        if not position or self.maxBytes <= 0:
+            return False
+        text = (self.format(record) + self.terminator).replace("\n", os.linesep)
+        size = len(text.encode("utf-8", errors="backslashreplace"))
+        return position + size > self.maxBytes and os.path.isfile(self.baseFilename)
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        # 多个 Agent 共用目录时，Windows 可能暂时阻止日志轮换。不能因此中断提交或刷屏。
+        if not isinstance(sys.exc_info()[1], OSError):
+            super().handleError(record)
+
+
+def _file_log(path: Path) -> logging.Logger:
+    logger = logging.Logger("maaxxl", logging.DEBUG)
+    logger.addHandler(logging.NullHandler())
+    try:
+        path.parent.mkdir(exist_ok=True, parents=True)
+        sink = _AgentFile(path, maxBytes=4 * 1024 * 1024, backupCount=2, encoding="utf-8",
+                          errors="backslashreplace", delay=True)
+    except OSError:
+        return logger
+    sink.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", "%m-%d %H:%M:%S"))
+    logger.addHandler(sink)
+    return logger
+
+
+class _Output:
+    def __init__(self, path: Path, level: str):
+        self.file = _file_log(path)
+        self.level = LEVELS.get(level.strip().upper(), logging.WARNING)
+        self._lock = Lock()
+        self._last_warning = ("", 0.0)
+
+    def write(self, node: str, level: int, message: str, *, result: bool = False) -> None:
+        if level == logging.DEBUG and self.level != logging.DEBUG:
+            return
+        line = f"[{node}] {message}"
+        self.file.log(level, "%s", line)
+        if level < self.level and not result:
+            return
+        with self._lock:
+            if level == logging.WARNING:
+                last, when = self._last_warning
+                now = monotonic()
+                if line == last and now - when < 2:
+                    return
+                self._last_warning = (line, now)
+            else:
+                self._last_warning = ("", 0.0)
+            try:
+                print(message if result else f"[{logging.getLevelName(level)}] {line}", flush=True)
+            except (OSError, ValueError):
+                # 客户端关闭输出管道时，记录仍保留在文件中。
+                pass
+
+
+_output = _Output(LOG_PATH, os.getenv("MAAXXL_LOG_LEVEL", ""))
 
 
 class Status:
-    """所有输出都带节点名前缀，便于在长日志里定位是哪个节点给出的结论。"""
+    """note 记录过程，result 显示结论。已用 Pipeline focus 展示的结论只记 note。"""
 
     def __init__(self, _context: Context | None, node_name: str) -> None:
         self._node = node_name
 
     def note(self, message: str) -> None:
-        self._emit("INFO", message)
+        _output.write(self._node, logging.INFO, message)
 
     def debug(self, message: str) -> None:
-        """中间过程（识别到几条文字、名单是什么）。排查识别问题时先看这几行。"""
-        self._emit("DEBUG", message)
+        _output.write(self._node, logging.DEBUG, message)
+
+    def result(self, message: str) -> None:
+        _output.write(self._node, logging.INFO, message, result=True)
 
     def warn(self, message: str) -> None:
-        self._emit("WARN", message)
-
-    def _emit(self, level: str, message: str) -> None:
-        line = f"[{level}] [{self._node}] {message}"
-        print(line, flush=True)
-        self._append(line)
-
-    @staticmethod
-    def _append(line: str) -> None:
-        try:
-            LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with LOG_PATH.open("a", encoding="utf-8") as handle:
-                handle.write(line + os.linesep)
-        except OSError:
-            # 日志落盘失败不影响流程：stdout 那份还在。
-            pass
+        _output.write(self._node, logging.WARNING, message)

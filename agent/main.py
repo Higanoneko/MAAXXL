@@ -31,10 +31,13 @@ if str(AGENT_DIR) not in sys.path:
     sys.path.insert(0, str(AGENT_DIR))
 
 from maa.agent.agent_server import AgentServer  # noqa: E402
+from maa.define import LoggingLevelEnum  # noqa: E402
 from maa.tasker import Tasker  # noqa: E402
 
-from custom import register_all, registered_names  # noqa: E402
-from custom.lifecycle import SessionExpiry  # noqa: E402
+from custom import register_all  # noqa: E402
+from custom.lifecycle import register_lifecycle  # noqa: E402
+from utils.paths import LOG_DIR  # noqa: E402
+from utils.status import Status  # noqa: E402
 
 # PI_* 环境变量快照：排查「实际加载了哪个资源 / 哪个客户端」时非常有用。
 # 缺值是正常的（协议允许省略），所以不做校验。
@@ -52,11 +55,12 @@ PI_KEYS = (
 
 def log_environment() -> None:
     snapshot = ", ".join(f"{key}={os.environ.get(key, '<unset>')}" for key in PI_KEYS)
-    print(f"[INFO] [agent] PI 环境：{snapshot}", flush=True)
+    Status(None, "agent").debug(snapshot)
 
 
 def main() -> None:
-    Tasker.set_log_dir(PROJECT_ROOT / "debug")
+    Tasker.set_stdout_level(LoggingLevelEnum.Warn)
+    Tasker.set_log_dir(LOG_DIR)
     log_environment()
 
     if len(sys.argv) < 2:
@@ -64,8 +68,7 @@ def main() -> None:
         raise SystemExit(1)
 
     register_all(AgentServer)
-    AgentServer.add_tasker_sink(SessionExpiry())
-    print(f"[INFO] [agent] 已注册 Custom：{', '.join(registered_names())}", flush=True)
+    register_lifecycle(AgentServer.add_tasker_sink, AgentServer.add_context_sink, AgentServer.add_controller_sink)
 
     socket_id = sys.argv[-1]
     if not AgentServer.start_up(socket_id):

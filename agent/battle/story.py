@@ -10,8 +10,10 @@ import unicodedata
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
-IMAGE = (ROOT if (ROOT / "interface.json").is_file() else ROOT / "assets") / "resource/base/image/battle"
+from utils.images import read_image
+from utils.paths import IMAGE_DIR
+
+IMAGE = IMAGE_DIR / "battle"
 DIGITS = IMAGE / "story_digits"
 INK = (203, 218, 230)  # BGR。只取标题数字的亮色内芯。
 ID = re.compile(r"(?<![0-9])([0-9]{1,2})\s*[-–—－]\s*([0-9]{1,3})(?![0-9])")
@@ -45,10 +47,7 @@ def parse_title(text: str) -> tuple[int, int] | None:
 
 @lru_cache(maxsize=24)
 def _load(path: Path, flags: int) -> np.ndarray:
-    values = cv2.imdecode(np.fromfile(path, dtype=np.uint8), flags)
-    if values is None:
-        raise ValueError(f"主线模板损坏 {path.name}")
-    return values
+    return read_image(path, flags)
 
 
 def ink(image):

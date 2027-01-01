@@ -29,7 +29,7 @@ class ExpeditionRecord(CustomAction):
             elif result.stars is None:
                 log.note(f"秘境探险第 {result.floor} 层准备完成")
             else:
-                log.note(f"秘境探险第 {result.floor} 层结算 {result.stars} 星")
+                log.result(f"秘境探险第 {result.floor} 层结算 {result.stars} 星")
             return True
         except Exception as exc:
             log.warn(f"停止秘境推关，{exc}")

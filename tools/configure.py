@@ -26,7 +26,7 @@ def copy_release_resources(source: Path, target: Path) -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix in (".json", ".jsonc"):
             data = jsonc.loads(path.read_text(encoding="utf-8-sig"))
-            payload = json.dumps(_without_editor_fields(data), ensure_ascii=False, indent=2)
+            payload = json.dumps(_without_editor_fields(data), ensure_ascii=False, separators=(",", ":"))
             dest.write_text(payload + "\n", encoding="utf-8", newline="\n")
         elif path.name in ("keys.txt", "README.md"):
             # 同一份 OCR 子模块在 Git for Windows 可能检出为 CRLF。只规范分发副本。

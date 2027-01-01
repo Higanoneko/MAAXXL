@@ -2,8 +2,138 @@
     "BattleTrialClimb": {
         "timeout": 12000,
         "rate_limit": 250,
-        "next": ["BattleTrialClimbStart", "BattleTrialForestPreview"],
-        "desc": "从全能试炼准备页推关，每层复核零体力，保留现有队伍，三星才继续。"
+        "next": [
+            "BattleTrialClimbReady", "BattleTrialForestPreview", "TrialClimbInspect", "TrialClimbHub",
+            "[JumpBack]BattleTrialEnter", "[JumpBack]BattleChallengeOpen", "[JumpBack]BattleChallengeFromHome"
+        ],
+        "desc": "已手选的准备页或楼层列表优先。从主页、出击或挑战菜单进入所选区域。全能试炼只沿用一队。"
+    },
+    "TrialClimbHub": {
+        "recognition": {"type": "And", "param": {"all_of": ["BattleTrialHub", "NavBack", "NavHome"]}},
+        "timeout": 3500,
+        "rate_limit": 250,
+        "next": ["TrialClimbPick"],
+        "on_error": ["TrialClimbUnavailable"]
+    },
+    "TrialClimbUnavailable": {
+        "recognition": {"type": "And", "param": {"all_of": ["TrialClimbHub"]}},
+        "timeout": 5000,
+        "focus": {"Node.Action.Starting": {"content": "$focus.TrialClimbUnavailable", "display": ["log", "toast"]}}
+    },
+    "TrialClimbPick": {
+        "desc": "区域由选项指定。要求同一行的已开放箭头和区域图标，未开放不换区。",
+        "recognition": {"type": "And", "param": {"all_of": ["BattleTrialMountainOpen", "NavHome", "NavBack"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target_method": "Center", "target_offset": [471, -2, 0, 0]}},
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["TrialClimbSelected"]
+    },
+    "TrialClimbSelected": {
+        "desc": "从分区菜单进入时核实当前列表确属指定区域。",
+        "recognition": {"type": "And", "param": {"all_of": ["TrialFloorMountain", "TrialClimbList"]}},
+        "timeout": 10000,
+        "next": ["TrialClimbInspect"]
+    },
+    "TrialFloorMountain": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["battle/trial_fist.png"], "roi": [133, 182, 111, 938], "method": 10001, "threshold": 0.92}
+        },
+        "timeout": 10000
+    },
+    "TrialFloorFire": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["battle/trial_flame.png"], "roi": [133, 182, 111, 938], "method": 10001, "threshold": 0.92}
+        },
+        "timeout": 10000
+    },
+    "TrialFloorWater": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["battle/trial_wave.png"], "roi": [133, 182, 111, 938], "method": 10001, "threshold": 0.92}
+        },
+        "timeout": 10000
+    },
+    "TrialFloorForest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["battle/trial_leaf.png"], "roi": [133, 182, 111, 938], "method": 10001, "threshold": 0.92}
+        },
+        "timeout": 10000
+    },
+    "TrialClimbIcon": {
+        "recognition": {"type": "Or", "param": {"any_of": ["TrialFloorMountain", "TrialFloorFire", "TrialFloorWater", "TrialFloorForest"]}},
+        "timeout": 10000
+    },
+    "TrialClimbList": {
+        "recognition": {"type": "And", "param": {"all_of": ["BattleMaterialArrow", "NavBack", "NavHome", "TrialClimbIcon"]}},
+        "timeout": 10000
+    },
+    "TrialClimbInspect": {
+        "desc": "入场后列表会滚动定位。观察星槽和费用列稳定，再从新画面选关。",
+        "recognition": {"type": "And", "param": {"all_of": ["TrialClimbList"]}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [480, 193, 113, 927], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 10000,
+        "rate_limit": 250,
+        "next": ["TrialClimbOpen", "TrialClimbNoTarget"]
+    },
+    "TrialClimbOpen": {
+        "desc": "以灰星框为基准，在同一卡重认区域图标、完整零体力价签。已三星、带锁、图标或费用不明都不点。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "TrialClimbList", "ProgressGrayStars",
+                    {
+                        "sub_name": "TrialIconOnRow",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/trial_fist.png", "battle/trial_flame.png", "battle/trial_wave.png", "battle/trial_leaf.png"],
+                                "roi": "ProgressGrayStars", "roi_offset": [-345, 14, 3, 58], "method": 10001, "threshold": 0.92
+                            }
+                        }
+                    },
+                    {
+                        "sub_name": "TrialPriceOnRow",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/trial_cost.png"], "method": 10001, "threshold": 0.975,
+                                "roi": "ProgressGrayStars", "roi_offset": [-10, 90, 12, 4]
+                            }
+                        }
+                    },
+                    {
+                        "sub_name": "TrialZeroOnRow",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/trial_cost_zero.png"], "method": 10001, "threshold": 0.99,
+                                "roi": "ProgressGrayStars", "roi_offset": [21, 95, -24, -6]
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center", "target_offset": [212, -2, 0, 0]}},
+        "timeout": 15000,
+        "rate_limit": 250,
+        "next": ["BattleTrialClimbReady", "BattleTrialForestPreview"]
+    },
+    "TrialClimbNoTarget": {
+        "recognition": {"type": "And", "param": {"all_of": ["TrialClimbList"]}},
+        "timeout": 5000,
+        "focus": {"Node.Action.Starting": {"content": "$focus.TrialClimbNoTarget", "display": ["log", "toast"]}}
     },
     "BattleTrialClimbCost": {
         "recognition": {
@@ -15,6 +145,20 @@
         },
         "timeout": 9000,
         "desc": "默认五个队员槽都要有人。只有显式允许，才可沿用前三人满、末两槽空的队伍。"
+    },
+    "BattleTrialClimbReady": {
+        "desc": "在试炼准备页等零体力标记稳定，再由出击节点复核当前队伍和费用。",
+        "recognition": {"type": "And", "param": {"all_of": ["BattleTrialStartMask", "BattleTrialClimbCost"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [376, 1196, 58, 30], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 200,
+        "next": ["BattleTrialClimbStart"]
     },
     "BattleTrialClimbStart": {
         "recognition": {
@@ -51,7 +195,7 @@
             }
         },
         "rate_limit": 250,
-        "next": ["BattleTrialClimbStart", "BattleTrialForestPreview"],
+        "next": ["BattleTrialClimbReady", "BattleTrialForestPreview"],
         "desc": "只在已确认三星且下关、再战两键同帧时进入下一层。到顶只有中央再战键时停止。"
     }
 }

@@ -73,6 +73,7 @@ ZONE_FREE = "free"
 ZONE_DISCOUNT = "discount"
 ZONE_COIN = "coin"
 ZONE_WORK = "work"
+ZONE_ESSENCE = "essence"
 ZONE_FULL_PRICE = "full"
 
 # OCR 常见的全角/易混字符归一化。

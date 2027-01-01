@@ -8,7 +8,8 @@
             }
         },
         "timeout": 8000,
-        "desc": "拳头和右下饮料同帧可见。返回拳头位置，兼容侧栏展开和折叠。"
+        "desc": "拳头和右下饮料同帧可见。返回拳头位置，兼容侧栏展开和折叠。",
+        "post_wait_freezes": {"time": 1500, "target": [573, 1157, 61, 71], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
     },
     "BackToHomepage_Template": {
         "timeout": 8000,
@@ -93,11 +94,7 @@
                 "target_method": "Center"
             }
         },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [255, 711, 206, 73],
-            "timeout": 2200
-        },
+        "post_wait_freezes": {"time": 300, "target": [255, 711, 206, 73], "timeout": 2200, "rate_limit": 160},
         "max_hit": 2,
         "timeout": 10000
     },
@@ -116,11 +113,7 @@
             }
         },
         "timeout": 8000,
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1130, 720, 135],
-            "timeout": 2200
-        },
+        "post_wait_freezes": {"time": 300, "target": [0, 1130, 720, 135], "timeout": 2200, "rate_limit": 160},
         "max_hit": 1,
         "desc": "仅在推荐弹窗发 Android 返回键，不改变复选框状态。"
     },
@@ -256,17 +249,6 @@
         },
         "timeout": 8000
     },
-    "NavPurchaseDialog": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["NavCancel", "NavQuantity", "NavPanel"],
-                "box_index": 0
-            }
-        },
-        "timeout": 8000,
-        "desc": "白色取消按钮边角、加号与最大数量控件、面板棋盘格。"
-    },
     "NavCancelPurchase": {
         "recognition": {
             "type": "And",
@@ -283,11 +265,7 @@
                 "target": [259, 811]
             }
         },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [125, 670, 480, 190],
-            "timeout": 2200
-        },
+        "post_wait_freezes": {"time": 300, "target": [125, 670, 480, 190], "timeout": 2200, "rate_limit": 160},
         "max_hit": 1
     },
     "NavGuildSignClose": {
@@ -327,6 +305,7 @@
                     "QuestEventPage",
                     "GuildQuestsReady",
                     "GuildWishPage",
+                    "GuildEscapePage",
                     "SessionRoomReady",
                     "BattlePreparePage",
                     "BattleThreeStars",
@@ -354,11 +333,7 @@
                 "target_method": "Center"
             }
         },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1130, 720, 135],
-            "timeout": 2200
-        },
+        "post_wait_freezes": {"time": 300, "target": [0, 1130, 720, 135], "timeout": 2200, "rate_limit": 160},
         "max_hit": 3,
         "desc": "需要分别从任务起点、战斗结算和奖励列表返回主页时，各复核一次导航图标及页面身份。"
     },
@@ -465,16 +440,37 @@
                 "target_method": "Center"
             }
         },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1130, 720, 135],
-            "timeout": 2200
-        },
+        "post_wait_freezes": {"time": 300, "target": [0, 1130, 720, 135], "timeout": 2200, "rate_limit": 160},
         "max_hit": 3
     },
+    "QueueHomeBlocked": {
+        "desc": "相邻任务交接遇到网络、登录、收据或对话框时，交还完整导航。",
+        "recognition": {"type": "Or", "param": {"any_of": [
+            "NavSslRetry", "StartupTimedOut", "TapToStart", "RewardPopupVisible_Template", "DialogFrame"
+        ]}},
+        "timeout": 3000
+    },
+    "QueueHome": {
+        "desc": "上一项在主页稳定结束时，复核本帧没有阻塞、拳头和饮料齐全。其他情况进入完整主页检查。",
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"sub_name": "PreviousHome", "recognition": {"type": "Custom", "param": {"custom_recognition": "Flow.QueueHome"}}},
+            "AtHomepage_Template"
+        ], "box_index": 1}},
+        "timeout": 3000
+    },
+    "QueuePageEnd": {
+        "desc": "仅在下一项确已排队，页面和目标入口都确认时留在当前页。收据及开关恢复由原任务负责。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Flow.QueuePage"}},
+        "timeout": 3000
+    },
+    "QueuePageStart": {
+        "desc": "交接后重新确认当前页、目标入口及遮挡。通过后由原入口继续，否则完整返家。",
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Flow.QueuePage"}},
+        "timeout": 3000
+    },
     "TaskStartHome": {
-        "desc": "普通任务进入一次公共主页检查，确认拳头与饮料后回到原入口。后续 JumpBack 不再重复。",
-        "next": ["CheckHomepage_Template"],
+        "desc": "确认起点后回到原入口。相邻任务可复核上一项交接的主页或业务页面，其他情况走完整主页检查。",
+        "next": ["QueueHome", "QueuePageStart", "CheckHomepage_Template"],
         "max_hit": 1,
         "rate_limit": 200,
         "timeout": 15000

@@ -31,7 +31,7 @@ RETIRED = {
     "困难主线刷取": "改用主线刷取并选困难。会占用关卡次数。",
     "观光工坊": "日常观光工坊会出击，最多三场。只想预览时不要添加。",
     "健身中心": "日常健身中心会出击，最多三场。只想预览时不要添加。",
-    "全能试炼检查与预览": "预览已删除。全能试炼推关从准备页开始战斗。",
+    "全能试炼检查与预览": "预览已删除。全能试炼推关可从主页进入所选区域并沿用一队出击。",
     "全能试炼预览": "预览已删除。全能试炼推关会出击。",
     "从战斗准备页出击": "改用连续推关，从准备页开始。旧场次上限不再生效。",
     "返回主页": "已并入常规任务。指定起点的任务仍需先打开对应页面。",
@@ -79,13 +79,19 @@ def _changes(name, values, options):
     if name in RETIRED:
         key = {"从战斗准备页出击": "准备页场次上限", "普通主线刷取": "主线复刷场次"}.get(name)
         return "旧入口", (_old_limit(values, key) if key else "") + RETIRED[name]
-    if (key := PUSH.get(name)) and key in values:
-        note = _old_limit(values, key) + "新版不再限制推关场数。"
-        if name == "集结之塔推关":
+    if key := PUSH.get(name):
+        note = _old_limit(values, key) + "新版不再限制推关场数。" if key in values else ""
+        if note and name == "集结之塔推关":
             note += "旧预览已失效。设好两队并进场退出一次后才可使用。"
         if name in {"普通主线推图", "活动推图", "连续推关"} and _switch(values, "是否使用体力药剂推关", options):
-            note += "用药开关为开，可能持续使用库存药剂。"
-        return "先核对", note
+            order = options["体力药剂顺序"]
+            saved = values.get("体力药剂顺序")
+            choice = saved.get("caseName") if isinstance(saved, dict) and saved.get("type") == "select" else None
+            if choice not in [case["name"] for case in order["cases"]]:
+                choice = order["default_case"]
+            note += f"已开启用药，当前为「{choice}」，可能持续使用库存药剂。确认前可手动换药。"
+        if note:
+            return "先核对", note
     if (key := FARM.get(name)) and key in values:
         note = _old_limit(values, key)
         if "刷取限制" not in values:
@@ -93,8 +99,17 @@ def _changes(name, values, options):
         else:
             note += "旧场数选项已删除，请按新版刷取限制核对。"
         return "先核对", note
-    if name == "自动打工" and "派遣上限" in values:
-        return "已调整", "旧派遣上限已移除。新目标按在岗总数计算，默认 5 项。先领取，缺几项补几项。"
+    if name == "自动打工":
+        if "派遣上限" in values:
+            return "已调整", "旧派遣上限已移除。默认分两班，每班普通 5 项、商务护照 6 项。上一班未结束只收报酬，固定数量按在岗总数补差。"
+        if "一键打工" in values:
+            limit = values.get("派遣数量")
+            case = limit.get("caseName") if isinstance(limit, dict) else None
+            label = case if isinstance(case, str) and re.fullmatch(r"在岗 [1-6] 项", case) else None
+            note = f"原定额「{label}」保留。" if label else "请核对派遣数量，默认是列表上限的一半。"
+            return "已调整", note + "旧一键开关已移除，定额默认逐项优化并验绿。仅「全打工」可用官方一键。"
+    if name == "公会每日奖励":
+        return "先核对", "现显示为「公会每日任务」。会消耗许愿星，捐赠许愿池顶部公会卡和准备中的密室。"
     if name == "自动抽取XP卡" and "XP卡房间" in values:
         note = "改为从当前舱室开始。不会选舱或回主页。"
         if _switch(values, "XP卡用券兑换", options):
@@ -102,6 +117,25 @@ def _changes(name, values, options):
         return "先核对", note
     if name in {"领取体力", "每日免费单抽"} and "重新检查已记录项目" in values:
         return "已调整", "复查开关已移除。每次按当前柜台或常驻单抽价格判断，不再读取本机记录。"
+    if name == "打工市集购物" and _switch(values, "兑换打工商品", options):
+        return "先核对", "兑换开启，默认用好宝宝贴纸购买金酒铃和虹石。仅浏览请关闭兑换。"
+    if name == "自动赠送许愿池碎片":
+        return "先核对", "给其他会员赠送三色许愿星，可能用完库存。需要预留日常用星时请勿启用。"
+    if name == "商城限时金酒铃购物":
+        selected = values.get("限时金酒铃礼包", {})
+        if isinstance(selected, dict) and selected.get("type") == "checkbox":
+            prices = selected.get("caseNames")
+            if isinstance(prices, list) and any(p in prices for p in ("300", "400")):
+                return "先核对", "已选付费礼包。300 和 400 虹石两档合计最多消耗 700 虹石。"
+    if name == "活动市集自动购买":
+        return "先核对", "按清单购买，当前档未买完时不降档。默认买齐特殊商品后单向兑换余币，留币请关闭兑换。"
+    if name in {"碎片市集购物", "碎片市集刷碎片"} and {"XXL碎片选择", "XXL碎片", "XXL搜索名单"}.intersection(values):
+        note = "旧版 XXL 选择不会沿用。请在任务内重新勾选角色图标。只买 XXL 请取消普通碎片。"
+        if name == "碎片市集刷碎片":
+            note += "请核对刷新券和精华保留量。"
+        return "先核对", note
+    if name in {"碎片市集刷碎片", "每日市集刷商品"}:
+        return "先核对", "即使当前货架没有目标也会用券刷新，请先检查购买名单、券和货币保留量。"
     if name == "每日市集购物":
         if _switch(values, "购买打折商品", options):
             return "先核对", "打折购买开启，可能使用虹石。只收免费品请关闭打折和金币购买。"
@@ -146,7 +180,7 @@ def render(config: dict, pi: dict) -> str:
         "按配置保存时的顺序编号，从 1 开始。启用列取保存值，切换控制器后可能不同。",
         "只检查本次升级涉及的已知变化，不运行游戏，不修改任务或个人配置。", "",
         "MXU 2.5.3 加载时会过滤失效的任务名和旧选项。同名任务的有效配置会保留，缺失项按新版默认值补齐。",
-        "**先核对场次、用药、购买与用券开关，再运行旧队列。** 仅预览的设置不会让新任务停在预览页。",
+        "**先核对场次、用药、购买、用券、打工和公会捐赠，再运行旧队列。** 仅预览的设置不会让新任务停在预览页。",
     ]
     for i in range(1, len(config["instances"]) + 1):
         rows = [n for n in notes if n.queue == i]

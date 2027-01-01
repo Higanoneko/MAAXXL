@@ -3,9 +3,8 @@
 用户的原话：**先在程序内部把全部商品的信息读全（是否免费 / 是否打折 / 是否金币 / 名称），
 再按用户定义的可购买表逐个购买**。
 
-这么做的直接好处是省掉重复识别：逐格读一屏约 4.5 秒（15 格 × 0.3s），而购买循环每买一件
-都要回到选品节点一次。若每轮重读整屏，买 5 件就是 5 遍识别；缓存之后**一屏只读一次**，
-之后每轮只复核「这一件现在还能不能买」（一次 OCR）。
+每买一件都要回到选品节点。格子位置不变时，一屏只读一次，之后每轮复核下一件商品的
+图案、币种、单价与售罄状态。换货、滑动或目标格不符时重新读屏。
 
 ## 缓存为什么是安全的
 
@@ -33,8 +32,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .infra.layout import DAILY_ITEM_TOTAL, GridLayout
-from .items import MarketItem
+from .infra.grid import GridLayout
+from .infra.layout import DAILY_ITEM_TOTAL, PASS_ITEM_TOTAL
+from .infra.text import ZONE_DISCOUNT
+from .items import MarketItem, OverlapPrices
 from .payment import Order
 
 
@@ -94,6 +95,7 @@ class Catalog:
         # 买完东西后仍然为 True（格子没动），所以购买循环不需要重读整屏。
         self.fresh: bool = False
         self.order: Order | None = None
+        self.overlap_prices: OverlapPrices | None = None
         self.swipes: int = 0
         self.unchanged_swipes = 0
         self._before_swipe: str | None = None
@@ -105,12 +107,19 @@ class Catalog:
 
     # -- 写入 -----------------------------------------------------------------
 
-    def absorb(self, layout: GridLayout, items: list[MarketItem]) -> Screen:
+    def absorb(self, layout: GridLayout, items: list[MarketItem], *, unread_row: bool = False) -> Screen:
         """登记一屏的识别结果；已见过的屏原地更新（不新增屏、不改编号）。
 
         屏的身份用**内容指纹**（每格的「列 + 名字」），不是滚动位置：滑动后格子会重新对齐，
         纵向坐标可能一模一样，只有内容能区分两屏。
         """
+        # 普通折扣为 2 + 3。商务护照首屏有 3 + 5，或能看到尚未读到价格的第四排。
+        # 观察到扩展清单后，翻到底部时不能降回 15 件。
+        if self.total == DAILY_ITEM_TOTAL and (
+            (unread_row and len(items) == DAILY_ITEM_TOTAL)
+            or sum(item.zone == ZONE_DISCOUNT for item in items) > 5
+        ):
+            self.total = PASS_ITEM_TOTAL
         key = screen_key(items)
         if self._before_swipe is not None:
             self.unchanged_swipes = self.unchanged_swipes + 1 if self._before_swipe == key else 0
@@ -139,11 +148,12 @@ class Catalog:
         """记录滑动前的内容。Pipeline 完成手势后，由下一帧的 absorb 比对。"""
         self.swipes += 1
         self._before_swipe = screen.key
-        self.invalidate()
+        self.fresh = False
 
     def invalidate(self) -> None:
         """作废「当前屏就是缓存里那一屏」的判断，下一轮整体重读。"""
         self.fresh = False
+        self.overlap_prices = None
 
     def mark_done(self, screen: Screen, item: MarketItem) -> None:
         self.done.add((screen.key, item.index))
@@ -179,18 +189,18 @@ class Catalog:
 
     @property
     def complete(self) -> bool:
-        """**当前这一屏自己**是不是已经把当日总量读全了（滑动浏览的停止条件之一）。
-
-        判据刻意用「这一屏的格数」，不用「累计去重后的件数」：累计值会被**读坏的一屏**
-        灌水——实测过一次真实事故：购买面板还没关掉时整体重读，布局在面板上读出
-        「1 行 × 6 列」的垃圾（商品名读成 `难模式`/`场券`），那两件垃圾把累计件数顶到了 15，
-        于是**当场判定「已收全当日 15 件」并收工**，剩下的可购买项一件都没买。
-        少买是静默失败，比多滑一屏贵得多。
-
-        受支持的 16:9 基线一屏正好是 15 件；垃圾屏只有几格，因此不会误判完成。
-        """
+        """普通版看当前屏。商务护照必须能用重叠整行对齐首屏和末屏，拒绝将杂乱页累加。"""
         screen = self.current()
-        return self.total is not None and screen is not None and len(screen.items) >= self.total
+        if self.total is None or screen is None:
+            return False
+        if self.total != PASS_ITEM_TOTAL:
+            return len(screen.items) >= self.total
+        first = self.screens[0]
+        overlap = overlap_length(first.items, screen.items)
+        return (first is not screen and len(first.items) == DAILY_ITEM_TOTAL
+                and first.layout.cols == screen.layout.cols == 5 and overlap >= 5 and overlap % 5 == 0
+                and len(screen.items) - overlap == PASS_ITEM_TOTAL - DAILY_ITEM_TOTAL
+                and [i.cell.col for i in screen.items[overlap:]] == [0, 1, 2])
 
     def describe(self) -> str:
         """一行清单，写进日志（用户要的「编号列表」在这里可见）。"""

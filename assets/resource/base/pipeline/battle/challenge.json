@@ -192,6 +192,7 @@
     "BattleWorkshopPreview": {
         "timeout": 10000,
         "next": [
+            "GemDialog",
             "[JumpBack]TaskStartHome",
             "BattleWorkshopSelect",
             "BattleWorkshopEnter",
@@ -243,13 +244,15 @@
             }
         },
         "timeout": 10000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [93, 178, 537, 510], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["BattleWorkshopJelly", "BattleWorkshopToy", "BattleMaterialUnavailable"],
-        "rate_limit": 250,
-        "post_wait_freezes": {
-            "time": 220,
-            "target": [93, 178, 537, 510],
-            "timeout": 2100
-        }
+        "rate_limit": 250
     },
     "BattleWorkshopJelly": {
         "recognition": {
@@ -341,7 +344,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleWorkshopShortage", "BattleWorkshopReady"],
+        "next": ["GemDialog", "BattleWorkshopShortage", "BattleWorkshopReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleWorkshopStartTicket": {
@@ -384,7 +387,14 @@
         },
         "timeout": 10000,
         "desc": "进入准备页后按用户设定选择速通或逐场战斗，数量受体力和入场券限制。",
-        "next": ["BattleWorkshopMode"]
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [499, 1190, 26, 40], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["GemDialog", "BattleWorkshopMode"]
     },
     "BattleWorkshopStart": {
         "recognition": {
@@ -403,7 +413,7 @@
         },
         "max_hit": 3,
         "rate_limit": 500,
-        "next": ["BattleMaterialResult"],
+        "next": ["GemDialog", "BattleMaterialResult"],
         "enabled": true,
         "desc": "每场都确认准备页、正确票种、1～3 张余票与白色双费用。三星后才允许按上限重新进入。",
         "anchor": {
@@ -414,6 +424,7 @@
     "BattleGymPreview": {
         "timeout": 10000,
         "next": [
+            "GemDialog",
             "[JumpBack]TaskStartHome",
             "BattleGymSelect",
             "BattleGymEnter",
@@ -465,13 +476,15 @@
             }
         },
         "timeout": 10000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [93, 178, 537, 510], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["BattleGymFight", "BattleGymJudo", "BattleGymSpin", "BattleGymCardio", "BattleGymYoga", "BattleMaterialUnavailable"],
-        "rate_limit": 250,
-        "post_wait_freezes": {
-            "time": 220,
-            "target": [93, 178, 537, 510],
-            "timeout": 2100
-        }
+        "rate_limit": 250
     },
     "BattleGymFight": {
         "recognition": {
@@ -563,7 +576,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleGymShortage", "BattleGymReady"],
+        "next": ["GemDialog", "BattleGymShortage", "BattleGymReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleGymJudo": {
@@ -656,7 +669,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleGymShortage", "BattleGymReady"],
+        "next": ["GemDialog", "BattleGymShortage", "BattleGymReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleGymSpin": {
@@ -749,7 +762,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleGymShortage", "BattleGymReady"],
+        "next": ["GemDialog", "BattleGymShortage", "BattleGymReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleGymCardio": {
@@ -842,7 +855,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleGymShortage", "BattleGymReady"],
+        "next": ["GemDialog", "BattleGymShortage", "BattleGymReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleGymYoga": {
@@ -935,7 +948,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleGymShortage", "BattleGymReady"],
+        "next": ["GemDialog", "BattleGymShortage", "BattleGymReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleGymStartTicket": {
@@ -978,7 +991,14 @@
         },
         "timeout": 10000,
         "desc": "进入准备页后按用户设定选择速通或逐场战斗，数量受体力和入场券限制。",
-        "next": ["BattleGymMode"]
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [499, 1190, 26, 40], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["GemDialog", "BattleGymMode"]
     },
     "BattleGymStart": {
         "recognition": {
@@ -997,7 +1017,7 @@
         },
         "max_hit": 3,
         "rate_limit": 500,
-        "next": ["BattleMaterialResult"],
+        "next": ["GemDialog", "BattleMaterialResult"],
         "enabled": true,
         "desc": "每场都确认准备页、正确票种、1～3 张余票与白色双费用。三星后才允许按上限重新进入。",
         "anchor": {
@@ -1095,7 +1115,7 @@
         },
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["BattleWorkshopShortage", "BattleWorkshopReady"],
+        "next": ["GemDialog", "BattleWorkshopShortage", "BattleWorkshopReady"],
         "desc": "点开已确认的三星素材关卡，仅进入准备页。"
     },
     "BattleMaterialPadlock": {

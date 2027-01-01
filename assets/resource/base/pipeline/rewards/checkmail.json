@@ -112,6 +112,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [367, 1179, 45, 65], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["MailNothingToClaim", "GetMailReward"]
     },
     "MailGoldEdge": {

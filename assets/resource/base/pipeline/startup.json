@@ -4,10 +4,7 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "SignInPage",
-                    "SignInGlow"
-                ],
+                "all_of": ["SignInPage", "SignInGlow"],
                 "box_index": 1
             }
         },
@@ -25,7 +22,8 @@
             "DailyLoginRewardClose",
             "Main",
             "RecommendationBack",
-            "RecommendationCheckbox"
+            "RecommendationCheckbox",
+            "EventLoginReward"
         ]
     },
     "DailyLoginRewardClose": {
@@ -33,11 +31,7 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "SignInPage",
-                    "SignInDismissCaption",
-                    "SignInChecked"
-                ],
+                "all_of": ["SignInPage", "SignInDismissCaption", "SignInChecked"],
                 "box_index": 1
             }
         },
@@ -56,35 +50,24 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": [
-            "Main",
-            "RecommendationBack",
-            "RecommendationCheckbox"
-        ]
+        "next": ["Main", "RecommendationBack", "RecommendationCheckbox", "EventLoginReward"]
     },
     "EventLoginReward": {
-        "desc": "限时奖励页须有时钟、紫色顶栏与底部斜纹和亮格。每次启动最多尝试一次。",
+        "desc": "仅在 EVENT 与剩余天数同时出现时点底部空白。收据、签到、推荐页和主页优先，再接下一张活动。",
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "EventLoginPage",
-                    "EventLoginGlow"
-                ],
-                "box_index": 1
+                "all_of": ["EventLoginPage"]
             }
         },
         "timeout": 15000,
         "action": {
             "type": "Click",
             "param": {
-                "target": [
-                    360,
-                    1200
-                ]
+                "target": [360, 1200]
             }
         },
-        "max_hit": 1,
+        "max_hit": 8,
         "rate_limit": 250,
         "next": [
             "RewardPopupClose_Event",
@@ -92,46 +75,15 @@
             "DailyLoginReward",
             "Main",
             "RecommendationBack",
-            "RecommendationCheckbox"
-        ]
-    },
-    "EventLoginRewardClose": {
-        "desc": "仅在已处理活动奖励弹窗后复核活动页和已领勾，点击底部空白一次。",
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": [
-                    "EventLoginPage",
-                    "EventLoginChecked"
-                ],
-                "box_index": 1
-            }
-        },
-        "timeout": 15000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    360,
-                    1200
-                ]
-            }
-        },
+            "RecommendationCheckbox",
+            "EventLoginReward"
+        ],
         "post_wait_freezes": {
             "time": 650,
-            "target": [253, 1167, 96, 87],
+            "target": [196, 9, 276, 52],
             "rate_limit": 150,
             "timeout": 2250
-        },
-        "max_hit": 1,
-        "rate_limit": 250,
-        "next": [
-            "DailyLoginRewardClose",
-            "DailyLoginReward",
-            "Main",
-            "RecommendationBack",
-            "RecommendationCheckbox"
-        ]
+        }
     },
     "Main": {
         "recognition": {
@@ -141,7 +93,8 @@
                     "AtHomepage_Template"
                 ]
             }
-        }
+        },
+        "post_wait_freezes": {"time": 1500, "target": [573, 1157, 61, 71], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
     },
     "ProxyConfirm": {
         "desc": "同帧确认代理失败正文和右侧按钮后重试，最多三次。重连后重新判断登录状态。",
@@ -270,34 +223,24 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "StartupRecommendationVisible",
-                    "StartupRecommendationTick"
-                ]
+                "all_of": ["StartupRecommendationVisible", "StartupRecommendationTick"]
             }
         },
         "action": {
             "type": "ClickKey",
             "param": {
-                "key": [
-                    4
-                ]
+                "key": [4]
             }
         },
         "timeout": 10000,
-        "next": [
-            "Main"
-        ]
+        "next": ["Main", "EventLoginReward"]
     },
     "RecommendationCheckbox": {
         "desc": "推荐页左右切换箭头与空框同时出现才勾选。下一帧复核勾选或确认已回主页。",
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "StartupRecommendationEmpty",
-                    "StartupRecommendationVisible"
-                ]
+                "all_of": ["StartupRecommendationEmpty", "StartupRecommendationVisible"]
             }
         },
         "pre_wait_freezes": 300,
@@ -308,10 +251,7 @@
             }
         },
         "timeout": 10000,
-        "next": [
-            "Main",
-            "RecommendationBack"
-        ]
+        "next": ["Main", "RecommendationBack", "EventLoginReward"]
     },
     "StartupRecommendationVisible": {
         "desc": "推荐轮播左右箭头与底部复选框同时出现。只识别页面，已勾选和未勾选均可命中。",
@@ -502,59 +442,44 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "RewardPopupVisible_Template"
-                ]
+                "all_of": ["RewardPopupVisible_Template"]
             }
         },
         "action": {
             "type": "Click",
             "param": {
-                "target": [
-                    360,
-                    1200
-                ]
+                "target": [360, 1200]
             }
         },
         "timeout": 10000,
-        "next": [
-            "DailyLoginRewardClose",
-            "Main",
-            "RecommendationBack",
-            "RecommendationCheckbox"
-        ],
+        "next": ["DailyLoginRewardClose", "Main", "RecommendationBack", "RecommendationCheckbox", "EventLoginReward"],
         "max_hit": 1,
         "rate_limit": 250
     },
     "RewardPopupClose_Event": {
-        "desc": "关闭双条纹奖励弹窗，复核原页或直接进入后续已识别页面。",
+        "desc": "收到活动登录奖励弹窗后点空白关闭，重新识别下一张活动、签到、推荐或主页。",
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "RewardPopupVisible_Template"
-                ]
+                "all_of": ["RewardPopupVisible_Template"]
             }
         },
         "action": {
             "type": "Click",
             "param": {
-                "target": [
-                    360,
-                    1200
-                ]
+                "target": [360, 1200]
             }
         },
         "timeout": 10000,
         "next": [
-            "EventLoginRewardClose",
             "DailyLoginRewardClose",
             "DailyLoginReward",
             "Main",
             "RecommendationBack",
-            "RecommendationCheckbox"
+            "RecommendationCheckbox",
+            "EventLoginReward"
         ],
-        "max_hit": 1,
+        "max_hit": 8,
         "rate_limit": 250
     },
     "Startup": {
@@ -797,7 +722,7 @@
             "type": "And",
             "param": {"all_of": ["StartupTitleLit", "StartupResourceVersion", "StartupTapText"], "box_index": 2}
         },
-        "pre_wait_freezes": 300,
+        "pre_wait_freezes": {"time": 1500, "target": [450, 62, 250, 63], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700},
         "action": {"type": "Click", "param": {"target_method": "Center"}},
         "rate_limit": 500,
         "timeout": 35000,
@@ -1013,73 +938,55 @@
         },
         "timeout": 8000
     },
-    "EventLoginClock": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "startup/event_reward_clock.png"
-                ],
-                "roi": [
-                    242,
-                    1055,
-                    210,
-                    64
-                ],
-                "method": 10001,
-                "threshold": 0.9
-            }
-        },
-        "timeout": 8000
-    },
     "EventLoginHeader": {
         "recognition": {
-            "type": "ColorMatch",
+            "type": "OCR",
             "param": {
-                "roi": [
-                    105,
-                    5,
-                    510,
-                    42
-                ],
-                "lower": [
-                    85,
-                    0,
-                    165
-                ],
-                "upper": [
-                    175,
-                    42,
-                    255
-                ],
-                "connected": false,
-                "count": 9000
+                "roi": [196, 9, 276, 52],
+                "expected": ["(?i)^EVENT$"],
+                "threshold": 0.85,
+                "only_rec": true
             }
         },
         "timeout": 8000
     },
-    "EventLoginFooter": {
+    "EventLoginDaysBase": {
         "recognition": {
-            "type": "ColorMatch",
+            "type": "OCR",
             "param": {
-                "roi": [
-                    100,
-                    1184,
-                    520,
-                    66
+                "roi": [226, 1066, 268, 46],
+                "expected": [
+                    "^剩余\\s*[0-9０-９]+\\s*天$",
+                    "^剩餘\\s*[0-9０-９]+\\s*天$",
+                    "(?i)^[0-9０-９]+\\s*day(?:s|\\(s\\))?\\s*left$",
+                    "^残り\\s*[0-9０-９]+\\s*日$"
                 ],
-                "lower": [
-                    85,
-                    0,
-                    165
+                "threshold": 0.85,
+                "only_rec": false
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginDaysKorean": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [226, 1066, 268, 46],
+                "expected": [
+                    "^[0-9０-９]+\\s*일\\s*남음$"
                 ],
-                "upper": [
-                    175,
-                    42,
-                    255
-                ],
-                "connected": false,
-                "count": 15000
+                "threshold": 0.85,
+                "only_rec": false,
+                "model": "ko_kr"
+            }
+        },
+        "timeout": 8000
+    },
+    "EventLoginDays": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["EventLoginDaysBase", "EventLoginDaysKorean"]
             }
         },
         "timeout": 8000
@@ -1088,63 +995,11 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": [
-                    "EventLoginClock",
-                    "EventLoginHeader",
-                    "EventLoginFooter"
-                ],
-                "box_index": 0
+                "all_of": ["EventLoginHeader", "EventLoginDays"]
             }
         },
-        "timeout": 8000
-    },
-    "EventLoginGlow": {
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [
-                    100,
-                    756,
-                    525,
-                    120
-                ],
-                "lower": [
-                    230,
-                    210,
-                    0
-                ],
-                "upper": [
-                    255,
-                    255,
-                    110
-                ],
-                "connected": false,
-                "count": 2200
-            }
-        },
-        "timeout": 8000
-    },
-    "EventLoginChecked": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "startup/reward_checked_event.png"
-                ],
-                "green_mask": true,
-                "method": 10001,
-                "threshold": [
-                    0.85
-                ],
-                "roi": [
-                    90,
-                    735,
-                    540,
-                    150
-                ]
-            }
-        },
-        "timeout": 8000
+        "timeout": 8000,
+        "desc": "同帧识别上方 EVENT 和下方剩余天数。天数可变，活动颜色、图案和奖励格均不参与判定。"
     },
     "StartupResumeDaily": {
         "recognition": {

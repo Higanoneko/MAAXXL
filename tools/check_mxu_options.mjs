@@ -1,7 +1,7 @@
 // Node 24. 从已检出的 MXU 标签读取纯选项逻辑，不启动客户端、设备或 Agent。
 // node --experimental-vm-modules tools/check_mxu_options.mjs <MXU 仓库> <便携目录> <新 JSON> <框架版本>
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { readMxu, revision } from "./release/mxu_source.mjs";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -10,11 +10,9 @@ import vm from "node:vm";
 
 const [checkout, folder, out, maaVersion] = process.argv.slice(2);
 assert(checkout && folder && out && maaVersion && vm.SourceTextModule, "需要 --experimental-vm-modules、三个路径和框架版本");
-const rev = "064fe22dcbcd03f7407705369e907cec34ba8a59"; // MistEO/MXU v2.5.3
-const source = (path, extension = ".ts") => execFileSync(
-  "git", ["-C", checkout, "--no-replace-objects", "cat-file", "blob", rev + ":src/" + path + extension],
-  { encoding: "utf8", windowsHide: true },
-);
+const read = readMxu(checkout);
+const source = (path, extension = ".ts") => read(path + extension);
+
 function between(code, first, last) {
   const start = code.indexOf(first);
   const end = code.indexOf(last, start);
@@ -23,7 +21,11 @@ function between(code, first, last) {
 }
 
 // 只载入纯函数。用内存对象承接 Zustand 的 get/set，日志警告视为验收失败。
-const store = between(source("stores/appStore"), "applyPreset: (instanceId, presetName)", "// 添加延迟任务");
+const appStore = source("stores/appStore");
+const store = between(appStore, "applyPreset: (instanceId, presetName)", "// 添加延迟任务");
+const create = between(appStore, "createInstance: (name, exactName)", "removeInstance: (id)");
+const resolveText = between(appStore, "resolveI18nText: (text, lang)", "// 配置导入");
+const bootstrap = between(source("App", ".tsx"), "// 预设初始化", "// 检查是否为开机自启动");
 const grouping = between(source("components/AddTaskPanel", ".tsx"),
   "    if (!hasGroups)", "  }, [hasGroups, sortedGroups, filteredTasks]);");
 const lang = between(source("i18n/index"), "export const SUPPORTED_LANGUAGES", "export const getStoredLanguagePreference");
@@ -58,6 +60,7 @@ add("focus", `
   }
 `);
 add("audit", `
+  import {getInterfaceLangKey} from "@/i18n";
   import {generateId, initializeAllOptionValues, convertPresetOptionValue} from "@/stores/helpers";
   import {loggers} from "./logger";
   export {initializeAllOptionValues, sanitizeOptionValues} from "@/stores/helpers";
@@ -77,6 +80,27 @@ add("audit", `
     ({ ${store} }).applyPreset("proof", name);
     return state.instances[0].selectedTasks;
   }
+  // 直接执行 MXU 的初始化分支，计时器同步触发，配置只存在于内存。
+  export function startup(pi, language, translations, saved) {
+    const get = () => state, set = fn => { state = {...state, ...fn(state)}; };
+    const useAppStore = {getState: get};
+    const setTimeout = fn => fn();
+    const t = key => key;
+    let state = {
+      projectInterface: pi, language, interfaceTranslations: translations,
+      instances: [], nextInstanceNumber: 1, animatingTaskIds: [], animatingTabIds: [],
+      ...saved,
+      ${create}
+      ${store}
+      ${resolveText}
+      setActiveInstance: id => set(() => ({activeInstanceId: id})),
+      setPresetInitialized: value => set(() => ({presetInitialized: value})),
+    };
+    const createInstance = state.createInstance;
+    ${bootstrap}
+    const {instances, activeInstanceId, presetInitialized} = state;
+    return {instances, activeInstanceId, presetInitialized};
+  }
 `);
 const audit = modules.get("audit");
 await audit.link((name) => {
@@ -91,9 +115,9 @@ const pi = JSON.parse(piFile);
 assert.deepEqual(pi.resource, [{ name: "官服", label: "$resource.official", path: ["./resource/base"] }]);
 const controllerName = pi.controller[0].name;
 const report = {
-  mxu: rev,
+  mxu: revision,
   interfaceSha256: createHash("sha256").update(piFile).digest("hex"),
-  environments: [], presets: {}, defaults: [], variants: [],
+  environments: [], presets: {}, defaults: [], variants: [], firstLaunch: {},
 };
 
 const pipeline = join(folder, "resource/base/pipeline");
@@ -111,6 +135,32 @@ assert(!notices.some(item => item.name === "GachaDrawConfirmed"));
 let focusChecks = 0;
 for (const [language, { interfaceKey }] of Object.entries(SUPPORTED_LANGUAGES)) {
   const translations = JSON.parse(readFileSync(join(folder, pi.languages[interfaceKey])));
+  const start = saved => audit.namespace.startup(pi, language, { [interfaceKey]: translations }, saved);
+  const fresh = start();
+  const labels = pi.preset.map(p => translations[p.label.slice(1)]);
+  assert.deepEqual(Array.from(fresh.instances, i => i.name), labels);
+  assert.equal(fresh.activeInstanceId, fresh.instances[0].id);
+  assert.equal(fresh.presetInitialized, true);
+  for (const [i, instance] of fresh.instances.entries()) {
+    assert.equal(instance.isRunning, false);
+    const tasks = instance.selectedTasks;
+    assert.deepEqual(Array.from(tasks, t => t.taskName), pi.preset[i].task.map(t => t.name));
+    assert.deepEqual(Array.from(tasks, t => t.enabled), pi.preset[i].task.map(t => t.enabled ?? true));
+  }
+  // 用户已改名、删除标签和取消任务时，重启不得还原。
+  const saved = structuredClone(fresh);
+  saved.instances.pop();
+  saved.instances[0].name = "CUSTOM";
+  saved.instances[0].selectedTasks[0].enabled = false;
+  saved.activeInstanceId = saved.instances.at(-1).id;
+  assert.deepEqual(structuredClone(start(structuredClone(saved))), saved);
+  report.firstLaunch[interfaceKey] = labels;
+  if (interfaceKey === "zh_cn") {
+    report.initialTasks = fresh.instances.map(instance => ({
+      name: instance.name,
+      tasks: instance.selectedTasks.map(({taskName, enabled, optionValues}) => ({taskName, enabled, optionValues})),
+    }));
+  }
   for (const { name, template } of notices) {
     const content = typeof template === "string" ? template : template.content;
     assert(content.startsWith("$focus."), name);
@@ -152,7 +202,7 @@ function verify(preset) {
   return selected.map((item, i) => {
     const request = preset.task[i];
     assert.equal(item.taskName, request.name);
-    assert.equal(item.enabled, true);
+    assert.equal(item.enabled, request.enabled ?? true);
     const task = pi.task.find(t => t.name === request.name);
     const expected = task.pipeline_override ? [task.pipeline_override] : [];
     function include(name) {
@@ -160,9 +210,9 @@ function verify(preset) {
       if (def.type === "input") {
         const settings = Object.fromEntries(def.inputs.map(field => {
           const value = choice?.[field.name] ?? field.default;
-          assert.equal(field.pipeline_type, "int");
+          assert(["string", "int"].includes(field.pipeline_type), field.name);
           assert(new RegExp(field.verify).test(value), field.name);
-          return ["{" + field.name + "}", Number(value)];
+          return ["{" + field.name + "}", field.pipeline_type === "int" ? Number(value) : value];
         }));
         expected.push(JSON.parse(JSON.stringify(def.pipeline_override), (_, value) =>
           typeof value === "string" && Object.hasOwn(settings, value) ? settings[value] : value));
@@ -193,21 +243,39 @@ for (const preset of pi.preset) report.presets[preset.name] = verify(preset);
 // appStore 恢复普通任务时，先初始化默认值，再合并过滤后的有效保存值。
 const oldSelect = caseName => ({ type: "select", caseName });
 const oldSwitch = value => ({ type: "switch", value });
+const checkbox = (...caseNames) => ({ type: "checkbox", caseNames });
 const oldCases = [
   ["领取体力", { 体力领取方式: oldSelect("固定 50"), 重新检查已记录项目: oldSwitch(true) }, { 体力领取方式: "固定 50" }],
   ["每日免费单抽", { 重新检查已记录项目: oldSwitch(false) }, {}],
-  ["自动打工", { 派遣上限: oldSelect("最多 2 项"), 一键打工: oldSwitch(false) }, { 派遣数量: "在岗 5 项", 一键打工: "No" }],
+  ["自动打工", { 派遣上限: oldSelect("最多 2 项"), 一键打工: oldSwitch(false) }, { 派遣数量: "打工列表上限的一半", 计算最优打工方案: "Yes" }],
   ["普通主线推图", { 主线场次上限: oldSelect("1 场"), 是否使用体力药剂推关: oldSwitch(true) },
-    { 是否使用体力药剂推关: "Yes" }],
+    { 是否使用体力药剂推关: "Yes", 体力药剂顺序: "小药优先" }],
+  ...["小药优先", "大药优先", "沿用当前选择"].flatMap(order =>
+    [false, true].map(enabled => ["连续推关", {
+      是否使用体力药剂推关: oldSwitch(enabled), 体力药剂顺序: oldSelect(order),
+    }, enabled ? { 是否使用体力药剂推关: "Yes", 体力药剂顺序: order } : { 是否使用体力药剂推关: "No" }])
+  ),
+  // 添加选区之前保存的试炼队列沿用原空位开关，补齐默认区域。
+  ...[false, true].map(allow => ["全能试炼推关", { 允许试炼空位: oldSwitch(allow) },
+    { 试炼区域: "极限山岳", 允许试炼空位: allow ? "Yes" : "No" }]),
   ["集结之塔推关", { 集结之塔场次: oldSelect("仅预览") }, {}],
   ["从准备页刷取同一关", { 同关刷取场次上限: oldSelect("1 场") }, { 刷取限制: "当前体力上限" }],
   ["自动抽取XP卡", { XP卡房间: oldSelect("自动选舱"), XP卡用券兑换: oldSwitch(true) }, { XP卡用券兑换: "Yes" }],
+  // 旧版已切到关闭或编号模式时，隐藏的图标仍可能保存在配置里，不能自动变成订单。
+  ...["碎片市集购物", "碎片市集刷碎片"].flatMap(name =>
+    ["off", "icons", "search"].map(mode => [name, {
+      普通碎片: checkbox("L"), XXL碎片选择: oldSelect(mode), XXL碎片: checkbox("10435"),
+      XXL搜索名单: { type: "input", values: { ids: "10425" } },
+    }, { 普通碎片: ["L"] }])
+  ),
+  ["碎片市集刷碎片", { 普通碎片: checkbox(), XXL角色碎片: checkbox("10425", "10446") },
+    { 普通碎片: [], XXL角色碎片: ["10425", "10446"] }],
 ];
 for (const [name, saved, expected] of oldCases) {
   const task = pi.task.find(t => t.name === name);
   assert(task, name);
   const cleaned = audit.namespace.sanitizeOptionValues(saved, pi.option);
-  assert.equal(Object.keys(cleaned).length, Object.keys(saved).length - 1, name);
+  assert.deepEqual(Object.keys(cleaned).sort(), Object.keys(saved).filter(k => Object.hasOwn(pi.option, k)).sort(), name);
   const optionValues = { ...audit.namespace.initializeAllOptionValues(task.option ?? [], pi.option), ...cleaned };
   const [explicit] = verify({ name: "旧队列核对", task: [{ name, option: expected }] });
   for (const resource of pi.resource) {
@@ -221,9 +289,13 @@ for (const task of pi.task) {
   function variants(name, parents) {
     const def = pi.option[name];
     if (def.type === "input") {
-      const examples = def.inputs.length === 2
-        ? [{ chapter: "1", stage: "18" }, { chapter: "11", stage: "4" }, { chapter: "99", stage: "999" }]
-        : (name === "手填素材场数" ? ["1", "2", "3"] : ["1", "2", "7", "35", "999999999"]).map(runs => ({ runs }));
+      const examples = {
+        tickets: [{ tickets: "0", money: "0" }, { tickets: "52", money: "10000" },
+                  { tickets: "49", money: "499" }],
+        chapter: [{ chapter: "1", stage: "18" }, { chapter: "11", stage: "4" }, { chapter: "99", stage: "999" }],
+        runs: (name === "手填素材场数" ? ["1", "2", "3"] : ["1", "2", "7", "35", "999999999"]).map(runs => ({ runs })),
+      }[def.inputs[0].name];
+      assert(examples, name);
       for (const value of examples) {
         const option = { ...parents, [name]: value };
         const [result] = verify({ name, task: [{ name: task.name, option }] });
@@ -232,7 +304,9 @@ for (const task of pi.task) {
       return;
     }
     const cases = def.cases.map(c => c.name);
-    const choices = def.type === "checkbox" ? [[], ...cases.map(c => [c]), cases] : cases;
+    const choices = name === "限时金酒铃礼包"
+      ? cases.reduce((sets, c) => [...sets, ...sets.map(s => [...s, c])], [[]])
+      : def.type === "checkbox" ? [[], ...cases.map(c => [c]), cases] : cases;
     for (const value of choices) {
       const option = {...parents, [name]: value};
       const [result] = verify({ name, task: [{name: task.name, option}] });
@@ -248,7 +322,16 @@ for (const task of pi.task) {
 }
 // 一键开关不得遮住总数。折叠子项的旧输入也不能影响切换后的路径。
 for (const [entry, option] of [
-  ["WorkAuto", {"一键打工": "Yes", "派遣数量": "在岗 2 项"}],
+  ["EssenceMarket", {"普通碎片": [], "XXL角色碎片": ["10425", "10446"]}],
+  ["EssenceMarketRefresh", {"普通碎片": [], "XXL角色碎片": ["10425", "10446"],
+                            "碎片保留量": {tickets: "49", money: "10000"}}],
+  ["DailyMarketRefresh", {"购买金币商品": "No", "购买打折商品": "Yes", "打折商品": ["金酒铃"],
+                          "每日市集保留量": {tickets: "49", money: "500"}}],
+  ["EventMarket", {"购买活动特殊商品": "No", "兑换剩余活动代币": "No", "活动高价值商品": ["银酒铃"],
+                   "活动中价值商品": [], "活动低价值商品": ["中级营养自选包"], "活动无限商品": ["回忆的古币"]}],
+  ["WorkAuto", {"计算最优打工方案": "No", "派遣数量": "在岗 2 项"}],
+  ["WorkAuto", {"派遣数量": "全打工"}],
+  ["WorkAuto", {"派遣数量": "全打工", "全打工一键派遣": "No"}],
   ["StoryFarm", {"主线难度": "普通", "主线选关": "指定章节和关卡", "指定主线关卡": {chapter: "1", stage: "18"},
                  "刷取限制": "手动填写场数", "手填刷取场数": {runs: "1"}, "日常通关方式": "逐场战斗"}],
   ["StoryFarm", {"主线难度": "困难", "主线选关": "指定章节和关卡", "指定主线关卡": {chapter: "11", stage: "4"},
@@ -263,7 +346,7 @@ for (const [entry, option] of [
 }
 const presetSteps = Object.values(report.presets).flat();
 writeFileSync(out, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
-console.log(JSON.stringify({ mxu: rev, interfaceSha256: report.interfaceSha256,
+console.log(JSON.stringify({ mxu: revision, interfaceSha256: report.interfaceSha256,
   groups: groupedTasks.size, environments: report.environments.length, defaults: report.defaults.length, presets: pi.preset.length,
   presetSteps: presetSteps.length, variants: report.variants.length, resources: pi.resource.length,
   focusChecks, savedOptionChecks: oldCases.length * pi.resource.length,

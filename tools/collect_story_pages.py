@@ -7,7 +7,11 @@ import sys
 import time
 
 import cv2
-import numpy as np
+
+if __package__:
+    from .pipeline_nodes import load_pipeline
+else:
+    from pipeline_nodes import load_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "DevDocs/evidence/routines-20261228"
@@ -34,9 +38,8 @@ def main():
     if path.parent.resolve() != DEST.resolve() or not path.name.isalnum():
         raise ValueError("invalid folder")
     path.mkdir()
-    import jsonc
-    nodes = {k:v for f in (IMAGE.parent / "pipeline").rglob("*.json")
-             for k,v in jsonc.loads(f.read_text(encoding="utf8")).items()}
+    nodes = load_pipeline(IMAGE.parent / "pipeline")
+
     def matches(k):
         r = nodes[k]["recognition"]["param"]
         x,y,w,h = r["roi"]

@@ -411,18 +411,21 @@
         },
         "timeout": 10000,
         "rate_limit": 300,
-        "post_wait_freezes": {
-            "time": 280,
-            "target": [370, 1180, 180, 72],
-            "timeout": 2800
-        },
         "desc": "已核实准备页与费用标识，余额不足则结束。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [497, 1200, 28, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["BattleEnergyLow", "StoryNormalMode"]
     },
     "StoryFarmHard": {
         "timeout": 30000,
         "rate_limit": 350,
         "next": [
+            "GemDialog",
             "StoryHardFind",
             "StoryHardChapter",
             "StoryHardSwitchMode",
@@ -577,7 +580,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["StoryHardReady"],
+        "next": ["GemDialog", "StoryHardReady"],
         "rate_limit": 250,
         "max_hit": 1
     },
@@ -591,13 +594,15 @@
         },
         "timeout": 10000,
         "rate_limit": 300,
-        "post_wait_freezes": {
-            "time": 280,
-            "target": [370, 1180, 180, 72],
-            "timeout": 2800
-        },
         "desc": "已核实准备页与费用标识，余额不足则结束。",
-        "next": ["StoryHardShortage", "StoryHardMode"]
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [499, 1190, 26, 40], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["GemDialog", "StoryHardShortage", "StoryHardMode"]
     },
     "StoryHardShortage": {
         "recognition": {
@@ -770,7 +775,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["BattleRefillStop", "StoryFarmResult"],
+        "next": ["GemDialog", "BattleRefillStop", "StoryFarmResult"],
         "rate_limit": 500,
         "max_hit": 3,
         "anchor": {
@@ -794,7 +799,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["BattleRefillStop", "StoryHardReady"],
+        "next": ["GemDialog", "BattleRefillStop", "StoryHardReady"],
         "rate_limit": 250,
         "max_hit": 2
     },
@@ -813,7 +818,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["BattleRefillStop", "FarmDeclinePass", "StoryHardInspect", "MaterialSweepCancel"],
+        "next": ["GemDialog", "BattleRefillStop", "FarmDeclinePass", "StoryHardInspect", "MaterialSweepCancel"],
         "rate_limit": 250,
         "max_hit": 3,
         "anchor": {
@@ -873,14 +878,16 @@
         },
         "timeout": 10000,
         "rate_limit": 300,
-        "next": ["MaterialSweepRejectGem", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1800, "target": [170, 486, 375, 148], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5000}
+            }
+        },
+        "next": ["GemDialog", "FarmMaterialNoPass", "BatchSelect", "MaterialSweepCancel"],
         "anchor": {
             "BatchCheck": "StoryHardReview"
-        },
-        "post_wait_freezes": {
-            "time": 260,
-            "target": [151, 479, 457, 319],
-            "timeout": 2800
         }
     },
     "StoryHardConfirm": {
@@ -901,7 +908,7 @@
         "enabled": true,
         "max_hit": 3,
         "rate_limit": 250,
-        "next": ["MaterialSweepComplete"],
+        "next": ["GemDialog", "MaterialSweepComplete"],
         "desc": "两行均须是本关困难次数。核实三列余额只减少 20、1、1，必须收到速通结果才会继续。"
     }
 }

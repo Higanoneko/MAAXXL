@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 
 from tools.measure.game_languages import EVIDENCE, ROOT, Probe, Tasker, read_frame
-from custom.reco.quests import make_reader
-from quests.audit import normalize, titles
-WORK, PLAY = 10009, 10014
-from quests.vision import bars, read_page
+from tools.measure.progress.audit import normalize, titles
+from tools.measure.progress.vision import bars, read_page
+from utils.recognition import text_reader
 
+WORK, PLAY = 10009, 10014
 DAILY = EVIDENCE / "story-daily-20261227"
 REFRESH = EVIDENCE / "refresh-20261227"
 
@@ -53,7 +53,7 @@ def collect():
     probe = Probe()
     for name, image in zip(("top","bottom"), pending_pages()):
         assert probe.node("QuestDailyFinalLocked", image).hit
-        page = read_page(image, "Daily", make_reader(probe, image))
+        page = read_page(image, "Daily", text_reader(probe, image))
         assert page and {r.key for r in page.rows if r.exact_title and r.status == "pending" and
                          (r.current, r.goal) == (0, 1)} >= {WORK, PLAY}, page
         readings.append({"source": "composite", "position": name, "bars": page.bars,

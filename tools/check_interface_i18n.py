@@ -7,13 +7,47 @@ import json
 from pathlib import Path
 import re
 
-import jsonc
+if __package__:
+    from .pipeline_nodes import json_files, read_json
+else:
+    from pipeline_nodes import json_files, read_json
 
 
 LOCALES = ("zh_cn", "zh_tw", "en_us", "ja_jp", "ko_kr")
 LANGUAGE_FILES = {locale: f"./i18n/{locale}.json" for locale in LOCALES}
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 OFFICIAL_RESOURCE = {"name": "官服", "label": "$resource.official", "path": ["./resource/base"]}
+
+
+_SHARD_NAMES = {
+    "zh_cn": ("name_cn", ("的碎片",)),
+    "zh_tw": ("name_tw", ("的碎片",)),
+    "en_us": ("name_en", (" Shard",)),
+    "ja_jp": ("name_jp", ("の欠片",)),
+    "ko_kr": ("name_kr", ("의 조각", " 조각")),
+}
+# 英文碎片商品使用简称，选项与游戏图鉴的角色名对齐。
+_EN_ROLE_NAMES = {
+    "Anuberus": "Hellhound Anuberus",
+    "Léo": "Léo von Narcis",
+    "Cap. Locke": "Capt. Locke",
+    "Lee Taeho": "Mountain Lord Lee Taeho",
+}
+
+
+def shard_role_name(row: dict[str, str], locale: str) -> str:
+    """用商品表独立核对角色显示名，只去掉末尾的物品类型。"""
+    column, suffixes = _SHARD_NAMES[locale]
+    item = row[column]
+    for suffix in suffixes:
+        if item.endswith(suffix):
+            name = item.removesuffix(suffix)
+            if locale == "en_us":
+                return _EN_ROLE_NAMES.get(name, name)
+            if locale == "ja_jp":
+                return name.replace("･", "・").replace("‧", "・")
+            return name
+    raise ValueError(f"{locale} 未知碎片商品格式 {item!r}")
 
 
 def read_unique(pairs):
@@ -50,11 +84,8 @@ def fields(pi: dict) -> Iterator[tuple[str, str | None]]:
 
 def focus_fields(assets: Path = ASSETS) -> Iterator[tuple[str, str]]:
     """只读取固定的用户提示。Agent 生成的进度、楼层等运行数据不在此处展开。"""
-    for file in sorted((assets / "resource/base/pipeline").rglob("*.json")):
-        source = file.read_text(encoding="utf-8-sig")
-        if '"focus"' not in source:
-            continue
-        for name, node in jsonc.loads(source).items():
+    for file in json_files(assets / "resource/base/pipeline"):
+        for name, node in read_json(file).items():
             if name.startswith("$") or not isinstance(node, dict):
                 continue
             for event, item in node.get("focus", {}).items():
@@ -66,7 +97,7 @@ def focus_fields(assets: Path = ASSETS) -> Iterator[tuple[str, str]]:
 
 def validate(assets: Path = ASSETS, pi: dict | None = None) -> dict[str, dict[str, str]]:
     if pi is None:
-        pi = jsonc.loads((assets / "interface.json").read_text(encoding="utf-8"))
+        pi = read_json(assets / "interface.json")
     if pi.get("resource") != [OFFICIAL_RESOURCE]:
         raise ValueError("XXL 只有官服，资源必须唯一且使用 ./resource/base")
     if pi.get("languages") != LANGUAGE_FILES:

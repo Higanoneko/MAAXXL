@@ -9,6 +9,7 @@ import sys
 
 from tools.measure.local import measure, read, rebuild
 
+from tools.pipeline_nodes import load_pipeline
 from tools.paths import EVIDENCE, ROOT
 
 LIVE = EVIDENCE / "event-i18n-20261227"
@@ -18,10 +19,6 @@ CROPS = {
     "potion_small": ("65-cn-refill-other", (378, 477, 46, 54)),
     "potion_large_balance": ("64-cn-refill", (176, 608, 40, 40)),
     "potion_small_balance": ("65-cn-refill-other", (176, 608, 40, 40)),
-    "potion_large_remaining": ("64-cn-refill", (176, 698, 40, 40)),
-    "potion_small_remaining": ("65-cn-refill-other", (176, 698, 40, 40)),
-    "potion_large_unit": ("64-cn-refill", (438, 826, 47, 31)),
-    "potion_small_unit": ("65-cn-refill-other", (438, 826, 47, 31)),
     "story_menu": ("07-cn-dialogue", (648, 68, 49, 49)),
     "event_zero": ("10-cn-challenge-preview", (380, 1200, 49, 22)),
     "event_ten": (EVIDENCE / "navigation-20261226/26-event-prepare.png", (470, 1200, 57, 22)),
@@ -47,8 +44,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     rebuild(LIVE, BASE / "image/battle", CROPS, args.write)
-    nodes = {n: v for path in (BASE / "pipeline/battle").glob("*.json")
-             for n, v in json.loads(path.read_text(encoding="utf-8")).items()
+    nodes = {n: v for n, v in load_pipeline(BASE / "pipeline/battle").items()
              if n.startswith(("StorySkip", "Adventure", "StoryPotion", "StoryRefill"))}
     for path in args.paths or SAMPLES:
         image = read(path)

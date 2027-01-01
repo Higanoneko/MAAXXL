@@ -24,6 +24,14 @@
             }
         },
         "timeout": 15000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [497, 1200, 28, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "anchor": {"StoryPotionResumeMain": "StartBattle_Auto_Main_Story", "StoryPotionResumeEvent": ""},
         "next": ["StoryPotionMainOpen", "BattleEnergyLow", "StartBattle_Auto_Main_Story"]
     },
     "CheckStoryStatus_Hard": {
@@ -54,24 +62,11 @@
         "timeout": 10000,
         "next": ["ClickLatestAvailableStory"]
     },
-    "CheckUnfinishedLevel_New": {
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": ["BattleLevelPage"],
-                "box_index": 0
-            }
-        },
-        "timeout": 3000,
-        "next": ["ClickLatestAvailableLevel"],
-        "rate_limit": 250,
-        "on_error": ["BattleMainNoVisibleNew"]
-    },
     "ClickLatestAvailableLevel": {
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["BattleLevelNew", "BattleLevelPage"],
+                "all_of": ["BattleMainNewCard"],
                 "box_index": 0
             }
         },
@@ -79,7 +74,8 @@
         "action": {
             "type": "Click",
             "param": {
-                "target_method": "Center"
+                "target_method": "Center",
+                "target_offset": [134, 66, 0, 0]
             }
         },
         "next": ["CheckIsBattle_Auto_Main_Story", "SkipStory", "StoryMainPrompt"]
@@ -101,7 +97,7 @@
                 "target_offset": [122, -121, 0, 0]
             }
         },
-        "next": ["PreCheckCheckUnfinishedLevel_New"]
+        "next": ["PreCheckCheckUnfinishedLevel_New", "SkipStory", "StoryMainPrompt"]
     },
     "IntoBattle_Auto_Main_Story": {
         "recognition": {
@@ -184,10 +180,6 @@
         "next": ["CheckHomepage_Template"],
         "desc": "仅复用公共导航，未知画面不盲按返回。"
     },
-    "RewardPopupClose_Auto_Main_Story": {
-        "timeout": 10000,
-        "next": ["[JumpBack]RewardPopupClose_Template", "CheckUnfinishedLevel_New"]
-    },
     "SkipStory": {
         "recognition": {
             "type": "And",
@@ -196,7 +188,8 @@
                 "box_index": 0
             }
         },
-        "timeout": 12000,
+        "pre_wait_freezes": {"time": 500, "target": [625, 47, 91, 89], "rate_limit": 120, "timeout": 1800},
+        "timeout": 4000,
         "action": {
             "type": "Click",
             "param": {
@@ -206,6 +199,7 @@
         "rate_limit": 300,
         "next": [
             "StoryMainPrompt",
+            "[JumpBack]StoryRewardClose",
             "CheckBattleFinish_Auto_Main_Story",
             "CheckIsBattle_Auto_Main_Story",
             "PreCheckCheckUnfinishedLevel_New"
@@ -238,14 +232,14 @@
             "target": [180, 380, 360, 395],
             "timeout": 3200
         },
-        "next": ["CheckBattleFinish_Auto_Main_Story", "CheckIsBattle_Auto_Main_Story", "PreCheckCheckUnfinishedLevel_New", "SkipStory"],
+        "next": ["[JumpBack]StoryRewardClose", "CheckBattleFinish_Auto_Main_Story", "CheckIsBattle_Auto_Main_Story", "PreCheckCheckUnfinishedLevel_New", "SkipStory"],
         "desc": "确认后等待本模式的关卡列表、准备、结算或下一段剧情，不重复按确认。"
     },
     "StartBattle_Auto_Main_Story": {
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["BattleStandardPrepare"],
+                "all_of": ["StoryNormalPrepared"],
                 "box_index": 0
             }
         },

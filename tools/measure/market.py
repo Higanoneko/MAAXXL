@@ -4,11 +4,12 @@
 根据市集实拍复算 `agent/market/infra/` 的识别参数，修改前后使用相同素材核对。
 
     uv run python -m tools.measure.market grid          # 商品格：偏移、图标质心、限购解析
+    uv run python -m tools.measure.market pass          # 商务护照加成、折扣首位与金币尾行
     uv run python -m tools.measure.market tokens        # 打印 OCR 固件的 token（供 tests/fixtures 更新）
     uv run python -m tools.measure.market panel         # 购买面板：数量条、最大键、面板底的像素数
     uv run python -m tools.measure.market checkbox      # 「隐藏已售完商品」复选框的绿色像素
 
-截图路径固定为 `DevDocs/evidence/daily-market/`，因为证据与常量必须来自同一张图。
+截图来自本机 daily-market 和 gacha-skip-20261229 证据目录。
 """
 
 from __future__ import annotations
@@ -24,9 +25,9 @@ from tools.paths import EVIDENCE as EVIDENCE_DIR, ROOT
 
 sys.path.insert(0, str(ROOT / "agent"))
 
-from market.infra.badge import load_badge_templates  # noqa: E402
+from market.infra.badge import discount_digits, find_badges, load_badge_templates  # noqa: E402
 from market.infra.click import cell_center_from_name, refine_by_icon  # noqa: E402
-from market.infra.layout import detect_layout  # noqa: E402
+from market.infra.layout import detect_layout, has_unread_row, trailing_border_width, visible_grid  # noqa: E402
 from market.infra.text import Token  # noqa: E402
 from market.items import read_items  # noqa: E402
 
@@ -87,10 +88,22 @@ def load_pool() -> list[str]:
     )
     return list(pipeline["DailyMarketConfig"]["attach"]["pool"])
 
-    path = ROOT / relative
-    if not path.is_file():
-        return None
-    return np.array(Image.open(path).convert("RGB"))
+
+def pass_samples():
+    """首屏与滑动后实拍共用生产判据。这里只量取几何、折扣与币种，价格用原生回放。"""
+    templates = load_badge_templates(IMAGE_DIR)
+    directory = EVIDENCE_DIR / "gacha-skip-20261229"
+    for path in (EVIDENCE / "market-grid-live.png", *sorted(directory.glob("1[123]-*.png"))):
+        frame = load(path)[:, :, ::-1].copy()
+        layout = visible_grid(frame)
+        badges = find_badges(frame, layout, templates, (0, 410, 720, 716))
+        digits = {i+1: {key: round(value, 5) for key, value in discount_digits(frame, templates, box).items()}
+                  for i, (label, _, box) in sorted(badges.items()) if label.startswith("discount:")}
+        items = read_items(frame, layout, ocr=lambda *_: [], pool=load_pool(),
+                           templates=templates, badge_roi=(0, 410, 720, 716))
+        yield {"image": path.name, "prices_y": layout.price_tops, "digits": digits,
+               "tail_border": trailing_border_width(frame, layout), "unread": has_unread_row(frame, layout),
+               "items": [[item.raw_text, item.zone, item.discount] for item in items]}
 
 
 def count_rgb(image: np.ndarray, roi: tuple[int, int, int, int], lower, upper) -> int:
@@ -177,12 +190,17 @@ def cmd_checkbox() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="市集几何与颜色的量取工具")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("pass", help="普通与商务护照市集的折扣和金币尾行")
     sub.add_parser("grid", help="商品格偏移与图标质心")
     sub.add_parser("tokens", help="按 OCR 固件复算候选与限购")
     sub.add_parser("panel", help="购买面板相关色块的像素数")
     sub.add_parser("checkbox", help="复选框勾选态判据")
     args = parser.parse_args()
 
+    if args.command == "pass":
+        for sample in pass_samples():
+            print(json.dumps(sample, ensure_ascii=False))
+        return 0
     if args.command == "grid":
         return cmd_grid()
     if args.command == "tokens":

@@ -5,9 +5,8 @@ from pathlib import Path
 
 import cv2
 
-from tools.probe_pipeline import probe
-
-
+from tools.measure.quests import read
+from tools.probe_pipeline import probe, read_frame
 from tools.paths import EVIDENCE, ROOT
 
 BASE = ROOT / "assets/resource/base"
@@ -16,9 +15,9 @@ ENTRIES = ("Market", "Energy", "Mail", "Quest")
 
 def friend_score(path):
     """好友在邮件下方一格。用同一绿幕模板测量实际可见的侧栏红标，不充当邮件正例。"""
-    icon = cv2.imread(str(BASE / "image/have_notice.png"))
+    icon = read(BASE / "image/have_notice.png")
     mask = cv2.bitwise_not(cv2.inRange(icon, (0, 255, 0), (0, 255, 0)))
-    region = cv2.imread(str(path))[334:382, 36:84]
+    region = read_frame(path)[334:382, 36:84]
     result = cv2.matchTemplate(region, icon, cv2.TM_SQDIFF_NORMED, mask=mask)
     return round(1 - cv2.minMaxLoc(result)[0], 6)
 
@@ -33,7 +32,8 @@ def measure():
     names = [f"{entry}NoticeIcon_Template" for entry in ENTRIES]
     combined = [f"Home{entry}Notice_Template" for entry in ENTRIES]
     rows = {}
-    for item in probe(["AtHomepage_Template", *names, *combined], paths):
+    readouts = Path(__file__).with_name("data") / "notice.json"
+    for item in probe(["AtHomepage_Template", *names, *combined], paths, readouts=readouts):
         path, name = Path(item["image"]), item["node"]
         row = rows.setdefault(path.stem, {})
         if name == "AtHomepage_Template":

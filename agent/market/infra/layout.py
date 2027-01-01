@@ -51,9 +51,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 
 import numpy as np
+
+from .grid import BOTTOM_MARGIN, GRID_BOTTOM, CellRect, GridLayout, complete_frame_up, visible_layout
+
 
 # 边框像素判据：够亮 且 有颜色（近黑间隙与深灰底都不满足）
 BORDER_LUM_MIN = 120
@@ -70,18 +73,10 @@ MERGE_GAP = 6
 # 短边 1080 后，写死像素的阈值会把噪声认成格子，行列数直接错成 4×10）。
 REFERENCE_SHORT_SIDE = 720
 
-# **标定基线的列周期**：5 列铺满 720 短边时实测 143。商品格是自相似的，所以
-# 「一张图里的商品格比基线大多少」= 检测到的列周期 / 143，它同时含了
-# 「分辨率缩放」与「每行几格」两个因素。凡是以商品格为基准的东西（徽标模板、
-# 相对留边）都要按这个比值缩放，不能按 `scale`（那只含分辨率）。
-REFERENCE_CARD_PITCH = 143
-
-# 每日市集的商品**总量固定为 15 个**（用户给出的游戏设定，2026-09 确认）。
-# 它有两个用途：
-#   1. **滑动浏览的停止条件**——凑够 15 格就不必再滑，省掉无谓的滑动与重识别；
-#   2. **识别结果的健全性检查**——检出的格子数超过 15 说明检测把噪声当成了格子。
-# 该值有变动时改这一处即可。
+# 普通每日市集一屏可放下 15 件。商务护照多 1 件五折和 2 件八折，金币行移至下方。
+# 只用于清单完整性复核，实际读取以每行的美术、价格和残行证据为准。
 DAILY_ITEM_TOTAL = 15
+PASS_ITEM_TOTAL = DAILY_ITEM_TOTAL + 3
 
 # 列检测的纵向取样区间（整幅高度的比例）。**必须与行几何无关**：行顶一变，若还拿
 # 「行的纵向中段」取样，自相关会从 143 挑到 180，列跟着错。取值避开顶部横幅与底部导航。
@@ -166,36 +161,6 @@ PRICE_TO_CELL_TOP_RATIO = 0.943
 # 商品框高度同样以列周期为基准（基线：168/143 = 1.175）。
 CARD_HEIGHT_RATIO = 1.176
 
-# **完整商品框 = 检出的商品框向上延伸 36px**（用户 2026-09-20 给出，720×1280 基线上量取）。
-#
-# 检出的框是**卡片**（价格框上沿 − 列周期×0.943 起、高 列周期×1.176），而徽标有一半探出
-# 卡片上缘：免费的 44×44 母版中心实测在格左上 +10px，即纵向占 −12..+32。向上延伸 36px
-# 正好把三档徽标整个并进来，于是「这一格有没有徽标、是哪一档」可以在**同一格的范围里**
-# 复合判断，不必再让徽标与商品名各自算一遍归属。
-#
-# 与格高的比例 36/168 = 0.214，与列周期的比例 36/143 = 0.252。**按列周期换算**
-# （`card_scale`），理由同 `PRICE_TO_CELL_TOP_RATIO`：商品格自相似，缩放基准是列周期。
-#
-# 注意它**不能**当作逐格 OCR 的 ROI：向上 36px 会与上一行的卡片重叠约 18px
-# （卡高 168、行距 185.5），把上一行的价格数字读进来。逐格 OCR 用的 ROI 见
-# `market.items.cell_text_roi`，它是**向下收缩**的。
-COMPLETE_FRAME_UP = 36
-
-# 完整商品框的倍数形式（乘以列周期）。
-COMPLETE_FRAME_UP_RATIO = COMPLETE_FRAME_UP / REFERENCE_CARD_PITCH
-
-
-def complete_frame_up(card_scale: float) -> int:
-    """完整商品框比检出的框高多少像素（按列周期缩放）。"""
-    return max(1, int(round(COMPLETE_FRAME_UP * card_scale)))
-
-
-def complete_frame(cell: "CellRect", card_scale: float) -> tuple[int, int, int, int]:
-    """一格的**完整商品框**：检出框向上延伸 `COMPLETE_FRAME_UP`（含徽标）。"""
-    up = complete_frame_up(card_scale)
-    return cell.x, max(0, cell.y - up), cell.w, cell.h + up
-
-
 @dataclass(frozen=True)
 class _Bounds:
     """按短边换算后的阈值集合。**所有尺寸都从 720 基准乘 scale 得来。**"""
@@ -206,99 +171,51 @@ class _Bounds:
         return max(1, int(round(value * self.scale)))
 
 
-@dataclass(frozen=True)
-class CellRect:
-    """一格商品。坐标与传入图一致（绝对坐标）。"""
-
-    x: int
-    y: int
-    w: int
-    h: int
-    row: int
-    col: int
-
-    @property
-    def center(self) -> tuple[int, int]:
-        return self.x + self.w // 2, self.y + self.h // 2
-
-    def rel(self, offset: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
-        """把「相对格子左上角的偏移」换算成绝对 ROI。
-
-        分区判据（徽标条带、价格框、限购行）都用这个定位——换布局时偏移不变。
-        """
-        ox, oy, ow, oh = offset
-        return self.x + ox, self.y + oy, ow, oh
+def trailing_border_width(image: np.ndarray, layout: GridLayout) -> int:
+    """下一排的横描边仍在画面下方时，两次清单相同也不能证明到底。"""
+    start = max(c.y + c.h for c in layout.cells) + BOTTOM_MARGIN
+    # 下一行的亮边离当前行底端约 18 像素。只查紧邻的边缘，避开下方横幅和动画。
+    band = image[start:min(GRID_BOTTOM, start + complete_frame_up(layout.card_scale))]
+    if not band.size:
+        return 0
+    border = _border_mask(band, _Bounds(layout.scale))
+    return int(border.sum(axis=1).max())
 
 
-@dataclass
-class GridLayout:
-    """一次检测的结果。"""
+def has_unread_row(image: np.ndarray, layout: GridLayout) -> bool:
+    if not layout.cells or not layout.col_pitch:
+        return False
+    return trailing_border_width(image, layout) >= layout.col_pitch * DIVIDER_MIN_COVERAGE
 
-    cells: list[CellRect] = field(default_factory=list)
-    hlines: list[int] = field(default_factory=list)
-    col_pitch: int = 0
-    scale: float = 1.0
-    note: str = ""
-    # 每一行的价格框上沿（与 rows 同序）。它是行的**锚点**，下游按颜色分界定位价格框时
-    # 直接用它，不必再按格高取比例。
-    price_tops: list[int] = field(default_factory=list)
 
-    @property
-    def rows(self) -> int:
-        return max((cell.row for cell in self.cells), default=-1) + 1
-
-    @property
-    def cols(self) -> int:
-        return max((cell.col for cell in self.cells), default=-1) + 1
-
-    def row_cells(self, row: int) -> list[CellRect]:
-        return sorted((cell for cell in self.cells if cell.row == row), key=lambda cell: cell.x)
-
-    @property
-    def is_complete(self) -> bool:
-        """是否已收全当日商品（达到 `DAILY_ITEM_TOTAL`）。
-
-        滑动浏览用它当停止条件：收全了就不必再滑。
-        """
-        return len(self.cells) >= DAILY_ITEM_TOTAL
-
-    @property
-    def card_scale(self) -> float:
-        """商品格相对**标定基线**放大了多少倍（基线列周期 143）。
-
-        与 `scale`（短边 / 720）不同：`scale` 只含分辨率缩放，而每行几格同样决定格子多大。
-        以商品格为基准的一切（徽标模板、相对留边）都必须按这个比值缩放。
-
-        受支持的 16:9 基线使用列周期约 143；检测值偏离时按该比值校正格内相对坐标。
-        """
-        if self.col_pitch:
-            return self.col_pitch / REFERENCE_CARD_PITCH
-        return self.scale
-
-    @property
-    def counts(self) -> list[int]:
-        return [len(self.row_cells(row)) for row in range(self.rows)]
-
-    def cell_width(self) -> int:
-        return int(np.median([cell.w for cell in self.cells])) if self.cells else 0
-
-    def cell_height(self) -> int:
-        return int(np.median([cell.h for cell in self.cells])) if self.cells else 0
-
-    def row_price_top(self, row: int) -> int | None:
-        """某一行的价格框上沿（绝对 y）；该行不是靠价格框定出来的时为 None。"""
-        if 0 <= row < len(self.price_tops):
-            return self.price_tops[row]
-        return None
-
-    def summary(self) -> str:
-        if not self.cells:
-            return f"未检测到商品格（{self.note}）"
-        return (
-            f"检测到 {self.rows} 行 × {self.cols} 列、共 {len(self.cells)} 格；"
-            f"格约 {self.cell_width()}×{self.cell_height()}，列周期 {self.col_pitch}，缩放 {self.scale:.2f}"
-            + (f"；{self.note}" if self.note else "")
-        )
+def visible_grid(image: np.ndarray) -> GridLayout:
+    """首尾半行不读。末行只有一件未售罄时，在该列内独立复核价格框的两侧和上缘。"""
+    layout = visible_layout(detect_layout(image))
+    if len(layout.price_tops) < 2 or not has_unread_row(image, layout):
+        return layout
+    previous, last = layout.price_tops[-2:]
+    band = layout.row_cells(layout.rows - 1)
+    # 首屏金币行通常只能看到上半部，不能提前访问价格框。
+    if band[0].y + band[0].h + (last - previous) > GRID_BOTTOM + BOTTOM_MARGIN:
+        return layout
+    start = band[0].y + band[0].h
+    bounds = _Bounds(layout.scale)
+    anchors = []
+    for cell in band:
+        # 列边界落在左框内侧。实拍末行 x 方向左移 4～16 像素均能完整保留左右描边。
+        left = max(0, cell.x - bounds.px(10))
+        strip = image[start:GRID_BOTTOM, left:left + cell.w]
+        prices = _price_row_bands(_price_bg_mask(strip), _border_mask(strip, bounds),
+                                  bounds, [(0, strip.shape[1])])
+        anchors.extend(start + top for top, _, _ in prices
+                       if abs(start + top - last - (last - previous)) <= BOTTOM_MARGIN)
+    if not anchors:
+        return layout
+    price = int(np.median(anchors))
+    extra = [replace(cell, row=cell.row + 1, y=cell.y + price - last) for cell in band]
+    if extra[0].y + extra[0].h > GRID_BOTTOM:
+        return layout
+    return replace(layout, cells=[*layout.cells, *extra], price_tops=[*layout.price_tops, price])
 
 
 def _border_mask(image: np.ndarray, bounds: _Bounds) -> np.ndarray:
@@ -454,7 +371,7 @@ def _price_row_bands(
         return []
 
     frames = _frame_run_count(border, min_len=max(2, bounds.px(2)))
-    min_runs = FRAME_MIN_RUNS
+    min_runs = min(FRAME_MIN_RUNS, 2 * len(spans))
 
     # 每格分别统计底色占比，再取**第二高**：这样一行里有一两格已售完也不影响判定。
     per_cell: list[np.ndarray] = []
@@ -762,9 +679,6 @@ def _detect_layout_once(image: np.ndarray) -> GridLayout:
             for col, (left, right) in enumerate(spans)
         )
 
-    # 检出格数少于当日总量 ⇒ 还没滑到底（不是错误，是很常见的中间态，写进 note 提示调用方）
-    if 0 < len(cells) < DAILY_ITEM_TOTAL:
-        notes.append(f"只检出 {len(cells)} 格，少于当日总量 {DAILY_ITEM_TOTAL}——画面可能还没滑到底")
     row_counts = [sum(1 for cell in cells if cell.row == row) for row in range(len(rows))]
     if len(set(row_counts)) > 1:
         # **只有最后一行偏短是正常的**（当日上架不足满排）；其余行偏短才说明被遮挡。

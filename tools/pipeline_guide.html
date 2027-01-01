@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
     <title>MAAXXL · 功能清单</title>
     <style>
@@ -594,7 +594,7 @@
           const keys = [group.label, task.label, task.description];
           for (const k of Object.keys(task.defaults)) {
             const opt = options[k];
-            keys.push(k, opt.description, ...opt.choices);
+            keys.push(k, opt.description, ...opt.choices, ...opt.fields.map(f => f.label));
             for (const child of Object.values(opt.children).flat()) {
               const nested = options[child];
               keys.push(child, nested.description, ...nested.choices, ...nested.fields.flatMap(f => [f.label, f.hint]));
@@ -640,13 +640,16 @@
           for (const [key, selected] of Object.entries(task.defaults)) {
             const opt = options[key],
               values = make("div", "", "choices");
-            const value = opt.multi ? selected.length + " / " + opt.choices.length : words[selected[0]];
+            const value = opt.multi ? selected.length + " / " + opt.choices.length
+              : opt.fields.length ? selected.join(" / ") : words[selected[0]];
             const chip = make("div", words[key] + " · ", "chip");
             chip.append(make("strong", value));
             chips.append(chip);
             const item = make("div", "", "item");
             item.append(make("b", words[key]));
             if (opt.description) item.append(make("p", words[opt.description]));
+            opt.fields.forEach((f, i) =>
+              values.append(make("span", "✓ " + words[f.label] + " " + selected[i], "choice on")));
             for (const choice of opt.choices) {
               const picked = selected.includes(choice);
               const tag = make("span", (picked ? "✓ " : "") + words[choice], picked ? "choice on" : "choice");

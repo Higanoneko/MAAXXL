@@ -170,6 +170,13 @@
             "FarmManual": "StartBattle_Daily_Event_Battle",
             "FarmTrySweep": "SweepOpen"
         },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [497, 1200, 28, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["[JumpBack]FarmFirst", "SweepOpen", "FarmCheckSweep"]
     },
     "StartBattle_Daily_Event_Battle": {

@@ -11,11 +11,29 @@ import jsonc
 if __package__:
     from .configure import configure_ocr_model, copy_release_resources
     from .package_guide import write_guide
+    from .release import VERSION
 else:
     from configure import configure_ocr_model, copy_release_resources
     from package_guide import write_guide
+    from release import VERSION
 
 ICON = "MAAXXL.png"
+
+
+def source_version(root: Path) -> str:
+    """同一份源码只允许一个 PI / Python 发行版本。"""
+    from packaging.version import Version
+
+    try:
+        import tomllib
+    except ImportError:
+        import tomli as tomllib
+
+    version = jsonc.loads((root / "assets/interface.json").read_text(encoding="utf-8"))["version"]
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    if not VERSION.fullmatch(version) or Version(version) != Version(project["version"]):
+        raise ValueError("interface.json 与 pyproject.toml 的项目版本不一致")
+    return version
 
 
 def interface_for(source: dict, agent: dict, version: str | None = None) -> dict:
@@ -33,8 +51,14 @@ def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = N
     copy_release_resources(assets / "resource", dest / "resource")
     shutil.copyfile(root / "LICENSE", dest / "LICENSE")
     (dest / "licenses").mkdir(exist_ok=True)
-    for name in ("GPL-3.0.txt", "MaaCommonAssets.txt", "SOURCES.md"):
+    for name in ("GPL-3.0.txt", "MaaCommonAssets.txt"):
         shutil.copyfile(root / "licenses" / name, dest / "licenses" / name)
+    sources = (root / "licenses/SOURCES.md").read_text(encoding="utf-8")
+    # 发行包始终指向随本次构建发布的源码，避免主分支后续升级覆盖构建配方。
+    if version:
+        for route in ("tree", "blob"):
+            sources = sources.replace(f"/MAAXXL/{route}/main/", f"/MAAXXL/{route}/{version}/")
+    (dest / "licenses/SOURCES.md").write_text(sources, encoding="utf-8", newline="\n")
     shutil.copyfile(assets / ICON, dest / ICON)
     (dest / "i18n").mkdir(exist_ok=True)
     for path in sorted((assets / "i18n").glob("*.json")):
@@ -44,7 +68,7 @@ def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = N
         if not {"test", "tests", "__pycache__", ".venv"}.intersection(rel.parts):
             (dest / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest / rel)
-    (dest / "interface.json").write_text(json.dumps(pi, ensure_ascii=False, indent=4) + "\n",
+    (dest / "interface.json").write_text(json.dumps(pi, ensure_ascii=False, separators=(",", ":")) + "\n",
                                          encoding="utf-8", newline="\n")
     write_guide(dest, pi)
     return pi

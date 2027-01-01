@@ -8,7 +8,7 @@
 | `DailyMarket.PickAction` | 点开选中的商品格；或结束购买循环 | 点击位置由识别算出来（图标中心），框架的 `Click` 只能点识别框或固定坐标 |
 | `DailyMarket.HideSoldFixMark` | 记一笔「本任务取消过『隐藏已售完商品』」 | 画面上「我们取消的」与「本来就没勾」完全一样，只能靠运行态区分；点击本身仍在 Pipeline |
 | `DailyMarket.PanelGuard` | 购买面板门禁（标题是不是刚选中的那件、有没有「购买」按钮） | 挂在识别上的参数无法引用上一节点识别出的商品名 |
-| `DailyMarket.MaxVerify` | 逐次点「+」把数量加到上限，每步复核「购买数量 N/M」 | 同上：要读多帧、按结果决定下一步 |
+| `DailyMarket.MaxVerify` | 打工市集点最大，其他市集按订单逐次加量 | 按同一订单复核数量、币种和合计 |
 | `DailyMarket.RewardClose` | 关「获得奖励」弹窗，并把本任务标成「已经买成过」 | 记录运行态 |
 | `DailyMarket.MarkFailed` | 把当前商品判为「本轮买不成」 | 记录运行态 |
 
@@ -19,68 +19,24 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 import time
-from typing import Any
 
 from maa.context import Context
 from maa.custom_action import CustomAction
-from maa.pipeline import JOCR
 
-from utils.game_text import KOREAN_MODEL
-from utils.params import as_bool, load_params
+from utils.params import load_params
+from utils.recognition import custom_detail, matcher
 from utils.session import session_of
 from utils.status import Status
-from .art import title_key, titles_by_locale
-from .infra.text import ZONE_FREE
+from .checkout import authorize_purchase
+from .currency import ESSENCE, WORK
+from .cycle import Phase
 from .daily import catalog_of, read_attach
-from .payment import Order, PAID_CURRENCIES, price_matches, read_quantity
-from .rules import rules_from_attach
-
-# 点击商品格之后等面板出现的时间。面板不是立刻出现的，门禁紧接着要截图，
-# 等这一小会儿比让门禁去猜稳定得多。
-PANEL_OPEN_WAIT = 0.5
-
-
-def pick_detail(reco_detail: Any) -> dict:
-    """取上游 Custom 识别返回的 detail。
-
-    实测 `recognition: Custom` 的识别结果里 `best` 为 null、`detail` 落在 `all[0]`
-    （框架按算法类型解析结果，Custom 没有对应的 `best_result`），因此三条路径都要试：
-    `best_result.detail` → `raw_detail.best.detail` → `raw_detail.all[0].detail`。
-    """
-    best = getattr(reco_detail, "best_result", None)
-    parsed = _as_dict(getattr(best, "detail", None))
-    if parsed:
-        return parsed
-
-    raw = getattr(reco_detail, "raw_detail", None) or {}
-    if not isinstance(raw, dict):
-        return {}
-    best_node = raw.get("best")
-    if isinstance(best_node, dict):
-        parsed = _as_dict(best_node.get("detail"))
-        if parsed:
-            return parsed
-    for node in raw.get("all") or []:
-        if isinstance(node, dict):
-            parsed = _as_dict(node.get("detail"))
-            if parsed:
-                return parsed
-    return {}
-
-
-def _as_dict(value: Any) -> dict:
-    if isinstance(value, dict):
-        return value
-    if isinstance(value, str) and value:
-        try:
-            parsed = json.loads(value)
-        except json.JSONDecodeError:
-            return {}
-        return parsed if isinstance(parsed, dict) else {}
-    return {}
+from .panel import confirmed_item, read_titles
+from .payment import Order, price_matches, read_quantity
+from .wallet import balance
+from .work import offers
 
 
 class DailyMarketPickAction(CustomAction):
@@ -103,51 +59,42 @@ class DailyMarketPickAction(CustomAction):
             # 异常收尾只复用设置还原逻辑。不得读取前一次选品结果或重新打开商品。
             return self._finish(context, argv, {"failed": True, "reason": params["abort_reason"]}, status)
 
-        detail = pick_detail(argv.reco_detail)
+        detail = custom_detail(argv.reco_detail)
+        if detail.get("check_tickets"):
+            session = session_of(_task_id(argv))
+            cycle = session.market_cycle
+            if not cycle or cycle.phase not in (Phase.PROBE, Phase.RECEIPT, Phase.RENEW):
+                return False
+            node = cycle.limits.market + "RefreshOpen"
+            if cycle.phase is Phase.RENEW and session.catalog and session.catalog.swipes:
+                node = cycle.limits.market + "RefreshTop"
+            return bool(context.override_next(argv.node_name, [node]))
         if detail.get("done") or detail.get("failed"):
             return self._finish(context, argv, detail, status)
 
-        if detail.get("scroll"):
-            node = params.get("scroll_node")
-            return bool(node and context.override_next(argv.node_name, [node]))
-        if detail.get("unhide"):
-            node = params.get("unhide_node")
-            return bool(node and context.override_next(argv.node_name, [node]))
-        if not detail.get("item"):
-            status.warn("缺少选品结果，拒绝点击")
-            return False
+        for route in ("scroll", "unhide"):
+            if detail.get(route):
+                node = params.get(route + "_node")
+                return bool(node and context.override_next(argv.node_name, [node]))
         session = session_of(_task_id(argv))
         catalog = catalog_of(session)
         catalog.order = None
-        if params.get("quantity_node"):
-            zone = detail.get("zone")
-            if zone == ZONE_FREE:
-                if not params.get("free_node") or detail.get("price") not in (None, 0):
-                    status.warn("免费标记与价格冲突，拒绝点击")
-                    return False
-                buy_node = params["free_node"]
-            elif zone in PAID_CURRENCIES:
-                unit_price = detail.get("price")
-                currency = PAID_CURRENCIES[zone]
-                if type(unit_price) is not int or unit_price <= 0 or currency != detail.get("currency"):
-                    status.warn("没有匹配的币种和有效单价，拒绝打开付费商品")
-                    return False
-                node = context.get_node_data(argv.node_name) or {}
-                attach = read_attach(context, node, session)
-                rules = rules_from_attach(attach, as_bool=as_bool)
-                name = str(detail["item"])
-                if as_bool(attach.get("preview_only")) or not rules.permits_paid(zone, name):
-                    status.warn("未获该市集和商品的付费授权，拒绝打开面板")
-                    return False
-                buy_node = params["paid_node"]
-                catalog.order = Order(name, currency, unit_price, buy_node)
-            else:
-                return False
-            # 前一次可能改道去滑动。每次购买都恢复面板入口，并只开放本类的确认动作。
-            if not context.override_next(argv.node_name, [params["panel_node"]]):
-                return False
-            if not context.override_next(params["quantity_node"], [buy_node]):
-                return False
+        node = context.get_node_data(argv.node_name) or {}
+        try:
+            buy_node, order = authorize_purchase(
+                argv.node_name, detail, params, read_attach(context, node, session), session.market_cycle,
+            )
+        except ValueError as exc:
+            status.warn(f"{exc}，拒绝打开面板")
+            return False
+
+        # 上一次选品可能改道滑动。恢复共用入口，且只开放本单唯一的提交动作。
+        panel, quantity = params.get("panel_node"), params.get("quantity_node")
+        if not panel or not quantity or not context.override_next(argv.node_name, [panel]):
+            return False
+        if not context.override_next(quantity, [buy_node]):
+            return False
+        catalog.order = order
 
         point = detail.get("click")
         if not (isinstance(point, (list, tuple)) and len(point) == 2):
@@ -158,10 +105,8 @@ class DailyMarketPickAction(CustomAction):
         status.note(
             f"点开商品格「{detail.get('item', '?')}」@ ({int(point[0])}, {int(point[1])})"
         )
-        ok = bool(context.tasker.controller.post_click(int(point[0]), int(point[1])).wait().succeeded)
-        # 面板不是立刻出现的：留一点时间给它在门禁截图之前渲染出来。
-        time.sleep(PANEL_OPEN_WAIT)
-        return ok
+        # 后继 PanelReady 等待真实面板，PanelVerify 在新帧核对标题和按钮。
+        return bool(context.tasker.controller.post_click(int(point[0]), int(point[1])).wait().succeeded)
 
     @staticmethod
     def _finish(context: Context, argv: CustomAction.RunArg, detail: dict, status: Status) -> bool:
@@ -181,7 +126,8 @@ class DailyMarketPickAction(CustomAction):
 
         next 是候选列表。还原与回主页必须由确认节点串联，不能并列。
         """
-        status.note(f"购买循环结束：{detail.get('reason', '没有可买的目标')}")
+        if not detail.get("failed"):
+            status.result(f"市集选购结束，{detail.get('reason') or '没有可买的目标'}")
         session = session_of(_task_id(argv))
         if session.catalog:
             session.catalog.order = None
@@ -241,14 +187,12 @@ class DailyMarketPanelGuard(CustomAction):
     （「入门营养惊喜包」→「入内营养惊喜包」）。标题 ROI 里同时有商场上方的「剩余 N 小时」，
     所以要把 ROI 内的所有文本都取出来逐一比对，不能只看第一个结果。
 
-    **数量条不在这里验**：数量条变绿是点了「+」之后的事，由 DailyMarketMaxVerify 负责。
+    数量及对应合计由 DailyMarketMaxVerify 复核。
     """
 
-    TITLE_ROI = (130, 355, 460, 75)
-    TITLE_ALIASES = {"入内营养惊喜包": "入门营养惊喜包", "心得兑换卷": "心得兑换券"}
-
     def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
-        item = session_of(_task_id(argv)).pending_item
+        session = session_of(_task_id(argv))
+        item = session.pending_item
         status = Status(context, argv.node_name)
         if not item:
             status.warn("门禁拿不到商品名，判定为异常并关掉面板")
@@ -257,8 +201,8 @@ class DailyMarketPanelGuard(CustomAction):
         # 必须用**当前**画面：`cached_image` 可能是点击那一帧之前的截图，
         # 用它判断面板是否打开会永远看不到面板。
         image = context.tasker.controller.post_screencap().wait().get()
-        titles = self.read_titles(context, image)
-        matched = self.match_unique(titles, item)
+        titles = read_titles(context, image)
+        matched = confirmed_item(image, titles, item, catalog_of(session).order)
         if not matched:
             status.warn(f"面板标题里没有刚选中的「{item}」，识别到的是：{'、'.join(titles) or '空'}")
             return False
@@ -271,55 +215,15 @@ class DailyMarketPanelGuard(CustomAction):
         status.note(f"面板确认：「{matched}」")
         return True
 
-    @classmethod
-    def _canonical(cls, title: str) -> str | None:
-        title = title_key(title)
-        return titles_by_locale().get(cls.TITLE_ALIASES.get(title, title))
-
-    @classmethod
-    def _matches(cls, title: str, item: str) -> bool:
-        """避免「金酒铃」命中「金酒铃小福袋」或不同等级的营养包。"""
-        return bool(item and cls._canonical(title) == item)
-
-    @classmethod
-    def match_unique(cls, titles: list[str], item: str) -> str:
-        """同屏出现两种有效商品名、词表重名或内容截断时不放行。"""
-        matches = {name for text in titles if (name := cls._canonical(text)) is not None}
-        if not item or matches != {item}:
-            return ""
-        return next(text for text in titles if cls._matches(text, item))
-
-    @classmethod
-    def read_titles(cls, context: Context, image) -> list[str]:
-        """先读默认模型。已识别为其他商品时不再尝试用另一模型改写结果。"""
-        def read(model: str) -> list[str]:
-            params = JOCR(expected=[".+"], roi=cls.TITLE_ROI, threshold=0.90, model=model)
-            detail = context.run_recognition_direct("OCR", params, image)
-            return [str(r.text) for r in detail.filtered_results] if detail and detail.hit else []
-
-        titles = read("")
-        if any(cls._canonical(t) is not None for t in titles):
-            return titles
-        # 仅接受含谚文的补读。韩语模型也能输出英文，不能借此放宽其他语言的阈值。
-        return titles + [t for t in read(KOREAN_MODEL) if any("가" <= c <= "힣" for c in t)]
-
-
 class DailyMarketMaxVerify(CustomAction):
+    """打工市集用游戏最大键。每日和精华市集按订单允许的数量逐次加量。"""
+
     name = "DailyMarket.MaxVerify"
-
-    """把购买数量拉到上限，并确认它真的到了上限。
-
-    面板上写着「购买数量 N/M」。这里点「+」逐步加，每加一次重新读一遍，直到 N == M；
-    读不到数量、或加到 `MAX_STEPS` 次仍不到上限，就走 `on_error` 关掉面板并跳过该商品——
-    绝不按没确认过的数量下单。
-
-    **不点「一键最大」**：实测那一下有时不生效（数量停在 1/5 不动），而「+」是逐次点击、
-    每步都有新截图可验，失败也能定位到具体是哪一次没加上。
-    """
 
     PLUS_POINT = (533, 713)
     MAX_STEPS = 12
-    STEP_WAIT = 0.35
+    STEP_WAIT = 0.12
+    STEP_READS = 6
 
     def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
         status = Status(context, argv.node_name)
@@ -328,7 +232,21 @@ class DailyMarketMaxVerify(CustomAction):
             status.warn("缺少当前选品结果，拒绝操作数量")
             return False
         catalog = catalog_of(session)
-        current, cap = self._read(context, catalog.order)
+        order = catalog.order
+        if order and (order.currency == WORK or order.node == "WorkMarketBuyClick"):
+            if (order.currency != WORK or order.node != "WorkMarketBuyClick" or order.name != session.pending_item
+                    or (order.name, order.unit_price) not in offers()):
+                status.warn("打工订单与选品不一致，拒绝操作数量")
+                return False
+            count = self._work_max(context, order)
+            if count is None:
+                status.warn("未确认打工商品最大数量、贴纸币种或合计，取消本格")
+                return False
+            catalog.order = replace(order, quantity=count, panel_limit=count)
+            status.note(f"已确认打工商品最大数量 {count} 份，合计 {count * order.unit_price:,} 贴纸")
+            return True
+
+        current, cap = self._read(context, order)
         if current is None or cap is None:
             status.warn("未确认购买面板、数量或币种及合计，不买")
             return False
@@ -336,28 +254,70 @@ class DailyMarketMaxVerify(CustomAction):
             status.warn(f"购买数量 {current}/{cap} 不可信，不买")
             return False
 
+        goal = order.allowed_count(cap) if order else cap
+        if current > goal:
+            status.warn("面板购买数量已超出可用余额")
+            return False
         for _ in range(self.MAX_STEPS):
-            if current == cap:
+            if current == goal:
                 break
             if not context.tasker.controller.post_click(*self.PLUS_POINT).wait().succeeded:
                 return False
-            time.sleep(self.STEP_WAIT)
-            current, new_cap = self._read(context, catalog.order)
-            if current is None or new_cap != cap or not 1 <= current <= cap:
-                status.warn("加数量后数量无效或上限改变，不买")
+            if not self._advanced(context, catalog.order, current, cap):
+                status.warn("未确认数量恰好增加一件或上限已改变，停止加量和购买")
                 return False
+            current += 1
 
-        if current == cap:
+        if current == goal:
             if catalog.order:
-                catalog.order = replace(catalog.order, quantity=current)
-            status.note(f"数量已到上限（{current}/{cap}）")
+                catalog.order = replace(catalog.order, quantity=current, panel_limit=cap)
+            status.note(f"已确认购买数量（{current}/{cap}）")
             return True
         status.warn(f"加了 {self.MAX_STEPS} 次仍只到 {current}/{cap}，不买")
         return False
 
-    def _read(self, context: Context, order: Order | None) -> tuple[int | None, int | None]:
+    def _work_max(self, context: Context, order: Order) -> int | None:
+        """点一次最右侧的最大键。数量以该格面板为准，旧画面只等不补点。"""
+        controller = context.tasker.controller
+        image = controller.post_screencap().wait().get()
+        current, cap = self._read(context, order, image)
+        if current is None or cap is None:
+            return None
+        if current == cap:
+            disabled = context.run_recognition("NavQuantity", image)
+            return cap if disabled and disabled.hit else None
+        active = context.run_recognition("MarketQuantityActive", image)
+        if not active or not active.hit or not active.box:
+            return None
+        # 模板框包含「+」和「最大」，右侧正方形按钮的中心随识别框定位。
+        x, y, w, h = active.box
+        if not controller.post_click(x + w - h // 2, y + h // 2).wait().succeeded:
+            return None
+        for _ in range(self.STEP_READS):
+            time.sleep(self.STEP_WAIT)
+            image = controller.post_screencap().wait().get()
+            disabled = context.run_recognition("NavQuantity", image)
+            if disabled and disabled.hit and self._read(context, order, image) == (cap, cap):
+                return cap
+        return None
+
+    def _advanced(self, context: Context, order: Order | None, before: int, cap: int) -> bool:
+        """一次加号只对应一次增量。旧值可以短暂残留，回退、跳数或换价立即停止。"""
+        changed = False
+        for _ in range(self.STEP_READS):
+            time.sleep(self.STEP_WAIT)
+            value, limit = self._read(context, order)
+            if limit != cap or value not in (before, before + 1):
+                return False
+            if changed:
+                return value == before + 1
+            changed = value == before + 1
+        return False
+
+    def _read(self, context: Context, order: Order | None, image=None) -> tuple[int | None, int | None]:
         """每次步进后重新验证面板、数量和当前合计。"""
-        image = context.tasker.controller.post_screencap().wait().get()
+        if image is None:
+            image = context.tasker.controller.post_screencap().wait().get()
         dialog = context.run_recognition("MarketPurchaseDialog", image)
         if not dialog or not dialog.hit:
             return None, None
@@ -374,18 +334,28 @@ def confirmed_payment(context: Context, argv):
     if not order or order.node != argv.node_name or order.name != session.pending_item or not order.quantity:
         return None
     image = argv.image
-    dialog = context.run_recognition("MarketPurchaseDialog", image)
-    if not dialog or not dialog.hit:
+    hit = matcher(context, image)
+    if not hit("MarketPurchaseDialog"):
         return None
-    titles = DailyMarketPanelGuard.read_titles(context, image)
-    if not DailyMarketPanelGuard.match_unique(titles, order.name):
+    titles = read_titles(context, image)
+    if not confirmed_item(image, titles, order.name, order):
         return None
-    if read_quantity(context, image) != (order.quantity, order.quantity):
+    cap = order.panel_limit or order.quantity
+    if read_quantity(context, image) != (order.quantity, cap) or order.allowed_count(cap) != order.quantity:
+        return None
+    if order.currency == ESSENCE and order.balance is None:
+        return None
+    if order.balance is not None and balance(image, order.currency) != order.balance:
+        return None
+    cycle = session.market_cycle
+    if cycle and (cycle.phase is not Phase.SHOP or (
+            order.currency == cycle.limits.currency and
+            (order.balance != cycle.money or order.reserve != cycle.limits.money))):
         return None
     if not price_matches(context, image, order, order.quantity):
         return None
-    button = context.run_recognition("DailyMarketBuyButton", image)
-    if not button or not button.hit or not button.box:
+    button = hit("DailyMarketBuyButton")
+    if not button or not button.box:
         return None
     return tuple(button.box), order
 
@@ -400,7 +370,7 @@ class DailyMarketRewardClose(CustomAction):
     ——弹窗关闭后回哪一页是调用方的事。
 
     **不用 `pre_wait_freezes` 在这里等**：等画面稳定是 Pipeline 节点的字段职责，
-    这个动作只管点一下（见 `daily.json` 该节点的 `post_wait_freezes`）。
+    这个动作只管点一下（见 `common.json` 该节点的 `post_wait_freezes`）。
     """
 
     DEFAULT_CLOSE = (360, 1216)
@@ -412,6 +382,8 @@ class DailyMarketRewardClose(CustomAction):
         session = session_of(_task_id(argv))
         session.bought = True
         if session.catalog:
+            if session.market_cycle and session.catalog.order:
+                session.market_cycle.charged(session.catalog.order)
             session.catalog.order = None
         status.note("购买成功，关闭获得奖励弹窗")
         return bool(context.tasker.controller.post_click(int(point[0]), int(point[1])).wait().succeeded)

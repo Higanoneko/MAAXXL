@@ -13,8 +13,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-
 from tools.paths import EVIDENCE as EVIDENCE_DIR, ROOT
+from tools.pipeline_nodes import load_pipeline
 
 EVIDENCE = EVIDENCE_DIR / "navigation-20261226"
 BASE = ROOT / "assets/resource/base"
@@ -206,13 +206,9 @@ def main() -> None:
             if not np.array_equal(pixels, np.asarray(template.convert("RGB"))):
                 raise ValueError(f"模板与证据不一致：{path}")
 
-    colors = {}
-    paths = [*(BASE / "pipeline/battle").glob("*.json"), BASE / "pipeline/daily/daily_event_battle.json"]
-    for path in paths:
-        for name, node in json.loads(path.read_text(encoding="utf-8")).items():
-            reco = node.get("recognition", {})
-            if reco.get("type") == "ColorMatch":
-                colors[name] = reco["param"]
+    nodes = load_pipeline(BASE / "pipeline/battle", BASE / "pipeline/daily/daily_event_battle.json")
+    colors = {name: node["recognition"]["param"] for name, node in nodes.items()
+              if node.get("recognition", {}).get("type") == "ColorMatch"}
     for path in images:
         image = frame(path)
         counts = {name: color_count(image, param) for name, param in colors.items()}

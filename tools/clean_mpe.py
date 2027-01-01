@@ -11,8 +11,10 @@ import jsonc
 
 if __package__:
     from .configure import _without_editor_fields
+    from .pipeline_nodes import json_files
 else:
     from configure import _without_editor_fields
+    from pipeline_nodes import json_files
 
 
 ROOT = Path(__file__).resolve().parents[1] / "assets/resource"
@@ -46,9 +48,7 @@ def clean(text: str) -> str:
 
 def changes(folder: Path = ROOT) -> dict[Path, str]:
     modified = {}
-    for path in sorted(folder.rglob("*")):
-        if path.suffix not in {".json", ".jsonc"} or not path.is_file():
-            continue
+    for path in json_files(folder):
         text = path.read_bytes().decode("utf8")
         updated = clean(text)
         if updated != text:

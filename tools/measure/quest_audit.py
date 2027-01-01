@@ -7,9 +7,11 @@ import json
 from pathlib import Path
 
 from tools.measure.game_languages import EVIDENCE, ROOT, Probe, Tasker, read_frame
-from custom.reco.quests import make_reader, read_activity
-from quests.audit import Survey
-from quests.vision import bars, fraction_box, read_page
+from tools.probe_pipeline import attach_readouts
+from tools.measure.progress.activity import assess
+from tools.measure.progress.audit import Survey
+from tools.measure.progress.vision import bars, fraction_box, read_page
+from utils.recognition import matcher, node_text, text_reader
 
 ROOT_DIR = EVIDENCE / "story-daily-20261227"
 
@@ -17,7 +19,7 @@ ROOT_DIR = EVIDENCE / "story-daily-20261227"
 def measure(probe, path, period):
     image = read_frame(path)
     samples = []
-    recognize = make_reader(probe, image)
+    recognize = text_reader(probe, image)
 
     def read(roi, model, threshold):
         text = recognize(roi, model, threshold)
@@ -48,13 +50,30 @@ def activity_frames():
     yield ROOT_DIR / "50-daily-claim-frames/008-QuestDailyFinalClaimed.png", "Daily"
 
 
+def read_activity(context, image, period):
+    match = matcher(context, image)
+
+    def number(node):
+        return node_text(context, image, node)
+
+    # 每日 0 的宽框置信度低。窄框只接受单个 0，避免 1150 被截为 150。
+    current = number("QuestActivityValue") or number("QuestActivityZero")
+    return assess(period, current, number(f"Quest{period}Goal"),
+                  green=bool(match("QuestChest5Icon")), locked=bool(match("QuestWeeklyFinalChest")),
+                  checked=bool(match(f"Quest{period}ActivityTicks")), glowing=bool(match("QuestChest5Glow")))
+
+
 def measure_activity(probe, frame, period):
     image = read_frame(frame)
     records = {}
 
     class Sample:
-        def run_recognition(self, key, source):
-            detail = probe.node(key, source)
+        def get_node_data(self, key):
+            return probe.resource.get_node_data(key)
+
+        def run_recognition(self, key, source, patch=None):
+            settings = (patch or {}).get(key, {}).get("recognition", {}).get("param", {})
+            detail = probe.node(key, source, **settings)
             best = detail.best_result
             records[key] = {"hit": detail.hit, "text": getattr(best, "text", None),
                             "score": getattr(best, "score", None)}
@@ -69,7 +88,7 @@ def measure_activity(probe, frame, period):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sources", nargs="*", help="实拍编号或新的 QuestAudit 回放编号")
+    parser.add_argument("sources", nargs="*", help="实拍编号或历史任务列表回放编号")
     parser.add_argument("--period", choices=["Daily", "Weekly"], help="单帧诊断时指定页签")
     parser.add_argument("--jsonl", type=Path)
     parser.add_argument("--activity", action="store_true", help="验证活跃度数字、末档与领奖状态")
@@ -79,6 +98,8 @@ def main():
     Tasker.set_log_dir(str(ROOT / "debug/quest-audit"))
     probe = Probe()
     if args.activity:
+        # 仅将历史实拍中的四个单行数字区域附加到内存资源，不向正式 Pipeline 注册诊断入口。
+        attach_readouts(probe.resource, Path(__file__).with_name("progress") / "ocr.json")
         results = [measure_activity(probe, path, period) for path, period in activity_frames()]
         records = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results)
         if args.jsonl:

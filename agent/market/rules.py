@@ -28,9 +28,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .infra.text import ZONE_COIN, ZONE_DISCOUNT, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK
+from .fragments import fragments, selected_names
+from .infra.text import ZONE_COIN, ZONE_DISCOUNT, ZONE_ESSENCE, ZONE_FREE, ZONE_FULL_PRICE, ZONE_WORK
 from .items import MarketItem
 from .payment import PAID_CURRENCIES
+from .work import offers
 
 # `attach` 里的键名（扁平键，见 `agent/utils/params.py` 的约定）。
 POOL_KEY = "pool"
@@ -55,19 +57,43 @@ class BuyRules:
     work_market: bool = False
     buy_work: bool = False
     work_names: tuple[str, ...] = ()
+    essence_market: bool = False
+    fragment_names: tuple[str, ...] = ()
+
+    @property
+    def market(self) -> str:
+        if self.essence_market:
+            return "EssenceMarket"
+        return "WorkMarket" if self.work_market else "DailyMarket"
+
+    @property
+    def has_paid_targets(self) -> bool:
+        if self.essence_market:
+            return bool(self.fragment_names)
+        if self.work_market:
+            return self.buy_work and bool(self.work_names)
+        return bool(self.buy_discount and self.discount_names or self.buy_coin and self.coin_names)
 
     def wants(self, item: MarketItem) -> bool:
         """这一格要不要买（不含「现在能不能买」——那由 `item.sold_out` 管）。"""
         if not item.buyable_now:
             return False
-        if not self.work_market and item.zone == ZONE_FREE:
-            # 仅免费模式要求商品格明确读到零价。通常模式可以先按免费徽标开面板，
-            # 最终都必须在下单当帧再次确认价格为零。正价与徽标冲突时绝不点开。
-            return item.price == 0 or (item.price is None and (self.buy_discount or self.buy_coin))
+        if item.zone == ZONE_FREE:
+            return self.permits_free(item.price)
         return self.payment_matches(item) and self.permits_paid(item.zone, item.name)
+
+    def permits_free(self, price: int | None) -> bool:
+        """每日市集的仅免费模式要求货架零价。常规模式可凭徽标开窗，提交时都须确认零价。"""
+        if self.market != "DailyMarket":
+            return False
+        if price is None:
+            return self.buy_discount or self.buy_coin
+        return type(price) is int and price == 0
 
     def permits_paid(self, zone: str, name: str) -> bool:
         """选品时及开面板前均按当前市集、总开关和逐项授权判断。"""
+        if self.essence_market:
+            return zone == ZONE_ESSENCE and name in self.fragment_names
         if self.work_market:
             return self.buy_work and zone == ZONE_WORK and name in self.work_names
         if zone == ZONE_DISCOUNT:
@@ -78,13 +104,33 @@ class BuyRules:
 
     @staticmethod
     def payment_matches(item: MarketItem) -> bool:
-        expected = PAID_CURRENCIES.get(item.zone)
-        return bool(expected and item.currency == expected and type(item.price) is int and item.price > 0)
+        return quote_matches(item.zone, item.name, item.currency, item.price)
+
+    def unresolved(self, item: MarketItem) -> bool:
+        """售罄格不阻止换货。可售但身份不明时保留货架，防止花券跳过目标。"""
+        if item.sold_out:
+            return False
+        if self.essence_market:
+            return not item.name or item.zone != ZONE_ESSENCE
+        if item.zone == ZONE_FREE:
+            return not self.wants(item)
+        if not (item.name or item.raw_text):
+            return True
+        if item.zone == ZONE_FULL_PRICE:
+            # 无折扣的虹石商品是明确不买的。缺币种时无法排除目标金币品。
+            return not item.currency and self.buy_coin and item.name in self.coin_names
+        return self.permits_paid(item.zone, item.name) and not self.payment_matches(item)
 
     def reason(self, item: MarketItem) -> str:
         """不买的原因（写日志用）。**已经要买时返回空串。**"""
         if item.sold_out:
             return "已售完"
+        if item.price_deferred:
+            return "名单外商品，略过报价"
+        if self.essence_market:
+            if item.zone != ZONE_ESSENCE or not self.payment_matches(item):
+                return "未确认精华或有效单价"
+            return "" if item.name in self.fragment_names else "未指定该碎片"
         if self.work_market:
             if not self.buy_work:
                 return "打工市集仅预览"
@@ -139,6 +185,13 @@ class BuyRules:
         return sorted((item for item in items if self.wants(item)), key=self.rank)
 
 
+def quote_matches(zone: str, name: str, currency: str, price: int | None) -> bool:
+    """货架选品和打开面板之前使用同一份报价规则。打工商品还须匹配包装规格。"""
+    expected = PAID_CURRENCIES.get(zone)
+    return bool(expected and expected == currency and type(price) is int and price > 0
+                and (zone != ZONE_WORK or (name, price) in offers()))
+
+
 def rules_from_attach(attach: dict, *, as_bool) -> BuyRules:
     """从载体节点的 `attach` 合并出一份规则。
 
@@ -149,6 +202,11 @@ def rules_from_attach(attach: dict, *, as_bool) -> BuyRules:
     `as_bool` 由调用方注入（`utils.params.as_bool`），本模块因此不依赖 agent 的其它层。
     """
     pool = [str(name) for name in attach.get(POOL_KEY, []) if str(name)]
+    if attach.get("market") == "essence":
+        return BuyRules(
+            pool=tuple(f.name for f in fragments()), buy_discount=False, buy_coin=False,
+            essence_market=True, fragment_names=selected_names(attach),
+        )
     if attach.get("market") == "work":
         return BuyRules(
             pool=tuple(pool), buy_discount=False, buy_coin=False, work_market=True,

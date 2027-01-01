@@ -13,15 +13,19 @@ from tools.measure.work_dispatch import DISPATCH, EVIDENCE, ROUTINES, TEMPLATES,
 
 
 LIVE = ROUTINES / "30-work-rechecked-frames"
+HALF = EVIDENCE / "guild-20261229/38-work-half-frames"
 NUMBERS = TEMPLATES / "digits"
 # 右侧半格不取。首格、主奖、三个完整额外格的中心，三种色条独立量取。
 CENTERS = (141, 246, 350, 455, 560)
 CROPS = {
     "chance": {100: (33, 0), 22: (33, 1), 44: (39, 1), 56: (51, 1), 31: (35, 1),
-               62: (41, 1), 78: (53, 1), 40: (35, 2), 25: (67, 3)},
+               62: (41, 1), 78: (53, 1), 40: (HALF / "114-DispatchFilled.png", 3), 25: (67, 3),
+               34: (HALF / "068-DispatchEmpty.png", 1), 48: (HALF / "114-DispatchFilled.png", 1)},
     "amount": {1500: (33, 0), 1: (33, 1), 400: (51, 1), 5: (65, 1), 35000: (71, 1),
                270: (35, 2), 72: (53, 3), 3: (67, 3), 6300: (73, 3),
-               300: ("02-sticker", 1), 54: ("03-sticker-formed", 3)},
+               300: ("02-sticker", 1), 54: ("03-sticker-formed", 3),
+               7: (HALF / "036-DispatchEmpty.png", 1), 10: (HALF / "068-DispatchEmpty.png", 1),
+               750: (HALF / "058-DispatchEmpty.png", 1)},
     "progress": {"04": (39, 387), "05": (33, 387), "44": (73, 368),
                  "54": (41, 387), "55": (35, 387)},
 }
@@ -30,8 +34,12 @@ CROPS = {
 def template_sources():
     for key, samples in CROPS.items():
         for value, (frame, column) in samples.items():
-            path = (DISPATCH / f"{frame}.png" if isinstance(frame, str)
-                    else next(LIVE.glob(f"{frame:03d}-Dispatch*.png")))
+            if isinstance(frame, Path):
+                path = frame
+            elif isinstance(frame, str):
+                path = DISPATCH / f"{frame}.png"
+            else:
+                path = next(LIVE.glob(f"{frame:03d}-Dispatch*.png"))
             if key == "progress":
                 x, y, w, h = column-42, 936, 45, 25
             else:
@@ -145,7 +153,7 @@ def calibrate():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--calibrate", type=Path, help="保存实拍的数字、颜色与双票排序量取结果")
+    parser.add_argument("--calibrate", type=Path, help="保存实拍的数字、颜色与奖励排序量取结果")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--out", type=Path)
     parser.add_argument("paths", nargs="*", type=Path)

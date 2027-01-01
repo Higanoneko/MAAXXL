@@ -1,13 +1,13 @@
 {
     "GuildDailyRewards": {
-        "desc": "首次进入自动签到，确认奖励入包后再点靶心，公会任务一键领取后复核灰态。",
+        "desc": "只进一次公会。签到后先捐许愿池、检查自己的许愿单和密室准备状态，最后领取公会任务。",
         "timeout": 12000,
         "rate_limit": 250,
         "next": [
             "[JumpBack]TaskStartHome",
-            "GuildSignConfirm",
-            "GuildInspect",
-            "GuildOpenQuests",
+            "GuildSignLoaded",
+            "GuildResumeQuests",
+            "GuildLobbyLoaded",
             "GuildOpenLobby",
             "[JumpBack]BackToHomepage_Template"
         ]
@@ -41,7 +41,7 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["GuildSignConfirm", "GuildOpenQuests"]
+        "next": ["GuildSignLoaded", "GuildLobbyLoaded"]
     },
     "GuildLobbyTarget": {
         "recognition": {
@@ -76,6 +76,34 @@
             }
         },
         "timeout": 8000
+    },
+    "GuildLobbyLoaded": {
+        "desc": "许愿池星星下方覆盖签到标题上缘。等待后先检查迟到的签到弹窗，再用新画面定位入口。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildLobbyStar"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [186, 228, 87, 152], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildSignLoaded", "GuildOpenWish"]
+    },
+    "GuildQuestsTargetLoaded": {
+        "desc": "从密室返回后，等大厅靶心稳定，再重新定位公会任务入口。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [453, 245, 124, 103], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildOpenQuests"]
     },
     "GuildOpenQuests": {
         "recognition": {
@@ -144,16 +172,35 @@
         },
         "timeout": 8000
     },
+    "GuildResumeQuests": {
+        "desc": "已在公会任务页时等领取按钮加载，避免页面已出现但按钮缺失时误走回主页分支。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildQuestsReady"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildInspect"]
+    },
+    "GuildClaimState": {
+        "recognition": {"type": "Or", "param": {"any_of": ["QuestClaimEmpty", "QuestClaimReady"]}},
+        "timeout": 8000
+    },
     "GuildInspect": {
+        "desc": "底部按钮出现后才开始计时。若加载期间由灰变黄，重新等待后再判断是否领取。",
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["GuildQuestsReady"],
+                "all_of": ["GuildQuestsReady", "GuildClaimState"],
                 "box_index": 0
             }
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 2500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 5700}
+            }
+        },
         "next": ["GuildClaimDone", "GuildClaim"]
     },
     "GuildClaimFill": {
@@ -242,7 +289,7 @@
         "timeout": 8000
     },
     "GuildWishPage": {
-        "desc": "只供公共导航确认可安全回主页，任务流程不进入许愿池。",
+        "desc": "许愿池页面身份。仅在顶部公会卡片和本人卡片上检查相应动作。",
         "recognition": {
             "type": "And",
             "param": {
@@ -314,6 +361,20 @@
         },
         "timeout": 9000
     },
+    "GuildSignLoaded": {
+        "desc": "签到确认按钮稳定后，再核对整张收据。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildSignConfirm"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [283, 799, 153, 46], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["GuildSignConfirm"]
+    },
     "GuildSignConfirm": {
         "recognition": {
             "type": "And",
@@ -332,6 +393,6 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["GuildOpenQuests"]
+        "next": ["GuildLobbyLoaded"]
     }
 }

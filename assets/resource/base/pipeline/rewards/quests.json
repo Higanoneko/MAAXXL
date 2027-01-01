@@ -94,11 +94,19 @@
         "desc": "常规任务列表只打开一次。每日和每周完成后结束本子流程，里程碑结束再回主页。",
         "max_hit": 1,
         "anchor": {
+            "QuestCheckFirst": "QuestSkipEnergy",
+            "QuestOnlyFirst": "QuestSkipEnergy",
+            "QuestFirstPaid": "QuestSkipEnergy",
             "QuestStayOnTabs": "QuestTabComplete"
         },
         "timeout": 12000,
         "rate_limit": 250,
         "next": ["[JumpBack]QuestDaily", "[JumpBack]QuestWeekly", "QuestMilestones"]
+    },
+    "QuestSkipEnergy": {
+        "desc": "完整领奖时跳过提前领体力的三个分支。显式绑定禁用节点，避免框架把未绑定的锚点记为缺失节点。",
+        "enabled": false,
+        "timeout": 12000
     },
     "QuestTabComplete": {
         "desc": "本页已确认领取按钮和宝箱状态，回到常规任务分流切换下一页签。",
@@ -141,12 +149,13 @@
         ]
     },
     "QuestEvent": {
-        "desc": "只处理当前活动的上期任务，不点击出发、商店或下期页签。",
+        "desc": "从上期开始，两期分别确认收据和灰态。下期有锁时不切换。",
         "timeout": 12000,
         "rate_limit": 250,
         "next": [
             "[JumpBack]TaskStartHome",
             "QuestEventInspect",
+            "QuestEventFirstSwitch",
             "QuestEventTicket",
             "QuestEventCard",
             "QuestEventMenu",
@@ -249,11 +258,6 @@
             }
         },
         "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1100, 720, 144],
-            "timeout": 2200
-        },
         "timeout": 18000,
         "rate_limit": 250,
         "next": ["QuestDailyInspect"]
@@ -288,11 +292,6 @@
             }
         },
         "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1100, 720, 144],
-            "timeout": 2200
-        },
         "timeout": 18000,
         "rate_limit": 250,
         "next": ["QuestWeeklyInspect"]
@@ -327,11 +326,6 @@
             }
         },
         "max_hit": 1,
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [0, 1100, 720, 144],
-            "timeout": 2200
-        },
         "timeout": 18000,
         "rate_limit": 250,
         "next": ["QuestMilestonesInspect"]
@@ -412,7 +406,7 @@
         "max_hit": 1,
         "timeout": 18000,
         "rate_limit": 250,
-        "next": ["QuestEventInspect"]
+        "next": ["QuestEventInspect", "QuestEventFirstSwitch"]
     },
     "QuestEventClipboard": {
         "recognition": {
@@ -449,6 +443,51 @@
             }
         },
         "timeout": 8000
+    },
+    "QuestEventSecondTab": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [360, 1108, 360, 48],
+                "method": 4,
+                "lower": [190, 0, 208],
+                "upper": [216, 15, 237],
+                "connected": false,
+                "count": 12500
+            }
+        },
+        "timeout": 8000
+    },
+    "QuestEventFirstAvailable": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [68, 1111, 224, 42], "method": 4, "lower": [32, 34, 29], "upper": [46, 48, 44],
+            "connected": false, "count": 7000
+        }},
+        "timeout": 8000
+    },
+    "QuestEventSecondAvailable": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [428, 1111, 224, 42], "method": 4, "lower": [32, 34, 29], "upper": [46, 48, 44],
+            "connected": false, "count": 7000
+        }},
+        "timeout": 8000
+    },
+    "QuestEventLock": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "template": ["quests/event_lock.png"], "roi": [515, 1110, 50, 44], "method": 10001, "threshold": 0.94
+        }},
+        "timeout": 8000
+    },
+    "QuestEventFirstSwitch": {
+        "desc": "若刚进任务页已选中下期，先回上期。此节点不在下期领取之后执行。",
+        "recognition": {"type": "And", "param": {
+            "all_of": ["QuestEventPage", "QuestEventSecondTab", "QuestEventFirstAvailable"], "box_index": 2
+        }},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestEventInspect"]
     },
     "QuestGoldLeft": {
         "recognition": {
@@ -528,6 +567,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["[Anchor]QuestCheckFirst", "QuestDailyDone", "QuestDailyClaim"]
     },
     "QuestDailyClaim": {
@@ -591,6 +637,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["QuestWeeklyDone", "QuestWeeklyClaim"]
     },
     "QuestWeeklyClaim": {
@@ -653,6 +706,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["QuestMilestonesDone", "QuestMilestonesClaim"]
     },
     "QuestMilestonesClaim": {
@@ -705,6 +765,13 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
         "next": ["QuestEventDone", "QuestEventClaim"]
     },
     "QuestEventClaim": {
@@ -745,10 +812,82 @@
         },
         "timeout": 12000,
         "rate_limit": 250,
+        "next": ["QuestEventLocked", "QuestEventSecondSwitch"]
+    },
+    "QuestEventLocked": {
+        "recognition": {"type": "And", "param": {"all_of": ["QuestEventDone", "QuestEventLock"], "box_index": 1}},
+        "timeout": 12000,
+        "next": ["CheckHomepage_Template"]
+    },
+    "QuestEventSecondSwitch": {
+        "recognition": {"type": "And", "param": {"all_of": ["QuestEventDone", "QuestEventSecondAvailable"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 250,
+        "next": ["QuestEventSecondInspect"]
+    },
+    "QuestEventSecondInspect": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventPage", "QuestEventSecondTab"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [270, 1178, 180, 67], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "next": ["QuestEventSecondDone", "QuestEventSecondClaim"]
+    },
+    "QuestEventSecondClaim": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventSecondInspect", "QuestClaimReady"],
+                "box_index": 0
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_method": "Center",
+                "target": [359, 1212]
+            }
+        },
+        "max_hit": 1,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [0, 470, 720, 350],
+            "timeout": 2200
+        },
+        "timeout": 18000,
+        "rate_limit": 250,
+        "anchor": {
+            "QuestAfterClaim": "QuestEventSecondDone"
+        },
+        "next": ["QuestCloseReward"]
+    },
+    "QuestEventSecondDone": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["QuestEventSecondInspect", "QuestClaimEmpty"],
+                "box_index": 0
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 250,
         "next": ["CheckHomepage_Template"]
     },
     "QuestCloseReward": {
-        "desc": "四个页签各最多提交一次。每次须看见奖励弹层，关闭后只确认本次提交所属的原页灰态。",
+        "desc": "常规三页和活动两期各最多提交一次。每次须看见奖励弹层，关闭后只确认本次提交所属的原页灰态。",
         "next": ["[Anchor]QuestAfterClaim"],
         "recognition": {
             "type": "And",
@@ -764,7 +903,7 @@
                 "target": [362, 901]
             }
         },
-        "max_hit": 4,
+        "max_hit": 5,
         "post_wait_freezes": {
             "time": 300,
             "target": [0, 470, 720, 350],

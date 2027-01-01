@@ -9,10 +9,12 @@ import unicodedata
 import cv2
 import numpy as np
 
-from utils.game_text import BASE, LANGUAGES
+from utils.game_text import LANGUAGES
+from utils.images import read_image
+from utils.paths import RESOURCE_BASE
 from .offers import Requirement, STARS
 
-DIGITS = BASE / "image/work_dispatch/digits"
+DIGITS = RESOURCE_BASE / "image/work_dispatch/digits"
 CONDITION_ROI = [98, 927, 553, 42]
 CENTERS = (141, 246, 350, 455, 560)
 # 物品框上边中段，避开左上概率条。不要读取任务左侧的竖条。
@@ -47,7 +49,7 @@ def _ink(kind: str, area: np.ndarray) -> np.ndarray:
 def _templates(kind):
     entries = []
     for path in sorted(DIGITS.glob(f"{kind}-*.png")):
-        image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
+        image = read_image(path)
         entries.append((path.stem.split("-")[1], _ink(kind, image)))
     if not entries:
         raise ValueError(f"缺少打工数字模板 {kind}")
@@ -65,26 +67,30 @@ def scores(kind: str, area: np.ndarray) -> list[tuple[float, str]]:
 
 def classify(kind: str, area: np.ndarray) -> str | None:
     hits = scores(kind, area)
-    if hits and hits[0][0] >= 0.86 and (len(hits) == 1 or hits[0][0] - hits[1][0] >= 0.055):
+    # 38 组虹石 48% 对旧 40% 可达 0.8623。用中间格 40% 覆盖三列的亚像素偏移。
+    # 逐格统计见 tools.measure.work_previews。概率收紧，数量和进度保留原先的门槛。
+    floor = 0.91 if kind == "chance" else 0.86
+    if hits and hits[0][0] >= floor and (len(hits) == 1 or hits[0][0] - hits[1][0] >= 0.055):
         return hits[0][1]
     return None
 
 
-def progress_area(image):
+def progress_area(image, offset=0):
     x, y, w, h = CONDITION_ROI
+    y += offset
     colors = _ink("progress", image[y:y+h, x:x+w])
     # 只读最右侧的 (当前/要求)；英文、日文等行内长度并不相同。
     xs = np.flatnonzero(np.count_nonzero(colors > 0.5, axis=0) >= 2)
     if not len(xs) or xs[-1] < 44:
         return None
     right = int(xs[-1]) + x
-    return image[936:961, right-41:right+4]
+    return image[936+offset:961+offset, right-41:right+4]
 
 
 def progress_color(area: np.ndarray) -> bool | None:
     """实拍未达标的字 R-G 中位数 147～150，达标为 -186～-182.5。"""
     pixels = area[_ink("progress", area) > 0.5].astype(np.int16)
-    if not len(pixels):
+    if len(pixels) < 90:
         return None
     diff = np.median(pixels[:, 2] - pixels[:, 1])
     return True if diff <= -100 else False if diff >= 100 else None
@@ -104,12 +110,20 @@ def _required_only(area: np.ndarray) -> int | None:
     return None
 
 
-def progress(image) -> tuple[int | None, int | None]:
-    area = progress_area(image)
+def condition_color(image, offset=0) -> bool | None:
+    """同时验证句首文字和最右进度，排除居中的属性图标和下方绿色箭头。"""
+    x, y, _, h = CONDITION_ROI
+    start = progress_color(image[y+offset:y+h+offset, x:x+112])
+    area = progress_area(image, offset)
+    return start if area is not None and progress_color(area) is start else None
+
+
+def progress(image, offset=0) -> tuple[int | None, int | None]:
+    area = progress_area(image, offset)
     if area is None:
         return None, None
     text = classify("progress", area)
-    if text and progress_color(area) is (int(text[0]) >= int(text[1])):
+    if text:  # 保留冲突读数，由 condition_met 拒绝颜色与人数相斥的画面。
         return int(text[0]), int(text[1])
     return None, _required_only(area)
 
@@ -127,7 +141,7 @@ def _normalize(text):
 @lru_cache(maxsize=1)
 def _patterns():
     patterns = []
-    with (BASE / "i18n/work.csv").open(encoding="utf-8-sig") as file:
+    with (RESOURCE_BASE / "i18n/work.csv").open(encoding="utf-8-sig") as file:
         for row in csv.DictReader(file):
             for language in LANGUAGES:
                 pattern = re.escape(_normalize(row[language]))

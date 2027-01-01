@@ -1,31 +1,23 @@
-"""核对 PI 任务、预设、选项、Pipeline 覆盖和两份市集商品池。
+"""核对 PI 任务、预设、选项、Pipeline 覆盖和各市集商品池。"""
 
-用 `json-with-comments`（安装名 `jsonc`，见 `tools/requirements.txt`）解析——它认得 `//`
-注释且**不会**把字符串里的 `//`（如 `https://…`）当注释，手写正则做不到这一点。
-"""
-
-import json
+import csv
 from pathlib import Path
 
-import jsonc
-from check_interface_i18n import validate as validate_client_languages
+from check_interface_i18n import shard_role_name, validate as validate_client_languages
 from pipeline_catalog import task_options
-from replay_preset import review_claims, review_materials
+from pipeline_nodes import load_pipeline, read_json
+from default_profiles import review_profiles
+from reward_review import review_claims
 from pi_input import input_patch
 from sync_recognition_i18n import sync
-from quests.audit import titles
 from validate_refs import collect_nodes, iter_refs
 
 ROOT = Path(__file__).resolve().parents[1]
 
-interface = jsonc.loads((ROOT / "assets" / "interface.json").read_text(encoding="utf-8"))
+interface = read_json(ROOT / "assets/interface.json")
 translations = validate_client_languages(pi=interface)
 print("客户端五语", {key: len(texts) for key, texts in translations.items()})
-pipeline = json.loads(
-    (ROOT / "assets" / "resource" / "base" / "pipeline" / "market" / "daily.json").read_text(
-        encoding="utf-8"
-    )
-)
+pipeline = load_pipeline(ROOT / "assets/resource/base/pipeline/market")
 attach = pipeline["DailyMarketConfig"]["attach"]
 pool = attach["pool"]
 
@@ -98,9 +90,7 @@ for key, field, prefix in (
             ok = False
 
 errors = []
-work = json.loads((ROOT / "assets/resource/base/pipeline/market/work.json").read_text(
-    encoding="utf-8"
-))["WorkMarketConfig"]["attach"]
+work = pipeline["WorkMarketConfig"]["attach"]
 work_list = interface["option"]["打工商品"]
 work_switch = interface["option"]["兑换打工商品"]
 work_task = next(task for task in tasks.values() if task["entry"] == "WorkMarket")
@@ -108,8 +98,8 @@ if set(work_task["option"]) != {"打工商品", "兑换打工商品"}:
     errors.append("打工市集选项未完整绑定")
 if work_list["default_case"] != work["work_pick"] or work["work_pick"] != ["金酒铃", "虹石"]:
     errors.append("打工商品预选名单不符")
-if work_switch["default_case"] != "No" or work["buy_work"] is not False:
-    errors.append("打工兑换开关默认应关闭")
+if work_switch["default_case"] != "Yes" or work["buy_work"] is not True:
+    errors.append("打工兑换开关默认应开启")
 for group in ("打折商品", "金币商品", "打工商品"):
     for case in interface["option"][group]["cases"]:
         path = (ROOT / "assets" / case.get("icon", "")).resolve()
@@ -127,6 +117,113 @@ for item in work_switch["cases"]:
     override = item["pipeline_override"]["WorkMarketConfig"]["attach"]
     if len(override) != 1 or override.get("buy_work") is not (item["name"] == "Yes"):
         errors.append(f"打工兑换开关 {item['name']} 覆盖值错误")
+
+market = ROOT / "assets/resource/base/image/market"
+event = pipeline["EventMarketPolicy"]["attach"]
+event_task = tasks["活动市集自动购买"]
+switches = {"购买活动特殊商品": "buy_special", "兑换剩余活动代币": "exchange_surplus"}
+tiers = {
+    "活动高价值商品": (event["pool"][:7], event["pool"][:7]),
+    "活动中价值商品": (event["pool"][7:12], ["高级营养自选包", "入门营养自选包"]),
+    "活动低价值商品": (event["pool"][12:-3], []),
+    "活动无限商品": (["金币", "经验果冻", "回忆的古币"], []),
+}
+if (event_task["entry"] != "EventMarket" or event_task["option"] != [*switches, *tiers]
+        or event_task["default_check"] or list(event["pool"][-3:]) != tiers["活动无限商品"][0]
+        or len(set(event["pool"])) != len(event["pool"]) or set(event) != {"pool", *switches.values()}):
+    errors.append("活动市集任务、独立名单或无限商品顺序不符")
+for key, field in switches.items():
+    option = interface["option"][key]
+    if (option["type"] != "switch" or option["default_case"] != "Yes" or event[field] is not True
+            or {c["name"]: c["pipeline_override"] for c in option["cases"]} != {
+                name: {"EventMarketPolicy": {"attach": {field: name == "Yes"}}} for name in ("Yes", "No")}):
+        errors.append(f"{key} 开关或默认值不符")
+event_icons = {}
+market_icons = {p.stem: p for group in ("items", "event") for p in (market / group).glob("*.png")}
+for directory in (market / "items", market / "event"):
+    with (directory / "items.multilingual.filtered.csv").open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            event_icons[row["name_cn"]] = market_icons.get(row["renamed_filename"])
+for key, (ordered, defaults) in tiers.items():
+    option = interface["option"][key]
+    if (option["type"] != "checkbox" or option["default_case"] != defaults
+            or [case["name"] for case in option["cases"]] != ordered):
+        errors.append(f"{key} 优先级或预选不符")
+    for case in option["cases"]:
+        name = case["name"]
+        icon = (ROOT / "assets" / case.get("icon", "")).resolve()
+        if (icon != event_icons.get(name) or not icon.is_file()
+                or translations["zh_cn"].get(case["label"].lstrip("$")) != name
+                or case["pipeline_override"] != {"EventMarketPolicy": {"attach": {"pick_event_" + name: True}}}):
+            errors.append(f"{key} {name} 图标、名称或购买授权不符")
+
+with (market / "work_offers.csv").open(encoding="utf-8-sig", newline="") as source:
+    offers = list(csv.DictReader(source))
+if (set(work["pool"]) != {o["item"] for o in offers}
+        or len(offers) != len({(o["item"], o["unit_price"]) for o in offers})
+        or any(int(o[f]) <= 0 for o in offers for f in ("quantity", "unit_price", "weekly_limit"))):
+    errors.append("打工商品规格和名单未对齐")
+
+with (market / "fragment/items.multilingual.filtered.csv").open(encoding="utf-8-sig", newline="") as source:
+    shards = list(csv.DictReader(source))
+grades = interface["option"]["普通碎片"]
+xxl = interface["option"]["XXL角色碎片"]
+if grades["default_case"] != ["M", "L", "XL"] or xxl["default_case"] != []:
+    errors.append("碎片默认清单应仅包括 M、L、XL")
+if (grades["type"] != "checkbox" or xxl["type"] != "checkbox"
+        or tasks["碎片市集购物"]["option"] != ["普通碎片", "XXL角色碎片"]):
+    errors.append("碎片选购应直接显示普通品质与 XXL 角色图标多选")
+if [case["name"] for case in xxl["cases"]] != [s["id"] for s in shards if s["tier"] == "XXL"]:
+    errors.append("XXL 可选项与图鉴碎片不符")
+by_id = {row["id"]: row for row in shards}
+if len(by_id) != len(shards):
+    errors.append("碎片编号重复")
+for tier in grades["cases"]:
+    if tier["pipeline_override"] != {"EssenceMarketConfig": {"attach": {"pick_tier_" + tier["name"]: True}}}:
+        errors.append(f"普通碎片品质授权错误 {tier['name']}")
+for case in xxl["cases"]:
+    ident = case["name"]
+    if ident not in by_id:
+        errors.append(f"未知碎片编号 {ident}")
+        continue
+    row = by_id[ident]
+    if case["label"] != f"$shard.{ident}":
+        errors.append(f"XXL 角色翻译键与编号不一致 {ident}")
+    for lang, texts in translations.items():
+        if texts.get(f"shard.{ident}") != shard_role_name(row, lang):
+            errors.append(f"{lang} 角色名称和碎片购买编号不一致 {ident}")
+    icon = (ROOT / "assets" / case["icon"]).resolve()
+    if (case["pipeline_override"] != {"EssenceMarketConfig": {"attach": {"pick_shard_" + ident: True}}}
+            or icon.parent != (market / "fragment/xxl").resolve() or not icon.is_file()
+            or icon.stem != row.get("renamed_filename")):
+        errors.append(f"XXL 碎片授权或图标错误 {ident}")
+for entry, opt, tickets, money in (("DailyMarketRefresh", "每日市集保留量", 50, 500),
+                                   ("EssenceMarketRefresh", "碎片保留量", 10, 10000)):
+    defaults = {"ticket_reserve": tickets, "balance_reserve": money}
+    if (pipeline[entry]["attach"] != defaults or
+            input_patch(interface["option"][opt]) != {entry: {"attach": defaults}}):
+        errors.append(f"{entry} 保留量不符")
+    base, loop = (next(t for t in tasks.values() if t["entry"] == key)
+                  for key in (entry.removesuffix("Refresh"), entry))
+    if loop["option"] != [*base["option"], opt]:
+        errors.append(f"{entry} 未复用单轮购物选项")
+
+# 限时礼包按档位独立授权，未选的检查入口与支付节点都必须保持关闭。
+packs = interface["option"]["限时金酒铃礼包"]
+prices = ["0", "300", "400"]
+if (packs["type"] != "checkbox" or packs["default_case"] != ["0"]
+        or [case["name"] for case in packs["cases"]] != prices):
+    errors.append("商城限时金酒铃礼包只能提供三个虹石档，默认仅 0 档")
+for case in packs["cases"]:
+    gates = {prefix + case["name"]: {"enabled": True} for prefix in ("BellCheck", "BellPay")}
+    if case["pipeline_override"] != gates or any(pipeline[k].get("enabled", True) for k in gates):
+        errors.append(f"限时金酒铃授权与档位不符 {case['name']}")
+for name, entry, opts, group in (("商城限时金酒铃购物", "BellShop", ["限时金酒铃礼包"], "work_market"),
+                                  ("自动赠送许愿池碎片", "GuildGiveWishes", [], "special_features")):
+    task = tasks[name]
+    if (task["entry"] != entry or task.get("option", []) != opts or task.get("pipeline_override")
+            or task.get("default_check") is not False or task["group"] != [group]):
+        errors.append(f"{name} 的入口、分组或默认设置不符")
 
 # 官服是唯一资源。按实际加载路径检查任务和选项引用。
 if len(tasks) != len(interface["task"]):
@@ -175,10 +272,9 @@ for preset in interface.get("preset", []):
         except (ValueError, KeyError, TypeError) as error:
             errors.append(f"{preset['name']} / {item['name']} {error}")
 try:
-    review_materials(interface)
+    review_profiles(interface)
     review_claims(interface)
     labels = sync()
-    print(f"日周任务五语标题共 {len(titles())} 条")
     print(f"游戏识别词表已同步，共 {len(labels)} 条")
 except (KeyError, ValueError, OSError) as error:
     errors.append(str(error))

@@ -1,0 +1,551 @@
+{
+    "BellShop": {
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]TaskStartHome", "BellMall"],
+        "desc": "商城礼包独立入口。只处理勾选的虹石档，不触碰票券商品。"
+    },
+    "BellMall": {
+        "recognition": {"type": "And", "param": {"all_of": ["AtHomepage_Template", "PassMall"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellGifts", "BellTab", "[JumpBack]NavSslRetry"],
+        "max_hit": 1
+    },
+    "BellGiftIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/gift.png"], "roi": [200, 1150, 79, 64], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellTab": {
+        "recognition": {"type": "And", "param": {"all_of": ["PassStore", "BellGiftIcon"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellGifts", "[JumpBack]NavSslRetry"],
+        "max_hit": 1
+    },
+    "BellSelected": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/selected.png"], "roi": [200, 1150, 79, 64], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellArrow": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/next.png"], "roi": [458, 1042, 50, 61], "method": 10001, "threshold": 0.9}
+        },
+        "timeout": 8000
+    },
+    "BellGifts": {
+        "recognition": {"type": "And", "param": {"all_of": ["PassStore", "BellSelected", "BellArrow"], "box_index": 2}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellLimitedSelected", "BellTurn", "BellCycleDone"],
+        "post_wait_freezes": {"time": 430, "target": [270, 1030, 172, 72], "rate_limit": 120, "timeout": 2800}
+    },
+    "BellLimited": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/limited.png"], "roi": [264, 1021, 90, 86], "method": 10001, "threshold": 0.9}
+        },
+        "timeout": 8000
+    },
+    "BellLimitedSelected": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellGifts", "BellLimited"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellShelfLoaded"]
+    },
+    "BellNewBanner": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Carousel"}},
+        "timeout": 8000
+    },
+    "BellSeenBanner": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Carousel"}},
+        "timeout": 8000
+    },
+    "BellTurn": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellGifts", "BellNewBanner"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellGifts"],
+        "max_hit": 16,
+        "post_wait_freezes": {"time": 480, "target": [270, 1030, 172, 72], "rate_limit": 120, "timeout": 2800}
+    },
+    "BellCycleDone": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellGifts", "BellSeenBanner"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["CheckHomepage_Template"]
+    },
+    "BellShelf": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellGifts", "BellLimited", "BellArt0", "BellArt300", "BellArt400"], "box_index": 0}
+        },
+        "timeout": 8000
+    },
+    "BellShelfLoaded": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1500,
+                    "target": [14, 446, 513, 215],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 4700
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellSelect"]
+    },
+    "BellSelect": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]BellCheck0", "[JumpBack]BellCheck300", "[JumpBack]BellCheck400", "BellLeave"]
+    },
+    "BellLeave": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["CheckHomepage_Template"]
+    },
+    "BellRewardIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/reward.png"], "roi": [324, 494, 57, 58], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellCancelCorner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/cancel.png"], "roi": [173, 749, 59, 68], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellBuyCorner": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/buy.png"], "roi": [375, 749, 60, 68], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellBuyFill": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [383, 759, 153, 46],
+                "lower": [232, 203, 45],
+                "upper": [255, 242, 90],
+                "method": 4,
+                "connected": false,
+                "count": 4510
+            }
+        },
+        "timeout": 8000
+    },
+    "BellPanel": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellCancelCorner", "BellRewardIcon", "BellBuyCorner"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellPanelLoaded": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellPanel"], "box_index": 0}},
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {
+                    "time": 1500,
+                    "target": [410, 721, 101, 37],
+                    "threshold": 0.95,
+                    "method": 5,
+                    "rate_limit": 160,
+                    "timeout": 4700
+                }
+            }
+        },
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[Anchor]BellAuthorize", "BellCancel"]
+    },
+    "BellCancel": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellPanel", "BellCancelCorner"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellRejected"],
+        "max_hit": 1
+    },
+    "BellRejected": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["FlowTransitionFailed"]
+    },
+    "BellReceipt": {
+        "recognition": {"type": "And", "param": {"all_of": ["RewardPopupVisible_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target": [362, 901], "target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[Anchor]BellVerifySold"],
+        "max_hit": 3,
+        "post_wait_freezes": {"time": 350, "target": [14, 446, 513, 215], "rate_limit": 120, "timeout": 2800}
+    },
+    "BellArt0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/item_0.png"], "roi": [34, 480, 116, 106], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellStock0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/remaining.png"], "roi": [125, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGem0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/gem.png"], "roi": [20, 617, 39, 39], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellQuote0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/quote_0.png"], "roi": [88, 620, 77, 33], "method": 10001, "threshold": 0.97}
+        },
+        "timeout": 8000
+    },
+    "BellEmpty0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/sold.png"], "roi": [125, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGone0": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [21, 618, 142, 36],
+                "lower": [0, 205, 160],
+                "upper": [45, 241, 216],
+                "method": 4,
+                "connected": false,
+                "count": 3600
+            }
+        },
+        "timeout": 8000
+    },
+    "BellSold0": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf", "BellEmpty0", "BellGone0"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellPack0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/pack_0.png"], "roi": [145, 536, 133, 120], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellUnits0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/count_0.png"], "roi": [329, 542, 47, 19], "method": 10001, "threshold": 0.96}
+        },
+        "timeout": 8000
+    },
+    "BellTotal0": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/total_0.png"], "roi": [408, 723, 102, 35], "method": 10001, "threshold": 0.98}
+        },
+        "timeout": 8000
+    },
+    "BellCheck0": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellSold0", "BellOpen0"],
+        "enabled": false,
+        "max_hit": 1
+    },
+    "BellOpen0": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellShelf", "BellStock0", "BellGem0", "BellQuote0", "BellArt0"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellPanelLoaded"],
+        "max_hit": 1,
+        "anchor": {"BellAuthorize": "BellPay0", "BellVerifySold": "BellSold0"}
+    },
+    "BellPay0": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellPanel", "BellPack0", "BellUnits0", "BellTotal0", "BellBuyFill"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 18000,
+        "rate_limit": 180,
+        "next": ["BellReceipt"],
+        "max_hit": 1,
+        "enabled": false
+    },
+    "BellArt300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/item_300.png"], "roi": [212, 480, 116, 106], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellStock300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/remaining.png"], "roi": [303, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGem300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/gem.png"], "roi": [198, 617, 39, 39], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellQuote300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/quote_300.png"], "roi": [266, 620, 77, 33], "method": 10001, "threshold": 0.97}
+        },
+        "timeout": 8000
+    },
+    "BellEmpty300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/sold.png"], "roi": [303, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGone300": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [199, 618, 142, 36],
+                "lower": [0, 205, 160],
+                "upper": [45, 241, 216],
+                "method": 4,
+                "connected": false,
+                "count": 3600
+            }
+        },
+        "timeout": 8000
+    },
+    "BellSold300": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf", "BellEmpty300", "BellGone300"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellPack300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/pack_300.png"], "roi": [145, 536, 133, 120], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellUnits300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/count_300.png"], "roi": [329, 542, 47, 19], "method": 10001, "threshold": 0.96}
+        },
+        "timeout": 8000
+    },
+    "BellTotal300": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/total_300.png"], "roi": [408, 723, 102, 35], "method": 10001, "threshold": 0.98}
+        },
+        "timeout": 8000
+    },
+    "BellEnough300": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Funds"}},
+        "timeout": 8000
+    },
+    "BellShort300": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Funds"}},
+        "timeout": 8000
+    },
+    "BellSkip300": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf", "BellStock300", "BellShort300"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellCheck300": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellSold300", "BellSkip300", "BellOpen300"],
+        "enabled": false,
+        "max_hit": 1
+    },
+    "BellOpen300": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellShelf", "BellStock300", "BellGem300", "BellQuote300", "BellArt300", "BellEnough300"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellPanelLoaded"],
+        "max_hit": 1,
+        "anchor": {"BellAuthorize": "BellPay300", "BellVerifySold": "BellSold300"}
+    },
+    "BellPay300": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellPanel", "BellPack300", "BellUnits300", "BellTotal300", "BellBuyFill", "BellEnough300"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 18000,
+        "rate_limit": 180,
+        "next": ["BellReceipt"],
+        "max_hit": 1,
+        "enabled": false
+    },
+    "BellArt400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/item_400.png"], "roi": [391, 480, 116, 106], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellStock400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/remaining.png"], "roi": [482, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGem400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/gem.png"], "roi": [377, 617, 39, 39], "method": 10001, "threshold": 0.94}
+        },
+        "timeout": 8000
+    },
+    "BellQuote400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/quote_400.png"], "roi": [445, 620, 77, 33], "method": 10001, "threshold": 0.97}
+        },
+        "timeout": 8000
+    },
+    "BellEmpty400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/sold.png"], "roi": [482, 458, 34, 24], "method": 10001, "threshold": 0.965}
+        },
+        "timeout": 8000
+    },
+    "BellGone400": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [378, 618, 142, 36],
+                "lower": [0, 205, 160],
+                "upper": [45, 241, 216],
+                "method": 4,
+                "connected": false,
+                "count": 3600
+            }
+        },
+        "timeout": 8000
+    },
+    "BellSold400": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf", "BellEmpty400", "BellGone400"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellPack400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/pack_400.png"], "roi": [145, 536, 133, 120], "method": 10001, "threshold": 0.95}
+        },
+        "timeout": 8000
+    },
+    "BellUnits400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/count_400.png"], "roi": [329, 542, 47, 19], "method": 10001, "threshold": 0.96}
+        },
+        "timeout": 8000
+    },
+    "BellTotal400": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {"template": ["bells/total_400.png"], "roi": [408, 723, 102, 35], "method": 10001, "threshold": 0.98}
+        },
+        "timeout": 8000
+    },
+    "BellEnough400": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Funds"}},
+        "timeout": 8000
+    },
+    "BellShort400": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Bell.Funds"}},
+        "timeout": 8000
+    },
+    "BellSkip400": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf", "BellStock400", "BellShort400"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "BellCheck400": {
+        "recognition": {"type": "And", "param": {"all_of": ["BellShelf"], "box_index": 0}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellSold400", "BellSkip400", "BellOpen400"],
+        "enabled": false,
+        "max_hit": 1
+    },
+    "BellOpen400": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellShelf", "BellStock400", "BellGem400", "BellQuote400", "BellArt400", "BellEnough400"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["BellPanelLoaded"],
+        "max_hit": 1,
+        "anchor": {"BellAuthorize": "BellPay400", "BellVerifySold": "BellSold400"}
+    },
+    "BellPay400": {
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["BellPanel", "BellPack400", "BellUnits400", "BellTotal400", "BellBuyFill", "BellEnough400"], "box_index": 4}
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "timeout": 18000,
+        "rate_limit": 180,
+        "next": ["BellReceipt"],
+        "max_hit": 1,
+        "enabled": false
+    }
+}

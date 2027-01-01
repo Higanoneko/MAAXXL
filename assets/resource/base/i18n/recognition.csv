@@ -1,6 +1,8 @@
 kind,key,shared,zh_CN,zh_TW,en_US,ja_JP,ko_KR,evidence
 ocr,StartupTapText,(?i)TAP\s+TO\s+START,,,,,,refresh-20261227/01-cold-start-frames/002-TapToStart.png
 ocr,StartupResourceVersion,^BD[0-9]{12}$,,,,,,languages-20261227/41-ja-resume-frames/002-TapToStart.png
+ocr,EventLoginHeader,(?i)^EVENT$,,,,,,event-login-20261231/01-mumu8-event.png|startup/startup-event-reward-before.png
+ocr,EventLoginDays,,^剩余\s*[0-9０-９]+\s*天$,^剩餘\s*[0-9０-９]+\s*天$,(?i)^[0-9０-９]+\s*day(?:s|\(s\))?\s*left$,^残り\s*[0-9０-９]+\s*日$,^[0-9０-９]+\s*일\s*남음$,event-login-20261231/01-mumu8-event.png|startup/startup-event-reward-before.png|event-login.csv
 ocr,StartupTimeoutMessage,,登入逾时,登入逾時,(?i)Login\s*timed\s*out,ログインタイムアウト,로그인\s*시간\s*초과,work-20261228/16-home.png|timeout-labels.csv
 ocr,StartupSslMessage,(?i)Unable\s*to\s*complete\s*SSL,,,,,,languages-20261227/42-ja-start.png
 ocr,StartupProxyMessage,,代理服务器连线失败,代理伺服器連線失敗,(?i)Proxy\s*server\s*connection\s*failed,プロキシサーバーの接続に失敗,프록시\s*서버\s*연결\s*실패,startup/startup-proxy-flow-after-failure.png|labels.csv
@@ -9,6 +11,8 @@ ocr,StorySkipLatin,(?i)^SKIP$,,,,,,event-i18n-20261227/07-cn-dialogue.png|event-
 ocr,StorySkipQuestion,,^确定跳过事件吗[?？]?$,^確定跳過事件嗎[?？]?$,(?i)^Proceed\s*with\s*the\s*skip[?？]?$,^このイベントをスキップしますか[?？]?$,^사건을\s*건너뛰시겠습니까[?？]?$,event-i18n-20261227/08-cn-skip.png|event-i18n-20261227/18-cn-main-skip.png|event-i18n-20261227/24-tw-skip.png|event-i18n-20261227/32-en-skip.png|labels.csv
 ocr,GachaFreeText,(?i)^\s*Free\s*$,,,,,,refresh-20261227/02-morning-frames/04-CheckHomepage_Gacha/004-ClickFreeGacha.png|labels.csv
 ocr,BattleEventGo,,^出\s*发$,^出\s*發$,(?i)^Set\s*Out$,^出\s*発$,^출\s*발$,navigation-20261226/23-event-stage.png|labels.csv
+ocr,EventMarketLabel,,^市\s*集$,^市\s*集$,(?i)^Market$,^商\s*店$,^마\s*켓$,event-market-20261231/event.png|event-i18n-20261227/03-cn-tasks-frames/005-QuestEventTicket.png|event-i18n-20261227/27-tw-tasks-frames/005-QuestEventTicket.png|event-i18n-20261227/35-en-tasks-frames/005-QuestEventTicket.png|event-i18n-20261227/44-ja-quest-retry-frames/002-QuestEventTicket.png|event-i18n-20261227/51-ko-tasks-frames/005-QuestEventTicket.png|labels.csv
+ocr,EventMarketLightLabel,,^市\s*集$,^市\s*集$,(?i)^Market$,^商\s*店$,^마\s*켓$,event-i18n-20261227/51-ko-tasks-frames/005-QuestEventTicket.png|labels.csv
 ocr,BattleEventTicket,,^任\s*务$,^任\s*務$,(?i)^Quests$,^ク[エェ]スト$,^미\s*션$,refresh-20261227/69-event-after-five-frames/005-QuestEventTicket.png|labels.csv|event-i18n-20261227/43-ja-tasks.png
 ocr,SessionDrawLabel,,^抽牌$,^抽牌$,(?i)^Draw$,^ドロー$,^카드\s*뽑기$,daily-20261227/67-first-complete.png|labels.csv
 ocr,SessionFastLabel,,^加速培欲$,^加速培慾$,(?i)^Speed\s*Up$,^交漢加速$,^육성\s*가속$,daily-20261227/75-first-max.png|labels.csv

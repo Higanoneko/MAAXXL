@@ -2,8 +2,8 @@
     "WorkAuto": {
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["[JumpBack]TaskStartHome", "WorkAutoOpen", "[JumpBack]BackToHomepage_Template"],
-        "desc": "从主页一次进入打工。先领取报酬并确认收据，留在列表按在岗总数补缺，只在收尾返回主页。",
+        "next": ["WorkRefreshGem", "[JumpBack]TaskStartHome", "WorkQuotaStart", "WorkAutoOpen", "[JumpBack]BackToHomepage_Template"],
+        "desc": "半数模式先核实商务护照。所有模式只进一次打工页，先领报酬再判断能否派遣。半数模式等上一班全部交班，固定数量按在岗总数补缺。",
         "attach": {
             "quick": false
         }
@@ -25,7 +25,7 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["WorkAutoInspect"],
+        "next": ["WorkRefreshGem", "WorkAutoInspect"],
         "desc": "以主页拳头和饮料确认页面，只点打工定位针。无需读取昵称。"
     },
     "WorkAutoInspect": {
@@ -38,7 +38,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["WorkAutoClaim", "WorkBoardCleared", "WorkDispatch"],
+        "next": ["WorkRefreshGem", "WorkAutoClaim", "WorkBoardCleared", "WorkDispatch"],
         "post_wait_freezes": {
             "time": 270,
             "target": [173, 1176, 371, 73],
@@ -249,13 +249,13 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["WorkAutoConfirm"],
+        "next": ["WorkAutoConfirm", "WorkRefreshGem"],
         "post_wait_freezes": {
             "time": 270,
             "target": [173, 1176, 371, 73],
             "timeout": 2250
         },
-        "desc": "仅在全表所有可派项均不超过缺额时，打开一次官方一键打工。"
+        "desc": "仅全打工且开启官方一键时可用。限额模式不得整批提交。"
     },
     "WorkAutoSent": {
         "recognition": {
@@ -266,7 +266,7 @@
         },
         "timeout": 15000,
         "rate_limit": 250,
-        "next": ["DispatchScan"],
+        "next": ["WorkRefreshGem", "DispatchScan"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.WorkAutoSent",
@@ -379,7 +379,7 @@
             }
         },
         "timeout": 18000,
-        "desc": "全表已核实。仅接受已勾选的系统编队，重扫后缺额由逐项派遣补足。",
+        "desc": "仅全打工的一键模式接受游戏勾选。确认后检查按钮状态和在岗回执。",
         "action": {
             "type": "Click",
             "param": {
@@ -388,7 +388,7 @@
         },
         "max_hit": 1,
         "rate_limit": 250,
-        "next": ["WorkAutoSent"],
+        "next": ["WorkRefreshGem", "WorkAutoSent"],
         "focus": {
             "Node.Action.Starting": {
                 "content": "$focus.WorkAutoConfirm",
@@ -396,23 +396,9 @@
             }
         }
     },
-    "WorkAutoRunning": {
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [497, 279, 109, 37],
-                "lower": [222, 213, 200],
-                "upper": [255, 249, 242],
-                "connected": false,
-                "count": 2700,
-                "method": 4
-            }
-        },
-        "timeout": 9000
-    },
     "WorkAutoAfterReceipt": {
         "desc": "领取成功后先核对空列表，否则从灰色按钮确认已领完。",
-        "next": ["WorkBoardCleared", "WorkDispatch"],
+        "next": ["WorkRefreshGem", "WorkBoardCleared", "WorkDispatch"],
         "timeout": 15000,
         "rate_limit": 250
     },
@@ -435,5 +421,31 @@
         },
         "timeout": 3000,
         "desc": "检查本任务仍持有未超额的整批计划，跨日不点确认。"
+    },
+    "WorkRefreshGem": {
+        "desc": "打工页出现带虹石的刷新弹框时只取消，不主动打开刷新。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkAutoDimPin", "GemDialog"]
+            }
+        },
+        "timeout": 3500,
+        "rate_limit": 200,
+        "anchor": {
+            "GemDialogReturn": "CheckHomepage_Template"
+        },
+        "next": ["WorkAutoRewardPreview", "GemDialogCancel"],
+        "on_error": []
+    },
+    "WorkAutoRewardPreview": {
+        "desc": "一键打工列出的虹石是奖励。未授权派遣时原地停下。",
+        "timeout": 3000,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["WorkAutoDimPin", "WorkAutoHeader", "WorkAutoSubmitColor"]
+            }
+        }
     }
 }

@@ -11,7 +11,7 @@
     "description": "$app.description",
     "license": "MIT",
     "welcome": "$app.welcome",
-    "version": "v0.5.0-beta",
+    "version": "v1.0.0",
     "icon": "./MAAXXL.png",
     "controller": [
         {
@@ -52,7 +52,8 @@
         {"name": "session", "label": "$group.session.label", "default_expand": true},
         {"name": "farming", "label": "$group.farming.label", "default_expand": true},
         {"name": "progression", "label": "$group.progression.label", "default_expand": true},
-        {"name": "challenges", "label": "$group.challenges.label", "default_expand": true}
+        {"name": "challenges", "label": "$group.challenges.label", "default_expand": true},
+        {"name": "special_features", "label": "$group.special_features.label", "default_expand": true}
     ],
     "task": [
         {
@@ -119,7 +120,7 @@
             "group": ["work_market"],
             "default_check": false,
             "description": "$task.WorkAuto.description",
-            "option": ["派遣数量", "一键打工"]
+            "option": ["派遣数量"]
         },
         {
             "name": "每日市集购物",
@@ -138,6 +139,51 @@
             "default_check": false,
             "description": "$task.WorkMarket.description",
             "option": ["兑换打工商品", "打工商品"]
+        },
+        {
+            "name": "碎片市集购物",
+            "label": "$task.EssenceMarket.label",
+            "entry": "EssenceMarket",
+            "group": ["work_market"],
+            "default_check": false,
+            "description": "$task.EssenceMarket.description",
+            "option": ["普通碎片", "XXL角色碎片"]
+        },
+        {
+            "name": "碎片市集刷碎片",
+            "label": "$task.EssenceMarketRefresh.label",
+            "entry": "EssenceMarketRefresh",
+            "group": ["work_market"],
+            "default_check": false,
+            "description": "$task.EssenceMarketRefresh.description",
+            "option": ["普通碎片", "XXL角色碎片", "碎片保留量"]
+        },
+        {
+            "name": "每日市集刷商品",
+            "label": "$task.DailyMarketRefresh.label",
+            "entry": "DailyMarketRefresh",
+            "group": ["work_market"],
+            "default_check": false,
+            "description": "$task.DailyMarketRefresh.description",
+            "option": ["购买打折商品", "打折商品", "购买金币商品", "金币商品", "每日市集保留量"]
+        },
+        {
+            "name": "活动市集自动购买",
+            "label": "$task.EventMarket.label",
+            "entry": "EventMarket",
+            "group": ["work_market"],
+            "default_check": false,
+            "description": "$task.EventMarket.description",
+            "option": ["购买活动特殊商品", "兑换剩余活动代币", "活动高价值商品", "活动中价值商品", "活动低价值商品", "活动无限商品"]
+        },
+        {
+            "name": "商城限时金酒铃购物",
+            "label": "$task.BellShop.label",
+            "entry": "BellShop",
+            "group": ["work_market"],
+            "default_check": false,
+            "description": "$task.BellShop.description",
+            "option": ["限时金酒铃礼包"]
         },
         {
             "name": "日常培欲",
@@ -244,7 +290,7 @@
             "group": ["challenges"],
             "default_check": false,
             "description": "$task.BattleTrialClimb.description",
-            "option": ["允许试炼空位"]
+            "option": ["试炼区域", "允许试炼空位"]
         },
         {
             "name": "集结之塔推关",
@@ -253,6 +299,14 @@
             "group": ["challenges"],
             "default_check": false,
             "description": "$task.TowerTeams.description"
+        },
+        {
+            "name": "自动赠送许愿池碎片",
+            "label": "$task.GuildGiveWishes.label",
+            "entry": "GuildGiveWishes",
+            "group": ["special_features"],
+            "default_check": false,
+            "description": "$task.GuildGiveWishes.description"
         },
         {
             "name": "关闭游戏",
@@ -266,127 +320,101 @@
     ],
     "preset": [
         {
-            "name": "免费日常",
-            "label": "$preset.free.label",
-            "description": "$preset.free.description",
+            "name": "日常",
+            "label": "$preset.daily.label",
+            "description": "$preset.daily.description",
             "task": [
-                {
-                    "name": "启动与登录"
-                },
-                {
-                    "name": "领取邮件"
-                },
-                {
-                    "name": "领取体力",
-                    "option": {
-                        "体力领取方式": "掷骰 20～180"
-                    }
-                },
-                {
-                    "name": "每日免费单抽"
-                },
-                {
-                    "name": "每日市集购物",
-                    "option": {
-                        "购买打折商品": "No",
-                        "购买金币商品": "No"
-                    }
-                },
-                {
-                    "name": "日常培欲",
-                    "option": {
-                        "培欲处理": "只领取"
-                    }
-                },
-                {
-                    "name": "领取奖励"
-                }
+                {"name": "启动与登录"},
+                {"name": "领取邮件"},
+                {"name": "每日免费单抽"},
+                {"name": "日常培欲"},
+                {"name": "领取体力"},
+                {"name": "领取每日任务体力"},
+                {"name": "日常观光工坊"},
+                {"name": "日常健身中心"},
+                {"name": "每日活动关卡刷取"},
+                {"name": "自动打工"},
+                {"name": "公会每日奖励"},
+                {"name": "每日市集购物"},
+                {"name": "打工市集购物"},
+                {"name": "碎片市集购物"},
+                {"name": "领取奖励"},
+                {"name": "关闭游戏", "option": {"关闭模拟器": "Yes"}}
             ]
         },
         {
-            "name": "市集仅领免费",
-            "label": "$preset.market.label",
-            "description": "$preset.market.description",
+            "name": "日常Lite",
+            "label": "$preset.lite.label",
+            "description": "$preset.lite.description",
             "task": [
-                {
-                    "name": "每日市集购物",
-                    "option": {
-                        "购买打折商品": "No",
-                        "购买金币商品": "No"
-                    }
-                }
+                {"name": "启动与登录"},
+                {"name": "领取邮件"},
+                {"name": "每日免费单抽"},
+                {"name": "日常培欲"},
+                {"name": "领取体力"},
+                {"name": "领取每日任务体力"},
+                {"name": "每日活动关卡刷取"},
+                {"name": "自动打工"},
+                {"name": "公会每日奖励"},
+                {"name": "每日市集购物"},
+                {"name": "打工市集购物"},
+                {"name": "碎片市集购物"},
+                {"name": "领取奖励"},
+                {"name": "关闭游戏", "option": {"关闭模拟器": "Yes"}}
             ]
         },
         {
-            "name": "扩展日常",
-            "label": "$preset.extended.label",
-            "description": "$preset.extended.description",
+            "name": "推图",
+            "label": "$preset.progress.label",
+            "description": "$preset.progress.description",
             "task": [
-                {
-                    "name": "启动与登录"
-                },
-                {
-                    "name": "领取邮件"
-                },
-                {
-                    "name": "领取体力",
-                    "option": {
-                        "体力领取方式": "掷骰 20～180"
-                    }
-                },
-                {
-                    "name": "每日免费单抽"
-                },
-                {
-                    "name": "每日市集购物",
-                    "option": {
-                        "购买打折商品": "No",
-                        "购买金币商品": "No"
-                    }
-                },
-                {
-                    "name": "公会每日奖励"
-                },
-                {
-                    "name": "自动打工"
-                },
-                {
-                    "name": "日常培欲",
-                    "option": {
-                        "培欲处理": "只领取"
-                    }
-                },
-                {
-                    "name": "领取奖励"
-                }
+                {"name": "秘境探险推关"},
+                {"name": "全能试炼推关"},
+                {"name": "集结之塔推关"},
+                {"name": "普通主线推图"},
+                {"name": "活动推图"},
+                {"name": "连续推关"}
             ]
         },
         {
-            "name": "每日素材（消耗体力和券）",
-            "label": "$preset.material.label",
-            "description": "$preset.material.description",
+            "name": "特殊功能",
+            "label": "$preset.special.label",
+            "description": "$preset.special.description",
             "task": [
-                {
-                    "name": "日常观光工坊",
-                    "option": {
-                        "工坊分类": "按开放情况选择",
-                        "日常通关方式": "速通",
-                        "素材刷取限制": "当前体力上限"
-                    }
-                },
-                {
-                    "name": "日常健身中心",
-                    "option": {
-                        "健身分类": "按开放情况选择",
-                        "日常通关方式": "速通",
-                        "素材刷取限制": "当前体力上限"
-                    }
-                }
+                {"name": "自动抽取XP卡"},
+                {"name": "碎片市集刷碎片"},
+                {"name": "每日市集刷商品"},
+                {"name": "活动市集自动购买"},
+                {"name": "商城限时金酒铃购物", "enabled": false},
+                {"name": "自动赠送许愿池碎片", "enabled": false}
             ]
         }
     ],
     // 同一节点的 attach 按键合并。商品勾选只覆盖各自的键，购买总开关单独生效。
     "option": {
+        "限时金酒铃礼包": {
+            "type": "checkbox",
+            "label": "$option.bellPacks.label",
+            "description": "$option.bellPacks.description",
+            "default_case": ["0"],
+            "cases": [
+                {
+                    "name": "0",
+                    "label": "$case.bellPacks.0",
+                    "pipeline_override": {"BellCheck0": {"enabled": true}, "BellPay0": {"enabled": true}}
+                },
+                {
+                    "name": "300",
+                    "label": "$case.bellPacks.300",
+                    "pipeline_override": {"BellCheck300": {"enabled": true}, "BellPay300": {"enabled": true}}
+                },
+                {
+                    "name": "400",
+                    "label": "$case.bellPacks.400",
+                    "pipeline_override": {"BellCheck400": {"enabled": true}, "BellPay400": {"enabled": true}}
+                }
+            ]
+        },
         "关闭游戏": {
             "type": "switch",
             "label": "$option.closeGame.label",
@@ -675,33 +703,197 @@
                 }
             ]
         },
-        "兑换打工商品": {
+        "购买活动特殊商品": {
             "type": "switch",
-            "label": "$option.workBuy.label",
-            "description": "$option.workBuy.description",
-            "default_case": "No",
+            "label": "$option.eventSpecial.label",
+            "description": "$option.eventSpecial.description",
+            "default_case": "Yes",
             "cases": [
                 {
                     "name": "Yes",
                     "label": "$case.yes",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "buy_work": true
-                            }
-                        }
-                    }
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"buy_special": true}}}
                 },
                 {
                     "name": "No",
                     "label": "$case.no",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "buy_work": false
-                            }
-                        }
-                    }
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"buy_special": false}}}
+                }
+            ]
+        },
+        "兑换剩余活动代币": {
+            "type": "switch",
+            "label": "$option.eventExchange.label",
+            "description": "$option.eventExchange.description",
+            "default_case": "Yes",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "label": "$case.yes",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"exchange_surplus": true}}}
+                },
+                {
+                    "name": "No",
+                    "label": "$case.no",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"exchange_surplus": false}}}
+                }
+            ]
+        },
+        "活动高价值商品": {
+            "type": "checkbox",
+            "label": "$option.eventHigh.label",
+            "description": "$option.eventHigh.description",
+            "default_case": ["金酒铃", "银酒铃", "虹石", "能量大满罐", "符纹钥匙", "好宝宝贴纸", "心得兑换券"],
+            "cases": [
+                {
+                    "name": "金酒铃",
+                    "label": "$game.item.20002",
+                    "icon": "./resource/base/image/market/items/golden_bell.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_金酒铃": true}}}
+                },
+                {
+                    "name": "银酒铃",
+                    "label": "$game.item.20001",
+                    "icon": "./resource/base/image/market/items/silver_bell.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_银酒铃": true}}}
+                },
+                {
+                    "name": "虹石",
+                    "label": "$game.item.2",
+                    "icon": "./resource/base/image/market/items/rainbow_gem.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_虹石": true}}}
+                },
+                {
+                    "name": "能量大满罐",
+                    "label": "$game.item.21002",
+                    "icon": "./resource/base/image/market/items/mega_energy_drink.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_能量大满罐": true}}}
+                },
+                {
+                    "name": "符纹钥匙",
+                    "label": "$game.item.30011",
+                    "icon": "./resource/base/image/market/items/sigil_key.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_符纹钥匙": true}}}
+                },
+                {
+                    "name": "好宝宝贴纸",
+                    "label": "$game.item.10",
+                    "icon": "./resource/base/image/market/items/good_kid_sticker.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_好宝宝贴纸": true}}}
+                },
+                {
+                    "name": "心得兑换券",
+                    "label": "$game.item.32001",
+                    "icon": "./resource/base/image/market/items/skill_card_ticket.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_心得兑换券": true}}}
+                }
+            ]
+        },
+        "活动中价值商品": {
+            "type": "checkbox",
+            "label": "$option.eventMedium.label",
+            "description": "$option.eventMedium.description",
+            "default_case": ["高级营养自选包", "入门营养自选包"],
+            "cases": [
+                {
+                    "name": "速通票",
+                    "label": "$game.item.21001",
+                    "icon": "./resource/base/image/market/items/fast_pass.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_速通票": true}}}
+                },
+                {
+                    "name": "高级营养自选包",
+                    "label": "$game.item.40120",
+                    "icon": "./resource/base/image/market/items/nutrition_pack_a.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_高级营养自选包": true}}}
+                },
+                {
+                    "name": "入门营养自选包",
+                    "label": "$game.item.40116",
+                    "icon": "./resource/base/image/market/items/nutrition_pack_e.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_入门营养自选包": true}}}
+                },
+                {
+                    "name": "精华",
+                    "label": "$game.item.12",
+                    "icon": "./resource/base/image/market/items/essence.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_精华": true}}}
+                },
+                {
+                    "name": "符纹墨水",
+                    "label": "$game.item.30012",
+                    "icon": "./resource/base/image/market/items/sigil_ink.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_符纹墨水": true}}}
+                }
+            ]
+        },
+        "活动低价值商品": {
+            "type": "checkbox",
+            "label": "$option.eventLow.label",
+            "description": "$option.eventLow.description",
+            "default_case": [],
+            "cases": [
+                {
+                    "name": "初级营养自选包",
+                    "label": "$game.item.40117",
+                    "icon": "./resource/base/image/market/items/nutrition_pack_d.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_初级营养自选包": true}}}
+                },
+                {
+                    "name": "中级营养自选包",
+                    "label": "$game.item.40118",
+                    "icon": "./resource/base/image/market/items/nutrition_pack_c.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_中级营养自选包": true}}}
+                },
+                {
+                    "name": "进阶营养自选包",
+                    "label": "$game.item.40119",
+                    "icon": "./resource/base/image/market/items/nutrition_pack_b.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_进阶营养自选包": true}}}
+                }
+            ]
+        },
+        "活动无限商品": {
+            "type": "checkbox",
+            "label": "$option.eventUnlimited.label",
+            "description": "$option.eventUnlimited.description",
+            "default_case": [],
+            "cases": [
+                {
+                    "name": "金币",
+                    "label": "$game.item.1",
+                    "icon": "./resource/base/image/market/items/gold.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_金币": true}}}
+                },
+                {
+                    "name": "经验果冻",
+                    "label": "$game.item.5",
+                    "icon": "./resource/base/image/market/items/xp_jelly.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_经验果冻": true}}}
+                },
+                {
+                    "name": "回忆的古币",
+                    "label": "$game.item.28",
+                    "icon": "./resource/base/image/market/event/memory_coin.png",
+                    "pipeline_override": {"EventMarketPolicy": {"attach": {"pick_event_回忆的古币": true}}}
+                }
+            ]
+        },
+        "兑换打工商品": {
+            "type": "switch",
+            "label": "$option.workBuy.label",
+            "description": "$option.workBuy.description",
+            "default_case": "Yes",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "label": "$case.yes",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"buy_work": true}}}
+                },
+                {
+                    "name": "No",
+                    "label": "$case.no",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"buy_work": false}}}
                 }
             ]
         },
@@ -712,114 +904,451 @@
             "default_case": ["金酒铃", "虹石"],
             "cases": [
                 {
-                    "name": "虹石",
-                    "label": "$game.item.2",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_虹石": true
-                            }
-                        }
-                    },
-                    "icon": "./resource/base/image/market/items/rainbow_gem.png"
-                },
-                {
                     "name": "金酒铃",
                     "label": "$game.item.20002",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_金酒铃": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_金酒铃": true}}},
                     "icon": "./resource/base/image/market/items/golden_bell.png"
+                },
+                {
+                    "name": "虹石",
+                    "label": "$game.item.2",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_虹石": true}}},
+                    "icon": "./resource/base/image/market/items/rainbow_gem.png"
                 },
                 {
                     "name": "银酒铃",
                     "label": "$game.item.20001",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_银酒铃": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_银酒铃": true}}},
                     "icon": "./resource/base/image/market/items/silver_bell.png"
                 },
                 {
                     "name": "特卖型录",
                     "label": "$game.item.21004",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_特卖型录": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_特卖型录": true}}},
                     "icon": "./resource/base/image/market/items/sale_catalog.png"
                 },
                 {
                     "name": "征才广告",
                     "label": "$game.item.21008",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_征才广告": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_征才广告": true}}},
                     "icon": "./resource/base/image/market/items/recruit_flyer.png"
                 },
                 {
                     "name": "培欲房卡",
                     "label": "$game.item.21003",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_培欲房卡": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_培欲房卡": true}}},
                     "icon": "./resource/base/image/market/items/playroom_card.png"
-                },
-                {
-                    "name": "碎片重洗牌",
-                    "label": "$game.item.21016",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_碎片重洗牌": true
-                            }
-                        }
-                    },
-                    "icon": "./resource/base/image/market/items/essence_shuffle.png"
                 },
                 {
                     "name": "观光工坊入场券",
                     "label": "$game.item.21006",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_观光工坊入场券": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_观光工坊入场券": true}}},
                     "icon": "./resource/base/image/market/items/workshop_ticket.png"
                 },
                 {
                     "name": "困难模式入场券",
                     "label": "$game.item.21005",
-                    "pipeline_override": {
-                        "WorkMarketConfig": {
-                            "attach": {
-                                "pick_work_困难模式入场券": true
-                            }
-                        }
-                    },
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_困难模式入场券": true}}},
                     "icon": "./resource/base/image/market/items/hard_stage_ticket.png"
+                },
+                {
+                    "name": "健身中心入场券",
+                    "label": "$game.item.21007",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_健身中心入场券": true}}},
+                    "icon": "./resource/base/image/market/items/gym_ticket.png"
+                },
+                {
+                    "name": "符纹钥匙",
+                    "label": "$game.item.30011",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_符纹钥匙": true}}},
+                    "icon": "./resource/base/image/market/items/sigil_key.png"
+                },
+                {
+                    "name": "速通票",
+                    "label": "$game.item.21001",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_速通票": true}}},
+                    "icon": "./resource/base/image/market/items/fast_pass.png"
+                },
+                {
+                    "name": "能量大满罐",
+                    "label": "$game.item.21002",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_能量大满罐": true}}},
+                    "icon": "./resource/base/image/market/items/mega_energy_drink.png"
+                },
+                {
+                    "name": "精华",
+                    "label": "$game.item.12",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_精华": true}}},
+                    "icon": "./resource/base/image/market/items/essence.png"
+                },
+                {
+                    "name": "符纹墨水",
+                    "label": "$game.item.30012",
+                    "pipeline_override": {"WorkMarketConfig": {"attach": {"pick_work_符纹墨水": true}}},
+                    "icon": "./resource/base/image/market/items/sigil_ink.png"
                 }
             ]
+        },
+        "普通碎片": {
+            "type": "checkbox",
+            "label": "$option.shardTiers.label",
+            "description": "$option.shardTiers.description",
+            "default_case": ["M", "L", "XL"],
+            "cases": [
+                {
+                    "name": "M",
+                    "label": "$case.shard.M",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_tier_M": true}}}
+                },
+                {
+                    "name": "L",
+                    "label": "$case.shard.L",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_tier_L": true}}}
+                },
+                {
+                    "name": "XL",
+                    "label": "$case.shard.XL",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_tier_XL": true}}}
+                }
+            ]
+        },
+        "XXL角色碎片": {
+            "type": "checkbox",
+            "label": "$option.shardIcons.label",
+            "description": "$option.shardIcons.description",
+            "default_case": [],
+            "cases": [
+                {
+                    "name": "10401",
+                    "label": "$shard.10401",
+                    "icon": "./resource/base/image/market/fragment/xxl/anuberus_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10401": true}}}
+                },
+                {
+                    "name": "10402",
+                    "label": "$shard.10402",
+                    "icon": "./resource/base/image/market/fragment/xxl/shin_rirang_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10402": true}}}
+                },
+                {
+                    "name": "10403",
+                    "label": "$shard.10403",
+                    "icon": "./resource/base/image/market/fragment/xxl/golden_ryder_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10403": true}}}
+                },
+                {
+                    "name": "10404",
+                    "label": "$shard.10404",
+                    "icon": "./resource/base/image/market/fragment/xxl/meng_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10404": true}}}
+                },
+                {
+                    "name": "10405",
+                    "label": "$shard.10405",
+                    "icon": "./resource/base/image/market/fragment/xxl/beernox_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10405": true}}}
+                },
+                {
+                    "name": "10406",
+                    "label": "$shard.10406",
+                    "icon": "./resource/base/image/market/fragment/xxl/léo_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10406": true}}}
+                },
+                {
+                    "name": "10407",
+                    "label": "$shard.10407",
+                    "icon": "./resource/base/image/market/fragment/xxl/tyrantino_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10407": true}}}
+                },
+                {
+                    "name": "10408",
+                    "label": "$shard.10408",
+                    "icon": "./resource/base/image/market/fragment/xxl/covetous_wolf_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10408": true}}}
+                },
+                {
+                    "name": "10409",
+                    "label": "$shard.10409",
+                    "icon": "./resource/base/image/market/fragment/xxl/cap._locke_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10409": true}}}
+                },
+                {
+                    "name": "10410",
+                    "label": "$shard.10410",
+                    "icon": "./resource/base/image/market/fragment/xxl/boss_ren_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10410": true}}}
+                },
+                {
+                    "name": "10411",
+                    "label": "$shard.10411",
+                    "icon": "./resource/base/image/market/fragment/xxl/khafka_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10411": true}}}
+                },
+                {
+                    "name": "10412",
+                    "label": "$shard.10412",
+                    "icon": "./resource/base/image/market/fragment/xxl/tayangsuyi_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10412": true}}}
+                },
+                {
+                    "name": "10413",
+                    "label": "$shard.10413",
+                    "icon": "./resource/base/image/market/fragment/xxl/baade_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10413": true}}}
+                },
+                {
+                    "name": "10414",
+                    "label": "$shard.10414",
+                    "icon": "./resource/base/image/market/fragment/xxl/kumoyama_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10414": true}}}
+                },
+                {
+                    "name": "10415",
+                    "label": "$shard.10415",
+                    "icon": "./resource/base/image/market/fragment/xxl/kyrian_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10415": true}}}
+                },
+                {
+                    "name": "10416",
+                    "label": "$shard.10416",
+                    "icon": "./resource/base/image/market/fragment/xxl/choi_yuhyun_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10416": true}}}
+                },
+                {
+                    "name": "10417",
+                    "label": "$shard.10417",
+                    "icon": "./resource/base/image/market/fragment/xxl/wang_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10417": true}}}
+                },
+                {
+                    "name": "10418",
+                    "label": "$shard.10418",
+                    "icon": "./resource/base/image/market/fragment/xxl/jet_black_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10418": true}}}
+                },
+                {
+                    "name": "10419",
+                    "label": "$shard.10419",
+                    "icon": "./resource/base/image/market/fragment/xxl/orem_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10419": true}}}
+                },
+                {
+                    "name": "10421",
+                    "label": "$shard.10421",
+                    "icon": "./resource/base/image/market/fragment/xxl/famido_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10421": true}}}
+                },
+                {
+                    "name": "10422",
+                    "label": "$shard.10422",
+                    "icon": "./resource/base/image/market/fragment/xxl/water-loving_paul_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10422": true}}}
+                },
+                {
+                    "name": "10423",
+                    "label": "$shard.10423",
+                    "icon": "./resource/base/image/market/fragment/xxl/lee_taeho_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10423": true}}}
+                },
+                {
+                    "name": "10424",
+                    "label": "$shard.10424",
+                    "icon": "./resource/base/image/market/fragment/xxl/rutenix_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10424": true}}}
+                },
+                {
+                    "name": "10425",
+                    "label": "$shard.10425",
+                    "icon": "./resource/base/image/market/fragment/xxl/haniya_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10425": true}}}
+                },
+                {
+                    "name": "10426",
+                    "label": "$shard.10426",
+                    "icon": "./resource/base/image/market/fragment/xxl/souran_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10426": true}}}
+                },
+                {
+                    "name": "10427",
+                    "label": "$shard.10427",
+                    "icon": "./resource/base/image/market/fragment/xxl/duncan_charles_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10427": true}}}
+                },
+                {
+                    "name": "10428",
+                    "label": "$shard.10428",
+                    "icon": "./resource/base/image/market/fragment/xxl/ricano_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10428": true}}}
+                },
+                {
+                    "name": "10429",
+                    "label": "$shard.10429",
+                    "icon": "./resource/base/image/market/fragment/xxl/lin_yuzhan_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10429": true}}}
+                },
+                {
+                    "name": "10430",
+                    "label": "$shard.10430",
+                    "icon": "./resource/base/image/market/fragment/xxl/izuminosuke_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10430": true}}}
+                },
+                {
+                    "name": "10431",
+                    "label": "$shard.10431",
+                    "icon": "./resource/base/image/market/fragment/xxl/divine_blessing_suichong_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10431": true}}}
+                },
+                {
+                    "name": "10432",
+                    "label": "$shard.10432",
+                    "icon": "./resource/base/image/market/fragment/xxl/saeng_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10432": true}}}
+                },
+                {
+                    "name": "10433",
+                    "label": "$shard.10433",
+                    "icon": "./resource/base/image/market/fragment/xxl/watanabe_hitoha_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10433": true}}}
+                },
+                {
+                    "name": "10435",
+                    "label": "$shard.10435",
+                    "icon": "./resource/base/image/market/fragment/xxl/croklein_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10435": true}}}
+                },
+                {
+                    "name": "10436",
+                    "label": "$shard.10436",
+                    "icon": "./resource/base/image/market/fragment/xxl/moyru_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10436": true}}}
+                },
+                {
+                    "name": "10437",
+                    "label": "$shard.10437",
+                    "icon": "./resource/base/image/market/fragment/xxl/invisible_man_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10437": true}}}
+                },
+                {
+                    "name": "10438",
+                    "label": "$shard.10438",
+                    "icon": "./resource/base/image/market/fragment/xxl/wave_charger_dallawan_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10438": true}}}
+                },
+                {
+                    "name": "10439",
+                    "label": "$shard.10439",
+                    "icon": "./resource/base/image/market/fragment/xxl/xuying_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10439": true}}}
+                },
+                {
+                    "name": "10440",
+                    "label": "$shard.10440",
+                    "icon": "./resource/base/image/market/fragment/xxl/mengkui_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10440": true}}}
+                },
+                {
+                    "name": "10441",
+                    "label": "$shard.10441",
+                    "icon": "./resource/base/image/market/fragment/xxl/zetto_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10441": true}}}
+                },
+                {
+                    "name": "10442",
+                    "label": "$shard.10442",
+                    "icon": "./resource/base/image/market/fragment/xxl/oyamada_mataya_shard.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10442": true}}}
+                },
+                {
+                    "name": "10443",
+                    "label": "$shard.10443",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10443.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10443": true}}}
+                },
+                {
+                    "name": "10444",
+                    "label": "$shard.10444",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10444.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10444": true}}}
+                },
+                {
+                    "name": "10445",
+                    "label": "$shard.10445",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10445.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10445": true}}}
+                },
+                {
+                    "name": "10446",
+                    "label": "$shard.10446",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10446.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10446": true}}}
+                },
+                {
+                    "name": "10447",
+                    "label": "$shard.10447",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10447.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10447": true}}}
+                },
+                {
+                    "name": "10448",
+                    "label": "$shard.10448",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10448.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10448": true}}}
+                },
+                {
+                    "name": "10449",
+                    "label": "$shard.10449",
+                    "icon": "./resource/base/image/market/fragment/xxl/shard_10449.png",
+                    "pipeline_override": {"EssenceMarketConfig": {"attach": {"pick_shard_10449": true}}}
+                }
+            ]
+        },
+        "碎片保留量": {
+            "type": "input",
+            "label": "$option.shardReserve.label",
+            "description": "$option.shardReserve.description",
+            "inputs": [
+                {
+                    "name": "tickets",
+                    "label": "$input.shuffles.label",
+                    "default": "10",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,8})$",
+                    "pattern_msg": "$input.marketReserve.error"
+                },
+                {
+                    "name": "money",
+                    "label": "$input.essence.label",
+                    "default": "10000",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,8})$",
+                    "pattern_msg": "$input.marketReserve.error"
+                }
+            ],
+            "pipeline_override": {"EssenceMarketRefresh": {"attach": {"ticket_reserve": "{tickets}", "balance_reserve": "{money}"}}}
+        },
+        "每日市集保留量": {
+            "type": "input",
+            "label": "$option.dailyReserve.label",
+            "description": "$option.dailyReserve.description",
+            "inputs": [
+                {
+                    "name": "tickets",
+                    "label": "$input.catalogs.label",
+                    "default": "50",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,8})$",
+                    "pattern_msg": "$input.marketReserve.error"
+                },
+                {
+                    "name": "money",
+                    "label": "$input.diamonds.label",
+                    "default": "500",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,8})$",
+                    "pattern_msg": "$input.marketReserve.error"
+                }
+            ],
+            "pipeline_override": {"DailyMarketRefresh": {"attach": {"ticket_reserve": "{tickets}", "balance_reserve": "{money}"}}}
         },
         "工坊分类": {
             "type": "select",
@@ -918,11 +1447,11 @@
                 }
             ]
         },
-        "一键打工": {
+        "计算最优打工方案": {
             "type": "switch",
-            "label": "$option.quickSend.label",
-            "description": "$option.quickSend.description",
-            "default_case": "No",
+            "label": "$option.optimalWork.label",
+            "description": "$option.optimalWork.description",
+            "default_case": "Yes",
             "cases": [
                 {
                     "name": "No",
@@ -930,7 +1459,7 @@
                     "pipeline_override": {
                         "WorkAuto": {
                             "attach": {
-                                "quick": false
+                                "quick": true
                             }
                         },
                         "WorkAutoMatch": {
@@ -947,15 +1476,55 @@
                     "pipeline_override": {
                         "WorkAuto": {
                             "attach": {
-                                "quick": true
+                                "quick": false
                             }
                         },
                         "WorkAutoMatch": {
-                            "enabled": true
+                            "enabled": false
                         },
                         "WorkAutoConfirm": {
-                            "enabled": true
+                            "enabled": false
                         }
+                    }
+                }
+            ]
+        },
+        "试炼区域": {
+            "type": "select",
+            "label": "$option.trialRegion.label",
+            "description": "$option.trialRegion.description",
+            "default_case": "极限山岳",
+            "cases": [
+                {
+                    "name": "极限山岳",
+                    "label": "$game.mountain",
+                    "pipeline_override": {
+                        "TrialClimbPick": {"recognition": {"type": "And", "param": {"all_of": ["BattleTrialMountainOpen", "NavHome", "NavBack"], "box_index": 0}}},
+                        "TrialClimbSelected": {"recognition": {"type": "And", "param": {"all_of": ["TrialFloorMountain", "TrialClimbList"]}}}
+                    }
+                },
+                {
+                    "name": "地热峡谷",
+                    "label": "$game.fire",
+                    "pipeline_override": {
+                        "TrialClimbPick": {"recognition": {"type": "And", "param": {"all_of": ["BattleTrialFireOpen", "NavHome", "NavBack"], "box_index": 0}}},
+                        "TrialClimbSelected": {"recognition": {"type": "And", "param": {"all_of": ["TrialFloorFire", "TrialClimbList"]}}}
+                    }
+                },
+                {
+                    "name": "激流群岛",
+                    "label": "$game.water",
+                    "pipeline_override": {
+                        "TrialClimbPick": {"recognition": {"type": "And", "param": {"all_of": ["BattleTrialWaterOpen", "NavHome", "NavBack"], "box_index": 0}}},
+                        "TrialClimbSelected": {"recognition": {"type": "And", "param": {"all_of": ["TrialFloorWater", "TrialClimbList"]}}}
+                    }
+                },
+                {
+                    "name": "古树林地",
+                    "label": "$game.forest",
+                    "pipeline_override": {
+                        "TrialClimbPick": {"recognition": {"type": "And", "param": {"all_of": ["BattleTrialForestOpen", "NavHome", "NavBack"], "box_index": 0}}},
+                        "TrialClimbSelected": {"recognition": {"type": "And", "param": {"all_of": ["TrialFloorForest", "TrialClimbList"]}}}
                     }
                 }
             ]
@@ -1014,18 +1583,13 @@
                         },
                         "StoryPotionConfirm": {
                             "enabled": false
-                        },
-                        "StoryPotionContinueMain": {
-                            "enabled": false
-                        },
-                        "StoryPotionContinueEvent": {
-                            "enabled": false
                         }
                     }
                 },
                 {
                     "name": "Yes",
                     "label": "$case.yes",
+                    "option": ["体力药剂顺序"],
                     "pipeline_override": {
                         "StoryPotionMainOpen": {
                             "enabled": true
@@ -1035,13 +1599,39 @@
                         },
                         "StoryPotionConfirm": {
                             "enabled": true
-                        },
-                        "StoryPotionContinueMain": {
-                            "enabled": true
-                        },
-                        "StoryPotionContinueEvent": {
-                            "enabled": true
                         }
+                    }
+                }
+            ]
+        },
+        "体力药剂顺序": {
+            "type": "select",
+            "label": "$option.drinkOrder.label",
+            "description": "$option.drinkOrder.description",
+            "default_case": "小药优先",
+            "cases": [
+                {
+                    "name": "小药优先",
+                    "label": "$case.smallFirst",
+                    "pipeline_override": {
+                        "StoryPotionSelectSmall": {"enabled": true},
+                        "StoryPotionSelectLarge": {"enabled": false}
+                    }
+                },
+                {
+                    "name": "大药优先",
+                    "label": "$case.largeFirst",
+                    "pipeline_override": {
+                        "StoryPotionSelectSmall": {"enabled": false},
+                        "StoryPotionSelectLarge": {"enabled": true}
+                    }
+                },
+                {
+                    "name": "沿用当前选择",
+                    "label": "$case.keepDrink",
+                    "pipeline_override": {
+                        "StoryPotionSelectSmall": {"enabled": false},
+                        "StoryPotionSelectLarge": {"enabled": false}
                     }
                 }
             ]
@@ -1125,7 +1715,7 @@
                     "label": "$case.storyHard",
                     "pipeline_override": {
                         "StoryFarm": {
-                            "next": ["[JumpBack]TaskStartHome", "StoryFarmHard"],
+                            "next": ["GemDialog", "[JumpBack]TaskStartHome", "StoryFarmHard"],
                             "attach": {
                                 "hard": true
                             }
@@ -1586,8 +2176,25 @@
             "type": "select",
             "label": "$option.dispatchLimit.label",
             "description": "$option.dispatchLimit.description",
-            "default_case": "在岗 5 项",
+            "default_case": "打工列表上限的一半",
             "cases": [
+                {
+                    "name": "打工列表上限的一半",
+                    "label": "$case.jobs.half",
+                    "pipeline_override": {
+                        "WorkQuotaStart": {
+                            "enabled": true
+                        },
+                        "WorkDispatch": {
+                            "attach": {
+                                "limit": "half"
+                            }
+                        }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
+                },
                 {
                     "name": "在岗 1 项",
                     "label": "$case.send1",
@@ -1596,8 +2203,14 @@
                             "attach": {
                                 "limit": 1
                             }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
                         }
-                    }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
                 },
                 {
                     "name": "在岗 2 项",
@@ -1607,8 +2220,14 @@
                             "attach": {
                                 "limit": 2
                             }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
                         }
-                    }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
                 },
                 {
                     "name": "在岗 3 项",
@@ -1618,8 +2237,14 @@
                             "attach": {
                                 "limit": 3
                             }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
                         }
-                    }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
                 },
                 {
                     "name": "在岗 4 项",
@@ -1629,8 +2254,14 @@
                             "attach": {
                                 "limit": 4
                             }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
                         }
-                    }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
                 },
                 {
                     "name": "在岗 5 项",
@@ -1640,6 +2271,102 @@
                             "attach": {
                                 "limit": 5
                             }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
+                        }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
+                },
+                {
+                    "name": "在岗 6 项",
+                    "label": "$case.jobs.6",
+                    "pipeline_override": {
+                        "WorkDispatch": {
+                            "attach": {
+                                "limit": 6
+                            }
+                        },
+                        "WorkQuotaStart": {
+                            "enabled": false
+                        }
+                    },
+                    "option": [
+                        "计算最优打工方案"
+                    ]
+                },
+                {
+                    "name": "全打工",
+                    "label": "$case.jobs.all",
+                    "option": [
+                        "全打工一键派遣"
+                    ],
+                    "pipeline_override": {
+                        "WorkQuotaStart": {
+                            "enabled": false
+                        },
+                        "WorkDispatch": {
+                            "attach": {
+                                "limit": "all"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "全打工一键派遣": {
+            "type": "switch",
+            "label": "$option.quickSend.label",
+            "description": "$option.quickAll.description",
+            "default_case": "Yes",
+            "cases": [
+                {
+                    "name": "No",
+                    "label": "$case.no",
+                    "pipeline_override": {
+                        "WorkAuto": {
+                            "attach": {
+                                "quick": false
+                            }
+                        },
+                        "WorkAutoMatch": {
+                            "enabled": false
+                        },
+                        "WorkAutoConfirm": {
+                            "enabled": false
+                        }
+                    }
+                },
+                {
+                    "name": "Yes",
+                    "label": "$case.yes",
+                    "pipeline_override": {
+                        "WorkAuto": {
+                            "attach": {
+                                "quick": true
+                            }
+                        },
+                        "WorkAutoMatch": {
+                            "enabled": true
+                        },
+                        "WorkAutoConfirm": {
+                            "enabled": true
+                        },
+                        "WorkDispatch": {
+                            "next": [
+                                "WorkRefreshGem",
+                                "WorkAllIdle",
+                                "WorkAutoMatch"
+                            ]
+                        },
+                        "WorkAutoSent": {
+                            "next": [
+                                "WorkRefreshGem",
+                                "WorkAllIdle",
+                                "WorkAllPartial"
+                            ]
                         }
                     }
                 }

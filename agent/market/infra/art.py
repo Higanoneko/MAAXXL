@@ -15,6 +15,21 @@ class ArtMatch:
     box: tuple[int, int, int, int] = (0, 0, 0, 0)
 
 
+def art_variants(raw: np.ndarray, sizes) -> tuple[tuple[np.ndarray, np.ndarray], ...]:
+    """缩放后再以不透明像素裁框，保留与图标相同的彩色模板和掩膜。"""
+    if raw is None or raw.ndim != 3 or raw.shape[2] != 4:
+        raise ValueError("商品模板必须是 RGBA")
+    variants = []
+    for size in sorted(set(sizes)):
+        rgba = cv2.resize(raw, (size, size), interpolation=cv2.INTER_AREA)
+        yy, xx = np.where(rgba[:, :, 3] > 240)
+        if len(xx):
+            crop = rgba[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
+            mask = (crop[:, :, 3] > 240).astype(np.uint8) * 255
+            variants.append((crop[:, :, :3].copy(), mask))
+    return tuple(variants)
+
+
 def rank_templates(crop: np.ndarray, templates) -> ArtMatch:
     """同款多尺寸取最高分，再与其他款比较；透明区不参与分数。"""
     scores = []

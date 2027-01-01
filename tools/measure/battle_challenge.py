@@ -97,6 +97,11 @@ def read_frame(source: str) -> np.ndarray:
         return np.asarray(frame.convert("RGB"))
 
 
+def template_path(name):
+    folder = ROOT / "tests/fixtures/battle/image/battle" if name == "trial_stars" else FOLDER
+    return folder / f"{name}.png"
+
+
 def templates():
     for name, (source, (x, y, w, h)) in CROPS.items():
         yield name, read_frame(source)[y:y+h, x:x+w]
@@ -286,7 +291,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     images = dict(templates())
     for name, pixels in images.items():
-        path = FOLDER / f"{name}.png"
+        path = template_path(name)
         if args.write:
             Image.fromarray(pixels).save(path)
         with Image.open(path) as template:

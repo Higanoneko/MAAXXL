@@ -1,4 +1,4 @@
-"""市集类任务（每日市集 / 打工市集 / 精华市集）的 Agent 侧代码。
+"""市集类任务（每日市集 / 打工市集 / 精华市集 / 活动市集）的 Agent 侧代码。
 
 ## 为什么单独起一个包
 
@@ -23,6 +23,12 @@
 - **框架交互只出现在边界上**：`market/daily.py` 收 `Context` 与一帧图像，`market/actions.py`
   是 Custom 动作的实现；它们把框架的东西转成上面那些纯函数的输入，再把结论转回框架的
   返回结构。`agent/custom/` 只留注册用的薄壳。
-- 业务名词（商品名、名单、开关）只出现在 `market/rules.py` 与 `market/daily.py` 里，
-  `infra/` 只认「格子」「文本」「徽标」这些通用概念。
+- 每日、打工、精华市集复用 `daily.py` 的清单循环。`rules.py` 负责名单和优先级，
+  `checkout.py` 复核授权、报价和本单的提交节点。周商品规格在 `work.py`，
+  碎片档位、角色编号和图标在 `fragments.py`，保留量和扣券顺序在 `cycle.py`。
+- `wallet.py` 只读画面，`refresh.py` 对接刷新节点。清单和本轮授权都随任务结束失效。
+- 四种市集在 `market/common.json` 共用购买面板的稳定等待、取消和奖励收尾。
+  `panel.py` 负责多语标题匹配和碎片图标复核。
+- 活动市集用 `event_vision.py` 读取首两格币种、价签与面板，`event.py` 拼接整行并选择订单，
+  `event_actions.py` 负责与 Pipeline 交互。
 """

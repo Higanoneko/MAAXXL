@@ -11,11 +11,13 @@ from custom.action.rooms import RoomsRoute
 from custom.action.story import StoryRoute
 from custom.action.expedition import ExpeditionRecord
 from custom.action.dispatch import DispatchRoute
-from custom.action.quests import QuestRoute
 from custom.action.recovery import RecoverTransition
 from custom.action.sweep import SweepRoute
+from custom.action.stable import WaitStable
+from market.event_actions import EventMarketRoute
 
 from custom.action.market import (
+    MarketRefreshAction,
     DailyMarketHideSoldFixMark,
     DailyMarketMarkFailed,
     DailyMarketMaxVerify,
@@ -31,9 +33,11 @@ ACTIONS = {
     "Expedition.Record": ExpeditionRecord(),
     "Rooms.Route": RoomsRoute(),
     "Flow.Recover": RecoverTransition(),
+    WaitStable.name: WaitStable(),
     "Work.Route": DispatchRoute(),
-    "Quest.Route": QuestRoute(),
     "DailyMarket.PickAction": DailyMarketPickAction(),
+    "Market.Refresh": MarketRefreshAction(),
+    EventMarketRoute.name: EventMarketRoute(),
     "DailyMarket.HideSoldFixMark": DailyMarketHideSoldFixMark(),
     "DailyMarket.PanelGuard": DailyMarketPanelGuard(),
     "DailyMarket.MaxVerify": DailyMarketMaxVerify(),

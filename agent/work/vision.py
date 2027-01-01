@@ -9,24 +9,28 @@ from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from math import dist
-from pathlib import Path
 from typing import Literal
 
 import cv2
 import numpy as np
 
+from market.infra.art import art_variants, rank_templates
+from utils.images import read_image
+from utils.paths import IMAGE_DIR
+
 from . import readouts
 from .offers import Prize, Requirement, TeamInfo
 
 
-_ROOT = Path(__file__).resolve().parents[2]
-_PI_DIR = _ROOT if (_ROOT / "interface.json").is_file() else _ROOT / "assets"
-IMAGES = _PI_DIR / "resource/base/image"
 GOODS = {
-    "虹石": "diamond", "金铃铛": "gold_bell", "银铃铛": "silver_bell",
+    "虹石": "diamond", "金酒铃": "gold_bell", "银酒铃": "silver_bell",
     "特卖型录": "market_refresh_ticket", "观光工坊入场券": "coin_xp_chance_ticket",
     "培欲房卡": "play_card", "好宝宝贴纸": "work_credit",
+    "困难模式入场券": "hard_stage_ticket", "健身中心入场券": "gym_ticket",
 }
+# 征才广告使用已有透明图标，未把市集截图当成打工掉落实例。
+ART_GOODS = {"征才广告": "recruit_flyer"}
+ART_SIZES = {52: (72, 73), 46: (62, 64, 66)}
 Status = Literal["available", "running", "completed", "unknown"]
 ORANGE = ((226, 106, 16), (255, 155, 69))
 GRAY = ((115, 109, 109), (154, 150, 148))
@@ -61,9 +65,26 @@ class RowSample:
 
     def matches(self, other: RowSample) -> bool:
         # 同时限制单列和整段误差。实拍分布与跨页反例见 tools/measure/work_pages.py。
-        limits = ((0.8, 2.5), (0.6, 1.25), (1.5, 2.2))
-        return all(peak <= maximum and norm <= total
-                   for (peak, norm), (maximum, total) in zip(self.differences(other), limits))
+        return RowHint(self.title, self.colors, self.count).matches(other)
+
+
+@dataclass(frozen=True)
+class RowHint:
+    """折边只作下一行的辅助证据。缺数量时要求标题与图标在整表中联合唯一。"""
+
+    title: Vector
+    colors: Vector
+    count: Vector | None
+
+    def matches(self, other: RowSample) -> bool:
+        # 数量被底栏裁掉时，只校验另外两项。不能伪造缺失的数量或把它编入指纹。
+        return (vector_matches(self.title, other.title, 0.8, 2.5)
+                and vector_matches(self.colors, other.colors, 1.5, 2.2)
+                and (self.count is None or vector_matches(self.count, other.count, 0.6, 1.25)))
+
+
+def vector_matches(a: Vector, b: Vector, peak: float, total: float) -> bool:
+    return max(abs(x - y) for x, y in zip(a, b, strict=True)) <= peak and dist(a, b) <= total
 
 
 @dataclass(frozen=True)
@@ -80,10 +101,8 @@ class WorkRow:
 
 @lru_cache(maxsize=32)
 def _template(name: str, side: int = 0) -> np.ndarray:
-    path = IMAGES / (name + ".png")
-    image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise ValueError(f"模板损坏 {path}")
+    path = IMAGE_DIR / (name + ".png")
+    image = read_image(path)
     if side and image.shape[:2] != (side, side):
         image = cv2.resize(image, (side, side))
     image.flags.writeable = False
@@ -95,8 +114,21 @@ def _score(area: np.ndarray, name: str, side: int = 0) -> float:
     return 1.0 - float(scores.min())
 
 
+@lru_cache(maxsize=2)
+def _art_icons(side: int):
+    icons = []
+    for name, stem in ART_GOODS.items():
+        path = IMAGE_DIR / "market/items" / f"{stem}.png"
+        raw = read_image(path, cv2.IMREAD_UNCHANGED)
+        icons.append((name, art_variants(raw, ART_SIZES[side])))
+    return tuple(icons)
+
+
 def reward_scores(area: np.ndarray, side: int) -> dict[str, float]:
-    return {name: _score(area, "goods/" + file, side) for name, file in GOODS.items()}
+    scores = {name: _score(area, "goods/" + file, side) for name, file in GOODS.items()}
+    for name, variants in _art_icons(side):
+        scores[name] = rank_templates(area, ((name, variants),)).score
+    return scores
 
 
 def _reward(area: np.ndarray, side: int) -> str | None:
@@ -173,10 +205,29 @@ def _projection(area: np.ndarray, floor: int, scale: int) -> Vector:
     return tuple(columns.tolist())
 
 
+def _hint(row: np.ndarray) -> RowHint:
+    return RowHint(_projection(row[15:49, 260:600], 60, 150),
+                   tuple(row[34:95, 134:204].mean(axis=(0, 1)).tolist()),
+                   _projection(row[101:119, 121:217], 90, 120) if len(row) >= 119 else None)
+
+
 def _sample(row: np.ndarray) -> RowSample:
-    return RowSample(_projection(row[15:49, 260:600], 60, 150),
-                     _projection(row[101:119, 121:217], 90, 120),
-                     tuple(row[34:95, 134:204].mean(axis=(0, 1)).tolist()))
+    hint = _hint(row)
+    if hint.count is None:
+        raise ValueError("完整行缺少数量区")
+    return RowSample(hint.title, hint.count, hint.colors)
+
+
+def trailing_sample(image: np.ndarray, rows: tuple[WorkRow, ...]) -> RowHint | None:
+    """截断行仅用于判别跨页重叠。标题、奖励图标必须完整可见，永不生成点击框。"""
+    if not rows or not _valid(image):
+        return None
+    edges = row_edges(image)
+    if not edges or edges[-1] - rows[-1].top not in range(162, 167):
+        return None
+    top = edges[-1]
+    # 第 35 组可见完整的三项内容，第 37 组可见标题、图标，数量区域被遮挡。
+    return _hint(image[top:min(1160, top + 119)]) if top + 95 <= 1160 else None
 
 
 def read_rows(image: np.ndarray) -> tuple[WorkRow, ...]:
@@ -210,7 +261,7 @@ def reward_similarity(crop: np.ndarray, team_image: np.ndarray) -> float:
     if (not isinstance(crop, np.ndarray) or crop.shape != (52, 52, 3)
             or crop.dtype != np.uint8 or not _valid(team_image)):
         return 0.0
-    scores = cv2.matchTemplate(team_image[1074:1139, 205:281], cv2.resize(crop, (46, 46)),
+    scores = cv2.matchTemplate(team_image[1069:1139, 205:281], cv2.resize(crop, (46, 46)),
                                cv2.TM_SQDIFF_NORMED)
     return 1.0 - float(scores.min())
 
@@ -219,40 +270,47 @@ def matches_reward(crop: np.ndarray, team_image: np.ndarray) -> bool:
     return _team_page(team_image) and reward_similarity(crop, team_image) >= 0.90
 
 
-def bonus_areas(image: np.ndarray, *, extra: bool) -> tuple[int, ...]:
-    """逐槽测最大 RGB 连通块。限制在独立的两个色标区，不对图形轮廓做模板匹配。"""
-    values = []
-    for center in (96, 207, 317, 428, 539):
-        x = center + (19 if extra else 0)
-        mask = _mask(image[775:803, x - 9:x + 10], GREEN if extra else BASE_BONUS)
-        _, _, stats, _ = cv2.connectedComponentsWithStats(mask)
-        values.append(int(stats[1:, cv2.CC_STAT_AREA].max(initial=0)))
-    return tuple(values)
+def bonus_area(image: np.ndarray, x: int, y: int, *, extra: bool) -> int:
+    """以黄色槽的中心为基准，测两块固定间距的独立 RGB 连通区。"""
+    x += 19 if extra else 0
+    mask = _mask(image[y-14:y+14, x-9:x+10], GREEN if extra else BASE_BONUS)
+    _, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    return int(stats[1:, cv2.CC_STAT_AREA].max(initial=0))
 
 
-def _bonuses(image: np.ndarray, *, extra: bool) -> int | None:
-    areas = bonus_areas(image, extra=extra)
+def bonus_areas(image: np.ndarray, *, extra: bool, offset=0) -> tuple[int, ...]:
+    return tuple(bonus_area(image, x, 789 + offset, extra=extra) for x in (96, 207, 317, 428, 539))
+
+
+def _arrows(areas: tuple[int, ...]) -> frozenset[int] | None:
     if any(12 < size < 70 or size > 130 for size in areas):
         return None
-    return sum(size >= 70 for size in areas)
+    return frozenset(i for i, size in enumerate(areas) if size >= 70)
 
 
-def _members(image: np.ndarray) -> int | None:
+def occupied_slots(image: np.ndarray, base: tuple[int, ...], extra: tuple[int, ...],
+                   offset: int = 0) -> tuple[int, ...] | None:
     """确认每个槽位。仅图标消失、仅无加号、或空槽出现加成都不足以认定队伍。"""
-    button = image[1188:1234, 376:529]
-    plus = [_score(image[705:741, x-18:x+18], "work_dispatch/empty")
+    plus = [_score(image[705+offset:741+offset, x-18:x+18], "work_dispatch/empty")
             for x in (139, 249, 360, 471, 581)]
-    icons = [cv2.cvtColor(image[605:632, x-13:x+14], cv2.COLOR_BGR2HSV)
+    icons = [cv2.cvtColor(image[605+offset:632+offset, x-13:x+14], cv2.COLOR_BGR2HSV)
              for x in (100, 210, 321, 431, 542)]
-    total = 0
-    base = bonus_areas(image, extra=False)
-    extra = bonus_areas(image, extra=True)
+    slots = []
     for index, (score, icon) in enumerate(zip(plus, icons, strict=True)):
         occupied = np.count_nonzero(icon[:, :, 1] > 100) >= 180
         if score < 0.90 and occupied:
-            total += 1
+            slots.append(index)
         elif score <= 0.93 or occupied or max(base[index], extra[index]) > 12:
             return None
+    return tuple(slots)
+
+
+def _members(image: np.ndarray, base: tuple[int, ...], extra: tuple[int, ...]) -> int | None:
+    slots = occupied_slots(image, base, extra)
+    if slots is None:
+        return None
+    total = len(slots)
+    button = image[1188:1234, 376:529]
     if total == 0 and _count(button, GRAY) > 4600:
         return 0
     if total and _count(button, ORANGE) > 4600:
@@ -300,37 +358,42 @@ def condition_similarity(previous: np.ndarray, current: np.ndarray) -> float:
     return 1.0 - float(cv2.matchTemplate(previous, current, cv2.TM_SQDIFF_NORMED)[0, 0])
 
 
-def condition_scores(image: np.ndarray) -> dict[str, float]:
-    return {name: _score(image[920:975, 125:655], "work_dispatch/" + name)
-            for name in ("four", "fighter", "wood", "support", "disrupt")}
+def condition_scores(image: np.ndarray, offset=0) -> dict[str, float]:
+    return {name: _score(image[920+offset:975+offset, 125:655], "work_dispatch/" + name)
+            for name in ("four", "fighter", "wood", "support", "disrupt", "guard", "healer", "fire")}
 
 
-def condition_key(image: np.ndarray) -> str | None:
-    matched = [k for k, score in condition_scores(image).items() if score >= 0.93]
+def condition_key(image: np.ndarray, offset=0) -> str | None:
+    matched = [k for k, score in condition_scores(image, offset).items() if score >= 0.93]
     return matched[0] if len(matched) == 1 else None
 
 
-def _prizes(image: np.ndarray) -> tuple[Prize, ...]:
+def _prizes(image: np.ndarray, *, preview: bool) -> tuple[Prize, ...]:
     """仅计完整可见的格子。编队后按新的整行重读，概率变化不叠加。"""
     result = []
-    for i, x in enumerate(readouts.CENTERS):
+    # 派遣只核对固定格和主奖格。额外格和概率留给离线预览。
+    for i, x in enumerate(readouts.CENTERS if preview else readouts.CENTERS[:2]):
         strip, chance, amount = readouts.fields(image, i)
         grade = readouts.grade(strip)
         if i >= 2 and grade is None:
             break
-        icon = _reward(image[1074:1139, x-38:x+38], 46)
-        rate = readouts.classify("chance", chance)
+        icon = _reward(image[1069:1139, x-38:x+38], 46)
+        rate = readouts.classify("chance", chance) if preview else None
         number = readouts.classify("amount", amount)
         result.append(Prize(icon, grade, int(rate) if rate else None, int(number) if number else None))
     return tuple(result)
 
 
-def read_team(image: np.ndarray, read_condition=None) -> TeamInfo | None:
+def read_team(image: np.ndarray, read_condition=None, *, preview=True) -> TeamInfo | None:
     if not _team_page(image):
         return None
     condition = condition_key(image)
     matched, count = readouts.progress(image)
-    members = _members(image)
+    green = readouts.condition_color(image)
+    yellow, special = (bonus_areas(image, extra=flag) for flag in (False, True))
+    members = _members(image, yellow, special)
+    base = _arrows(yellow) if members else None
+    extra = _arrows(special) if members else None
     if (not condition or count is None or matched is None) and read_condition:
         supplement = read_condition(readouts.CONDITION_ROI)
         if supplement is not None:
@@ -340,15 +403,15 @@ def read_team(image: np.ndarray, read_condition=None) -> TeamInfo | None:
                 return None
             condition, count = need.kind, need.count
             if actual is not None and matched is None:
-                area = readouts.progress_area(image)
-                color = readouts.progress_color(area) if area is not None else None
-                if color is None or color == (actual >= count):
+                if green is None or green == (actual >= count):
                     matched = actual
     return TeamInfo(
         need=Requirement(condition, count),
         members=members,
-        base=_bonuses(image, extra=False) if members else None,
-        extra=_bonuses(image, extra=True) if members else None,
+        base=len(base) if base is not None else None,
+        extra=len(extra) if extra is not None else None,
+        paired=len(base & extra) if base is not None and extra is not None else None,
+        green=green,
         matched=matched,
-        prizes=_prizes(image),
+        prizes=_prizes(image, preview=preview),
     )

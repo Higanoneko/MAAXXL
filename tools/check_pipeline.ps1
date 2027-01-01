@@ -7,6 +7,8 @@ try {
     $env:npm_config_cache = Join-Path $PWD '.gate-npm-cache'
     $python = Join-Path $PWD '.venv/Scripts/python.exe'
 
+    & $python tools/clean_mpe.py
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     Write-Host '[1/5] Pipeline references'
     & $python tools/validate_refs.py assets/resource
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -27,13 +29,14 @@ try {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
     Write-Host '[4/5] pytest'
-    & $python -m pytest tests -q -p no:cacheprovider
+    $tests = if (Test-Path -LiteralPath 'DevDocs/evidence' -PathType Container) { 'tests' } else { '@tests/ci.txt' }
+    & $python -m pytest -q -p no:cacheprovider $tests
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
     Write-Host '[5/5] Project Interface'
-    & $python tools/pipeline_catalog.py --check
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     & $python tools/check_interface.py
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    & $python tools/pipeline_catalog.py --check
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 finally {

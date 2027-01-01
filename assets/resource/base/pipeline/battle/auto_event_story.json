@@ -24,9 +24,82 @@
             }
         },
         "timeout": 3000,
-        "next": ["ClickLatestAvailableEventLevel"],
+        "next": ["BattleEventOpenFight", "BattleEventOpenStory", "ClickLatestAvailableEventLevel"],
         "rate_limit": 250,
         "on_error": ["BattleEventNoVisibleNew"]
+    },
+    "BattleEventOpenFight": {
+        "desc": "循迹-2 未显示 NEW。只打开同一卡上有三颗灰星、亮色拳头和 10 体力的关卡，出击另核费用。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleEventLevelPage", "ProgressGrayStars",
+                    {
+                        "sub_name": "EventFight",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/event_fight.png"], "method": 10001, "threshold": 0.96,
+                                "roi": "ProgressGrayStars", "roi_offset": [-349, 8, 4, 71]
+                            }
+                        }
+                    },
+                    {
+                        "sub_name": "EventListTen",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/event_list_ten.png"], "method": 10001, "threshold": 0.97,
+                                "roi": "ProgressGrayStars", "roi_offset": [-12, 90, 17, 4]
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 15000,
+        "rate_limit": 250,
+        "action": {"type": "Click", "param": {"target_method": "Center", "target_offset": [239, 0, 0, 0]}},
+        "next": ["CheckIsBattle_Auto_Event_Story", "SkipEventStory", "StoryEventPrompt"]
+    },
+    "BattleEventFirstLock": {
+        "desc": "循迹列表中部第一枚锁。只用作相邻行的定位，不能单独决定点击。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": ["automation/locked_event_level.png"], "roi": [331, 220, 58, 870],
+                "threshold": 0.93, "order_by": "Vertical", "index": 0
+            }
+        },
+        "timeout": 10000
+    },
+    "BattleEventOpenStory": {
+        "desc": "无 NEW 时只点首个锁关正上方的亮书本。循迹-1 书本框 (146,240,83,91)，下一行锁框 (344,441,32,21)。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BattleEventLevelPage", "BattleEventFirstLock",
+                    {
+                        "sub_name": "EventOpenBook",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": ["battle/event_story_book.png"], "method": 10001, "threshold": 0.95,
+                                "roi": "BattleEventFirstLock", "roi_offset": [-203, -206, 61, 80]
+                            }
+                        }
+                    }
+                ],
+                "box_index": 2
+            }
+        },
+        "timeout": 20000,
+        "rate_limit": 250,
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "next": ["SkipEventStory", "StoryEventPrompt", "CheckIsBattle_Auto_Event_Story"]
     },
     "ClickLatestAvailableEventLevel": {
         "recognition": {
@@ -96,10 +169,6 @@
         "next": ["CheckHomepage_Template"],
         "desc": "仅复用公共导航，未知画面不盲按返回。"
     },
-    "RewardPopupClose_Auto_Event_Story": {
-        "timeout": 10000,
-        "next": ["[JumpBack]RewardPopupClose_Template", "CheckUnfinishedLevel_Event"]
-    },
     "SkipEventStory": {
         "recognition": {
             "type": "And",
@@ -108,7 +177,8 @@
                 "box_index": 0
             }
         },
-        "timeout": 12000,
+        "pre_wait_freezes": {"time": 500, "target": [625, 47, 91, 89], "rate_limit": 120, "timeout": 1800},
+        "timeout": 4000,
         "action": {
             "type": "Click",
             "param": {
@@ -118,6 +188,7 @@
         "rate_limit": 300,
         "next": [
             "StoryEventPrompt",
+            "[JumpBack]StoryRewardClose",
             "CheckBattleFinish_Auto_Event_Story",
             "CheckIsBattle_Auto_Event_Story",
             "CheckUnfinishedLevel_Event"
@@ -150,7 +221,7 @@
             "target": [180, 380, 360, 395],
             "timeout": 3200
         },
-        "next": ["CheckBattleFinish_Auto_Event_Story", "CheckIsBattle_Auto_Event_Story", "CheckUnfinishedLevel_Event", "SkipEventStory"],
+        "next": ["[JumpBack]StoryRewardClose", "CheckBattleFinish_Auto_Event_Story", "CheckIsBattle_Auto_Event_Story", "CheckUnfinishedLevel_Event", "SkipEventStory"],
         "desc": "确认后等待本模式的关卡列表、准备、结算或下一段剧情，不重复按确认。"
     },
     "StartBattle_Auto_Event_Story": {
@@ -208,7 +279,7 @@
                 "target_method": "Center"
             }
         },
-        "next": ["CheckUnfinishedLevel_Event"],
+        "next": ["CheckUnfinishedLevel_Event", "SkipEventStory", "StoryEventPrompt"],
         "desc": "按活动页出发文字命中框点击，换季无需替换插图。"
     },
     "NextLevel_Auto_Event_Story": {
@@ -238,6 +309,14 @@
             }
         },
         "timeout": 15000,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "Flow.WaitStable",
+                "custom_action_param": {"time": 1500, "target": [497, 1200, 28, 23], "threshold": 0.95, "method": 5, "rate_limit": 160, "timeout": 4700}
+            }
+        },
+        "anchor": {"StoryPotionResumeEvent": "StartBattle_Auto_Event_Story", "StoryPotionResumeMain": ""},
         "next": ["AdventureEventZero", "StoryPotionEventOpen", "AdventureEventLow", "StartBattle_Auto_Event_Story"]
     },
     "CheckBattleFinish_Auto_Event_Story": {

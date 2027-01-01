@@ -32,20 +32,18 @@ CROPS = {
     "sausage_counter": ("07-energy", (295, 993, 146, 64)),
     "sausage_empty": (LIVE / "08-dice-back.png", (415, 854, 124, 84)),
     "sausage_banner": (LIVE / "08-dice-back.png", (6, 1096, 110, 72)),
-    "sausage_power": (LIVE / "06-dice-closed.png", (215, 610, 83, 117)),
     "sausage_gain": (LIVE / "06-dice-closed.png", (225, 981, 52, 82)),
     "sausage_fixed": ("07-energy", (209, 1075, 72, 34)),
     "sausage_dice": ("07-energy", (426, 1075, 117, 34)),
     "gacha_title": ("12-summon", (8, 49, 64, 63)),
     "gacha_info": ("12-summon", (637, 162, 52, 52)),
-    # 只留常驻池头像和木门上半部的图案，排除背景字母和挂板下缘字样。
+    # 常驻池只留头像。跳过按钮只取右侧图标，文字复用 StorySkipLatin。
     "gacha_pool": ("12-summon", (329, 1048, 56, 75)),
     "gacha_single": ("12-summon", (115, 888, 48, 69)),
     "gacha_ticket": ("12-summon", (255, 909, 76, 28)),
     "gacha_ten": (RESULT, (517, 1116, 77, 29)),
     "gacha_ten_light": (REFRESH / "07-gacha-end.png", (517, 1116, 77, 29)),
-    "gacha_door": (REFRESH / "03-gacha-live.png", (63, 365, 100, 114)),
-    "gacha_wood": (REFRESH / "03-gacha-live.png", (264, 95, 183, 92)),
+    "gacha_skip": (REFRESH / "03-gacha-live.png", (82, 83, 20, 22)),
     "gacha_close_edge": (RESULT, (282, 1187, 30, 48)),
 }
 
@@ -142,6 +140,15 @@ def bonus_samples():
     ]
 
 
+def result_samples():
+    """普通掷骰与三同骰在同一条紫色奖励栏内显示体力，包含动画和失败重试帧。"""
+    return list(dict.fromkeys([
+        *samples(), *bonus_samples(),
+        *sorted(EVIDENCE_DIR.glob("**/*-Sausage*.png")),
+        *sorted((EVIDENCE_DIR / "sausage-triple-20270101").glob("*.png")),
+    ]))
+
+
 def measure_bonus():
     """两行普通柜台与三行月卡柜台共用两组数值、亮按钮和收摊判据。"""
     nodes = json.loads((BASE / "pipeline/rewards/energy_sausage.json").read_text(encoding="utf-8"))
@@ -156,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--bonus", action="store_true", help="复核普通及月卡柜台的按钮、数值和收摊状态")
+    parser.add_argument("--results", action="store_true", help="复核普通及三同骰翻倍的结果条和反例")
     parser.add_argument("--native", action="store_true", help="用离线控制器复核可操作状态及 Free 文案")
     parser.add_argument("images", type=Path, nargs="*")
     args = parser.parse_args()
@@ -164,7 +172,7 @@ def main():
         for row in measure_bonus():
             print(json.dumps(row, ensure_ascii=False))
         return
-    paths = args.images or (bonus_samples() if args.bonus else samples())
+    paths = args.images or (result_samples() if args.results else bonus_samples() if args.bonus else samples())
     if args.native:
         from tools.probe_pipeline import probe
         names = [
@@ -172,7 +180,7 @@ def main():
             "ClickGetEnergy", "RollSausageEnergy", "SausageResultReady", "SausageClosed",
             "SausageChoices", "SausageRewardClose",
             "GachaPageReady", "ClickFreeGacha",
-            "GachaTicketOnly", "GachaReveal", "CloseGachaResult", "GachaFreeText",
+            "GachaTicketOnly", "GachaSkipIcon", "StorySkipLatin", "GachaReveal", "CloseGachaResult", "GachaFreeText",
         ]
         for row in probe(names, paths):
             if row["hit"] or row["node"] == "GachaFreeText" and "summon" in row["image"]:
@@ -181,6 +189,12 @@ def main():
     nodes = {}
     for file in ("checkmail", "energy_sausage", "free_gacha"):
         nodes.update(json.loads((BASE / f"pipeline/rewards/{file}.json").read_text(encoding="utf-8")))
+    if args.results:
+        keys = ("SausageBolt", "SausageGain", "SausageGainBar")
+        for path in paths:
+            print(json.dumps({"image": path.relative_to(EVIDENCE_DIR).as_posix(),
+                              **measure(path, {key: nodes[key] for key in keys})}, ensure_ascii=False))
+        return
     print(json.dumps(mail_references(nodes)))
     for path in paths:
         print(json.dumps({"image": path.stem, **measure(path, nodes)}))
