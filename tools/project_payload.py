@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 import jsonc
 
@@ -44,7 +44,7 @@ def interface_for(source: dict, agent: dict, version: str | None = None) -> dict
     return {**source, "agent": agent, "version": version or source["version"]}
 
 
-def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = None) -> dict:
+def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = None, guide: bool = True) -> dict:
     assets = root / "assets"
     source = jsonc.loads((assets / "interface.json").read_text(encoding="utf-8"))
     pi = interface_for(source, agent, version)
@@ -72,5 +72,6 @@ def copy_project(root: Path, dest: Path, *, agent: dict, version: str | None = N
             shutil.copyfile(path, dest / rel)
     (dest / "interface.json").write_text(json.dumps(pi, ensure_ascii=False, separators=(",", ":")) + "\n",
                                          encoding="utf-8", newline="\n")
-    write_guide(dest, pi)
+    if guide:
+        write_guide(dest, pi)
     return pi

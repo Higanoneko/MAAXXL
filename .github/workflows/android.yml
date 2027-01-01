@@ -1,0 +1,281 @@
+name: Android APK
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK: 29.0.13113456
+  BUILD_TOOLS: 36.0.0
+  HOST_REV: 247c781b32d63bf0ed67c42ede9d21b3f2b2e14d
+  CV_REV: 40738fb16ceddb5fb3fea747585f7ce6abb0605b
+
+jobs:
+  # Standalone builds validate the project first. Release already supplies its checked framework inputs.
+  resource:
+    if: inputs.tag == ''
+    uses: ./.github/workflows/check.yml
+    with:
+      full_release: true
+
+  runtime:
+    name: Python · ${{ matrix.abi }}
+    needs: resource
+    if: >-
+      !cancelled() &&
+      (needs.resource.result == 'success' || (needs.resource.result == 'skipped' && inputs.tag != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      ABI: ${{ matrix.abi }}
+      WORK: ${{ github.workspace }}/native
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          TAG: ${{ inputs.tag || needs.resource.outputs.version }}
+        run: echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: Aliothmoon/MaaFwApp
+          ref: ${{ env.HOST_REV }}
+          path: host
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: opencv/opencv
+          ref: ${{ env.CV_REV }}
+          path: opencv
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+      - name: Restore the extension built for this exact ABI and recipe
+        uses: actions/cache@v5
+        id: cv
+        with:
+          path: ${{ env.WORK }}/${{ matrix.abi }}/cv2.so
+          key: android-cv-${{ matrix.abi }}-${{ env.NDK }}-${{ env.CV_REV }}-${{ hashFiles('tools/android/__init__.py', 'tools/android/build_cv.py', 'tools/android/opencv.patch', 'tools/release/vision.py') }}
+      - name: Prepare NDK, CMake and Ninja
+        if: steps.cv.outputs.cache-hit != 'true'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK"
+          python -m pip install cmake ninja
+      - name: Assemble CPython, project-matched MaaFW bindings, NumPy and OpenCV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install packaging
+          git -C opencv apply --whitespace=error "$PWD/tools/android/opencv.patch"
+          python -m tools.android.runtime --host host --source opencv --ndk "$ANDROID_HOME/ndk/$NDK" \
+            --inputs "$RUNNER_TEMP/framework" --work "$WORK" --abi "$ABI" --out "$RUNNER_TEMP/agent"
+          tar -C "$RUNNER_TEMP/agent" -czf "$RUNNER_TEMP/agent-$ABI.tar.gz" "$ABI"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/agent-${{ matrix.abi }}.tar.gz
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  build:
+    name: Assemble · ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    needs: runtime
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [arm64-v8a, x86_64, universal]
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TAG: ${{ needs.runtime.outputs.tag }}
+      BUILD_NDK_VERSION: 29.0.13113456
+      PI_PROFILE: ${{ github.workspace }}/tools/android/profile.yaml
+      MAAXXL_PAYLOAD: ${{ github.workspace }}/payload
+      MAAXXL_AGENT: ${{ github.workspace }}/agent-dist
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Aliothmoon/MaaFwApp
+          ref: ${{ env.HOST_REV }}
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: temurin
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: ${{ runner.temp }}/framework
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: agent-*.tar.gz
+          skip-decompress: true
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Assemble the mobile project and verify the SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C host apply --whitespace=error "$PWD/tools/android/maafwapp.patch"
+          mkdir -p "$MAAXXL_AGENT"
+          abis=("$VARIANT")
+          if [[ $VARIANT == universal ]]; then abis=(arm64-v8a x86_64); fi
+          for abi in "${abis[@]}"; do tar -xzf "$RUNNER_TEMP/agent-$abi.tar.gz" -C "$MAAXXL_AGENT"; done
+          python -m pip install -r tools/requirements.txt jsonschema
+          python -m tools.android.stage --host host --inputs "$RUNNER_TEMP/framework" --folder "$MAAXXL_PAYLOAD" \
+            --agent "$MAAXXL_AGENT" --tag "$TAG" --variant "$VARIANT"
+          python tools/validate_refs.py "$MAAXXL_PAYLOAD/resource"
+          python tools/validate_schema.py --schema-dir deps/tools --resource-dirs "$MAAXXL_PAYLOAD/resource" \
+            --interface-files "$MAAXXL_PAYLOAD/interface.json"
+      - name: Build unsigned APK with MaaFwApp
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" "cmake;3.22.1" "build-tools;$BUILD_TOOLS" "platforms;android-37"
+          export BUILD_VERSION_NAME="${TAG#v}"
+          BUILD_VERSION_CODE=$(git rev-list --count HEAD)
+          export BUILD_VERSION_CODE
+          cd host
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          if [[ $VARIANT != universal ]]; then
+            printf 'build.debugAbi=%s\nbuild.releaseAbi=%s\n' "$VARIANT" "$VARIANT" >> local.properties
+          fi
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 --stacktrace
+      - name: Verify unsigned payload before signing
+        run: |
+          set -euo pipefail
+          mkdir unsigned
+          files=(host/app/build/outputs/apk/release/*.apk)
+          [[ ${#files[@]} == 1 ]]
+          cp "${files[0]}" "unsigned/MAAXXL-android-$VARIANT-$TAG.apk"
+          python -m tools.android.verify unsigned "$TAG" "$VARIANT" --build "$RUNNER_TEMP/framework" \
+            --tools "$ANDROID_HOME/build-tools/$BUILD_TOOLS" --unsigned
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-${{ matrix.variant }}
+          path: unsigned/*.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  sign:
+    name: Sign and verify Android
+    if: >-
+      github.repository == 'Higanoneko/MAAXXL' &&
+      (github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && github.ref_name == needs.runtime.outputs.tag))
+    needs: [runtime, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ needs.runtime.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: unsigned-*
+          path: unsigned
+          merge-multiple: true
+      - name: Set up the runner's Android signing tools
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$BUILD_TOOLS"
+          fi
+      - name: Sign on a clean runner without project or upstream code
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/maaxxl.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          bin="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          mkdir signed
+          for abi in arm64-v8a x86_64 universal; do
+            file="MAAXXL-android-$abi-$TAG.apk"
+            "$bin/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias maaxxl \
+              --ks-pass env:PASSWORD --v4-signing-enabled false --out "signed/$file" "unsigned/$file"
+            "$bin/apksigner" verify --verbose --print-certs "signed/$file"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          path: signed/MAAXXL-android-arm64-v8a-${{ env.TAG }}.apk
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          path: signed/MAAXXL-android-x86_64-${{ env.TAG }}.apk
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          path: signed/MAAXXL-android-universal-${{ env.TAG }}.apk
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  smoke:
+    name: Install and start x86_64 APK
+    needs: [runtime, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      TAG: ${{ needs.runtime.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: MAAXXL-android-x86_64-${{ env.TAG }}.apk
+          path: signed
+          skip-decompress: true
+      - name: Allow this runner to use hardware virtualization
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Start the signed application and test the embedded Agent without a game
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash tools/android/smoke.sh

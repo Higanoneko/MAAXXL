@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import hashlib
-from importlib import metadata
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass
+from importlib import metadata
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 try:
@@ -68,7 +68,7 @@ def latest(rows: list[dict]) -> Release:
 def upstream() -> Release:
     endpoint = f"repos/{REPO}/releases?per_page=30"
     if shutil.which("gh"):
-        result = subprocess.run(["gh", "api", endpoint], stdout=subprocess.PIPE, timeout=90)
+        result = subprocess.run(["gh", "api", endpoint], stdout=subprocess.PIPE, timeout=90, check=False)
         if result.returncode == 0:
             return latest(json.loads(result.stdout))
     request = Request(f"https://api.github.com/{endpoint}", headers={"User-Agent": "MAAXXL-build"})
@@ -147,10 +147,8 @@ def load_build(folder: Path) -> Release:
     return release
 
 
-def stage_sdk(release: Release, os_name: str, arch: str, dest: Path, cache: Path) -> None:
-    """只展开本次发布的运行文件及 Schema，保留 Linux 和 macOS 的可执行位。"""
-    import zipfile
-
+def download_sdk(release: Release, os_name: str, arch: str, cache: Path) -> Path:
+    """桌面安装器与 Android 宿主共享同一份校验后的 SDK。"""
     name = release.archive(os_name, arch)
     cache.mkdir(parents=True, exist_ok=True)
     archive = cache / name
@@ -159,6 +157,15 @@ def stage_sdk(release: Release, os_name: str, arch: str, dest: Path, cache: Path
                         "--pattern", name, "--dir", str(cache)], check=True)
     if digest(archive) != release.digests[name]:
         raise ValueError(f"{name} 与上游 SHA-256 不符")
+    return archive
+
+
+def stage_sdk(release: Release, os_name: str, arch: str, dest: Path, cache: Path) -> None:
+    """只展开本次发布的运行文件及 Schema，保留 Linux 和 macOS 的可执行位。"""
+    import zipfile
+
+    archive = download_sdk(release, os_name, arch, cache)
+    name = archive.name
     dest.mkdir(parents=True, exist_ok=False)
     with zipfile.ZipFile(archive) as bundle:
         for entry in bundle.infolist():

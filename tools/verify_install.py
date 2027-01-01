@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 
 def handshake(folder: Path, pi: dict, *, mxu: bool = False) -> None:
@@ -44,7 +44,8 @@ def handshake(folder: Path, pi: dict, *, mxu: bool = False) -> None:
     cmd = [str((folder / program).resolve()) if mxu else program, *pi["agent"]["child_args"], client.identifier]
     # 独立子进程自行解析原生库路径。MXU 走启动脚本，MFA 使用 uv 锁定的 wheel。
     env = os.environ.copy()
-    env.pop("MAAFW_BINARY_PATH", None)
+    if program != "python3":  # Android 宿主和 Agent 共享 APK 内的原生库。
+        env.pop("MAAFW_BINARY_PATH", None)
     process = subprocess.Popen(cmd, cwd=folder, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         if not client.connect() or not client.connected:
