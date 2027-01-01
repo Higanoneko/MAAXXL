@@ -6,13 +6,18 @@ on:
       tag:
         type: string
         required: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  NDK: 29.0.13113456
+  NDK: 30.0.16248370
   BUILD_TOOLS: 36.0.0
   HOST_REV: 247c781b32d63bf0ed67c42ede9d21b3f2b2e14d
   CV_REV: 40738fb16ceddb5fb3fea747585f7ce6abb0605b
@@ -79,6 +84,7 @@ jobs:
         if: steps.cv.outputs.cache-hit != 'true'
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK"
+          test -f "$ANDROID_HOME/ndk/$NDK/build/cmake/android.toolchain.cmake"
           python -m pip install cmake ninja
       - name: Assemble CPython, project-matched MaaFW bindings, NumPy and OpenCV
         env:
@@ -110,7 +116,6 @@ jobs:
     env:
       VARIANT: ${{ matrix.variant }}
       TAG: ${{ needs.runtime.outputs.tag }}
-      BUILD_NDK_VERSION: 29.0.13113456
       PI_PROFILE: ${{ github.workspace }}/tools/android/profile.yaml
       MAAXXL_PAYLOAD: ${{ github.workspace }}/payload
       MAAXXL_AGENT: ${{ github.workspace }}/agent-dist
@@ -163,6 +168,7 @@ jobs:
         run: |
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" "cmake;3.22.1" "build-tools;$BUILD_TOOLS" "platforms;android-37"
+          export BUILD_NDK_VERSION="$NDK"
           export BUILD_VERSION_NAME="${TAG#v}"
           BUILD_VERSION_CODE=$(git rev-list --count HEAD)
           export BUILD_VERSION_CODE
@@ -270,7 +276,9 @@ jobs:
           path: signed
           skip-decompress: true
       - name: Allow this runner to use hardware virtualization
-        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
       - name: Start the signed application and test the embedded Agent without a game
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
