@@ -6,7 +6,7 @@
 
 **《XXL WOOFIA》非官方日常助手**
 
-用 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 识别游戏画面，通过 Android ADB 完成日常、打工排班、市集购物与推图。
+用 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 识别游戏画面，通过桌面 ADB 或 Android 原生控制器完成日常、打工排班、市集购物与推图。
 
 [**下载发行包**](https://github.com/Higanoneko/MAAXXL/releases) · [使用说明](docs/zh_cn/usage.md) · [任务清单](docs/zh_cn/tasks.md) · [开发指南](docs/zh_cn/development.md) · [问题反馈](https://github.com/Higanoneko/MAAXXL/issues/new/choose)
 
@@ -22,14 +22,16 @@
 
 ## 快速开始
 
+**Android 直接安装 APK**　[ARM64 手机](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-arm64-v8a-v1.0.0.apk) · [x86_64 模拟器](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-x86_64-v1.0.0.apk) · [通用版](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-universal-v1.0.0.apk)。手机通常选 ARM64。仅支持 64 位，后台虚拟屏需要 Android 10 或更高版本。在应用内连接 Shizuku 或使用已有的 root 授权，选 720 × 1280 或 1080 × 1920。已内置识别模型、Python 和 Agent。
+
 **Windows x64 推荐使用 MXU。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 选择以 `-MXU.zip` 结尾的包，例如 [MAAXXL-win-x86_64-v1.0.0-MXU.zip](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-win-x86_64-v1.0.0-MXU.zip)。完整解压到新目录，进入 `MAAXXL` 文件夹运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-1. 打开《XXL WOOFIA》官服，核对账号。模拟器使用 **9∶16 竖屏**，推荐 1080 × 1920，开启 ADB。
-2. 启动 MAAXXL，按引导选择设备。也可以点「跳过」后自行设置。多开时请核对实例，同一实例只运行一个控制器。
+1. 打开《XXL WOOFIA》官服，核对账号。使用桌面版时，模拟器设置为 **9∶16 竖屏**，推荐 1080 × 1920，开启 ADB。
+2. 桌面端选择 ADB 设备。MXU 可点「跳过」后自行设置。Android 端确认后台服务已连接。多开时请核对实例，同一实例只运行一个控制器。
 3. 第一次先到游戏主页，单独运行「领取邮件」。确认识别正常后再选预设，检查每项任务的勾选状态和资源消耗。
 
 > [!WARNING]
-> **「日常」和「日常Lite」都会刷活动、购物和捐赠，可能消耗虹石、体力、票券与许愿星。** 两者默认关闭游戏和当前模拟器。要保留模拟器，请在队尾「关闭游戏」中取消「关闭模拟器」。
+> **「日常」和「日常Lite」都会刷活动、购物和捐赠，可能消耗虹石、体力、票券与许愿星。** Android 版队尾只关闭游戏。桌面版默认还会尝试关闭当前模拟器，想保留时请取消队尾的「关闭模拟器」。
 >
 > 每日市集只想领免费商品时，请同时关闭「购买金币商品」和「购买打折商品」。连续刷新即使没找到目标也会用券，请先检查[市集保留量](docs/zh_cn/markets.md)。
 
@@ -38,8 +40,10 @@
 
 | 发行包 | 使用方式 |
 | --- | --- |
+| MXU（Windows ARM64、Linux、macOS） | 选对应系统和架构的 `-MXU.zip`，安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，首次启动 Agent 需要联网。进入 `MAAXXL` 目录运行 `MAAXXL.exe` 或 `./MAAXXL`。Windows 11 ARM 需要 WebView2 和 x64 兼容支持，Linux 需要 WebKitGTK 4.1 和 GTK 3。macOS 版未做 Apple 公证 |
 | MFA（Windows、Linux、macOS） | 选择系统和 CPU 架构匹配的 `-MFA.zip`，例如 `MAAXXL-win-x86_64-v1.0.0-MFA.zip`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
-| Android 集成包 | 提供原生库与资源，需要能运行 Python Agent 的宿主，无法直接作为 APK 安装 |
+
+桌面端两种客户端均有 `x86_64`（Intel / AMD）和 `aarch64`（ARM64 / Apple 芯片）构建。Android 的 `universal` 包含 `arm64-v8a` 和 `x86_64` 两种架构。
 
 在 Windows 上，打开下载目录中的 PowerShell，运行以下命令。将输出的哈希值与发行附件 `SHA256SUMS` 中同名文件的值对照。
 
@@ -47,7 +51,7 @@
 Get-FileHash .\MAAXXL-win-x86_64-v1.0.0-MXU.zip -Algorithm SHA256
 ```
 
-MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
+Android 版使用 `io.github.higanoneko.maaxxl`，可在设置里检查 GitHub 版本，更新时安装同一签名的 APK。桌面端目前手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
 
 </details>
 
@@ -89,12 +93,13 @@ MAAXXL 目前需要手动更新。先备份 `config` 和 `userdata`，从 [Relea
 
 请从[开发指南](docs/zh_cn/development.md)开始。全新克隆可以直接使用公开样本完成[离线检查](docs/zh_cn/development.md#无设备检查)。贡献代码时请说明改动影响的任务、默认值和验证范围。
 
-[持续集成](.github/workflows/check.yml) · [Windows MXU 构建](.github/workflows/mxu.yml) · [发行流程](.github/workflows/release.yml)
+[持续集成](.github/workflows/check.yml) · [MXU 构建](.github/workflows/mxu.yml) · [Android APK](.github/workflows/android.yml) · [发行流程](.github/workflows/release.yml)
 
 ## 鸣谢
 
 - [MaaFramework](https://github.com/MaaXYZ/MaaFramework)、[MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets) 与 [MaaPracticeBoilerplate](https://github.com/MaaXYZ/MaaPracticeBoilerplate) 提供自动化框架、OCR 模型和项目模板。
 - [MXU](https://github.com/MaaXYZ/MXU) 与 [MFA（MFAAvalonia）](https://github.com/MaaXYZ/MFAAvalonia) 提供桌面客户端。
+- [MaaFwApp](https://github.com/Aliothmoon/MaaFwApp) 和 [MaaAgentCoreAndroid](https://github.com/Aliothmoon/MaaAgentCoreAndroid) 提供 Android 宿主与 Python 运行环境。
 - [M9A](https://github.com/MAA1999/M9A) 为本项目的构建流程和文档组织提供了参考。感谢提供反馈、复现步骤和测试记录的玩家。
 
 ## 许可与声明

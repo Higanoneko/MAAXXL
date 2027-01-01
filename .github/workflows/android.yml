@@ -108,6 +108,7 @@ jobs:
     name: Assemble · ${{ matrix.variant }}
     runs-on: ubuntu-24.04
     needs: runtime
+    if: "!cancelled() && needs.runtime.result == 'success'"
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -158,7 +159,7 @@ jobs:
           abis=("$VARIANT")
           if [[ $VARIANT == universal ]]; then abis=(arm64-v8a x86_64); fi
           for abi in "${abis[@]}"; do tar -xzf "$RUNNER_TEMP/agent-$abi.tar.gz" -C "$MAAXXL_AGENT"; done
-          python -m pip install -r tools/requirements.txt jsonschema
+          python -m pip install -r tools/requirements.txt jsonschema pillow
           python -m tools.android.stage --host host --inputs "$RUNNER_TEMP/framework" --folder "$MAAXXL_PAYLOAD" \
             --agent "$MAAXXL_AGENT" --tag "$TAG" --variant "$VARIANT"
           python tools/validate_refs.py "$MAAXXL_PAYLOAD/resource"
@@ -199,6 +200,7 @@ jobs:
   sign:
     name: Sign and verify Android
     if: >-
+      !cancelled() && needs.build.result == 'success' &&
       github.repository == 'Higanoneko/MAAXXL' &&
       (github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && github.ref_name == needs.runtime.outputs.tag))
     needs: [runtime, build]
@@ -262,6 +264,7 @@ jobs:
   smoke:
     name: Install and start x86_64 APK
     needs: [runtime, sign]
+    if: "!cancelled() && needs.sign.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     env:

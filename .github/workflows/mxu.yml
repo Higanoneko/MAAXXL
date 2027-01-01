@@ -9,6 +9,9 @@ on:
       framework:
         type: string
         required: true
+      all_platforms:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -101,6 +104,128 @@ jobs:
           node tools/check_package_guide.mjs dist/MAAXXL "$env:RUNNER_TEMP/guide"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tools/check_mxu_panel.mjs .gate-mxu dist/MAAXXL "$env:RUNNER_TEMP/panel"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*-MXU.zip
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  desktop:
+    name: ${{ matrix.platform }} · ${{ matrix.arch }}
+    if: inputs.all_platforms
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: win, arch: aarch64, runner: windows-latest }
+          - { platform: linux, arch: x86_64, runner: ubuntu-24.04 }
+          - { platform: linux, arch: aarch64, runner: ubuntu-24.04-arm }
+          - { platform: macos, arch: x86_64, runner: macos-15-intel }
+          - { platform: macos, arch: aarch64, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag }}
+      MAAFW_VERSION: ${{ inputs.framework }}
+      PLATFORM: ${{ matrix.platform }}
+      ARCH: ${{ matrix.arch }}
+      PYTHONUTF8: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out OCR models with LF text files
+        run: git -c core.autocrlf=false submodule update --init assets/MaaCommonAssets
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: framework-inputs
+          path: .gate-framework
+      - name: Read the same pinned client revision used for Windows x86_64
+        id: client
+        run: python -c "from tools.release import client; print('revision=' + client.COMMIT)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: .gate-client
+          key: mxu-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('tools/release/client.py', 'tools/release/mxu.patch') }}
+      - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: MaaXYZ/MXU
+          ref: ${{ steps.client.outputs.revision }}
+          path: .gate-mxu
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v7
+        if: steps.cache.outputs.cache-hit != 'true' || runner.os == 'Windows'
+        with:
+          node-version: 24
+      - name: Install the Windows resource editor
+        if: runner.os == 'Windows'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install pillow
+      - name: Build MXU with the same customizations on every platform
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          args=()
+          case "$PLATFORM" in
+            win)
+              rustup target add aarch64-pc-windows-msvc
+              args+=(--target aarch64-pc-windows-msvc)
+              ;;
+            linux)
+              sudo apt-get update
+              sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+              ;;
+          esac
+          python -m tools.release.client .gate-mxu .gate-client "${args[@]}"
+          if [[ $PLATFORM == macos ]]; then
+            codesign --force --sign - --identifier io.github.higanoneko.maaxxl .gate-client/mxu
+            codesign --verify .gate-client/mxu
+          fi
+      - name: Assemble MXU with the verified native SDK and locked Python Agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r tools/requirements.txt
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          export SOURCE_DATE_EPOCH
+          python tools/install.py "$TAG" "$PLATFORM" "$ARCH" --client MXU \
+            --build .gate-framework --frontend .gate-client --framework "$MAAFW_VERSION" --archive-dir dist
+          python -m zipfile -t "dist/MAAXXL-$PLATFORM-$ARCH-$TAG-MXU.zip"
+      - uses: astral-sh/setup-uv@v10.2.0
+        if: runner.os != 'Windows'
+        with:
+          enable-cache: true
+          cache-dependency-glob: .gate-framework/uv.lock
+      - name: Check dynamic libraries and run the packaged Agent on its native CPU
+        if: runner.os != 'Windows'
+        run: |
+          set -euo pipefail
+          test -x install/MAAXXL
+          if [[ $PLATFORM == linux ]]; then
+            ldd install/MAAXXL
+          else
+            otool -L install/MAAXXL
+            codesign --verify install/MAAXXL
+          fi
+          python tools/verify_install.py install
       - uses: actions/upload-artifact@v7
         with:
           path: dist/*-MXU.zip

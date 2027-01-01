@@ -1,20 +1,20 @@
 """发布包组装与原生依赖。仅供构建机使用。"""
 
-from collections.abc import Iterable
-from dataclasses import dataclass
 import os
-from pathlib import Path, PurePosixPath
 import re
 import time
-from typing import Literal
 import zipfile
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Literal
 
 VERSION = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.+_-]+)?")
 
 
 @dataclass(frozen=True)
 class Target:
-    """客户端是发行包身份的一部分。Android 只带 SDK、资源与 Agent。"""
+    """桌面发行包按客户端区分。无客户端的 Android SDK 目录仅供开发。"""
 
     platform: str
     arch: str
@@ -23,10 +23,20 @@ class Target:
     @property
     def launcher(self) -> str | None:
         if self.client == "MXU":
-            return "MAAXXL.exe"
+            return "MAAXXL.exe" if self.platform == "win" else "MAAXXL"
         if self.client == "MFA":
             return "MFAAvalonia.exe" if self.platform == "win" else "MFAAvalonia"
         return None
+
+    @property
+    def native_dir(self) -> str:
+        if self.client == "MXU":
+            return "maafw"
+        if self.client == "MFA":
+            os_name = "osx" if self.platform == "macos" else self.platform
+            cpu = {"aarch64": "arm64", "x86_64": "x64"}[self.arch]
+            return f"runtimes/{os_name}-{cpu}/native"
+        return "."
 
     def archive_name(self, version: str | None = None) -> str:
         if version is not None and not VERSION.fullmatch(version):
@@ -41,8 +51,12 @@ class Target:
 MXU = Target("win", "x86_64", "MXU")
 
 
-def install_target(platform: str, arch: str) -> Target:
-    return Target(platform, arch, None if platform == "android" else "MFA")
+def install_target(platform: str, arch: str, client: Literal["MFA", "MXU"] = "MFA") -> Target:
+    if platform == "android":
+        if client == "MXU":
+            raise ValueError("Android 安装包使用 MaaFwApp")
+        return Target(platform, arch, None)
+    return Target(platform, arch, client)
 
 
 def _zip_timestamp() -> tuple[int, ...] | None:

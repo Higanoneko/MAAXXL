@@ -1,10 +1,10 @@
 """从固定的 MXU 源码构建带正式引导的客户端。"""
 
-from pathlib import Path
+import argparse
 import os
 import shutil
 import subprocess
-
+from pathlib import Path
 
 REPO = "MaaXYZ/MXU"
 TAG = "v2.5.3"
@@ -14,7 +14,11 @@ FILES = ("mxu.exe", "MXU-LICENSE")
 INPUTS = (Path(__file__), PATCH)
 
 
-def build(source: Path, output: Path) -> None:
+def build(source: Path, output: Path, *, target: str | None = None) -> None:
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+    if revision != COMMIT:
+        raise ValueError(f"MXU 源码版本不符 {revision}")
+    output.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "apply", "--whitespace=error", PATCH.resolve()], cwd=source, check=True)
     env = dict(os.environ, HUSKY="0", CI="true", CARGO_PROFILE_RELEASE_DEBUG="false",
                CARGO_PROFILE_RELEASE_STRIP="symbols", CARGO_PROFILE_RELEASE_OPT_LEVEL="s",
@@ -31,8 +35,23 @@ def build(source: Path, output: Path) -> None:
     if env.get("MAAXXL_CHECK_ONBOARDING") == "1":
         test = Path(__file__).resolve().parents[2] / "tests/release/onboarding.mjs"
         subprocess.run(["node", test, source], env=env, check=True, timeout=180)
-    subprocess.run(["cargo", "build", "--release", "--manifest-path", "src-tauri/Cargo.toml",
-                    "--locked", "--bin", "mxu", "--features", "tauri/custom-protocol"],
-                   cwd=source, env=env, check=True)
-    shutil.copyfile(source.parent / "target/release/mxu.exe", output / "mxu.exe")
+    cargo = ["cargo", "build", "--release", "--manifest-path", "src-tauri/Cargo.toml",
+             "--locked", "--bin", "mxu", "--features", "tauri/custom-protocol"]
+    binaries = Path(env["CARGO_TARGET_DIR"])
+    if target:
+        cargo.extend(["--target", target])
+        binaries /= target
+    subprocess.run(cargo, cwd=source, env=env, check=True)
+    windows = "windows" in target if target else os.name == "nt"
+    name = "mxu.exe" if windows else "mxu"
+    shutil.copy2(binaries / "release" / name, output / name)
     shutil.copyfile(source / "LICENSE", output / "MXU-LICENSE")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("source", type=Path)
+    cli.add_argument("output", type=Path)
+    cli.add_argument("--target", choices=["aarch64-pc-windows-msvc"])
+    args = cli.parse_args()
+    build(args.source.resolve(), args.output.resolve(), target=args.target)

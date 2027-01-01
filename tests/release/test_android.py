@@ -18,6 +18,7 @@ def test_android_uses_only_the_terminal_native_stop_app():
     pi = jsonc.loads((ROOT / "assets/interface.json").read_text(encoding="utf8"))
     original = deepcopy(pi)
     mobile = mobile_interface(pi)
+    assert mobile["github"] == "https://github.com/Higanoneko/MAAXXL" and not mobile.get("mirrorchyan_rid")
     assert original == pi and mobile["agent"] == AGENT and "uv" not in str(AGENT)
     assert [t["name"] for t in mobile["task"]] == [t["name"] for t in pi["task"]]
     end, = (t for t in mobile["task"] if t["entry"] == END)

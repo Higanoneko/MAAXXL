@@ -42,7 +42,7 @@ def handshake(folder: Path, pi: dict, *, mxu: bool = False) -> None:
         raise RuntimeError("AgentClient 无法初始化")
     program = pi["agent"]["child_exec"]
     cmd = [str((folder / program).resolve()) if mxu else program, *pi["agent"]["child_args"], client.identifier]
-    # 独立子进程自行解析原生库路径。MXU 走启动脚本，MFA 使用 uv 锁定的 wheel。
+    # 独立子进程自行解析原生库路径。自包含包走启动脚本，其他桌面包使用 uv 锁定的 wheel。
     env = os.environ.copy()
     if program != "python3":  # Android 宿主和 Agent 共享 APK 内的原生库。
         env.pop("MAAFW_BINARY_PATH", None)
@@ -82,7 +82,9 @@ def main() -> None:
     if (agent["child_exec"] != "uv" or flags[:5] != ["run", "--locked", "--no-dev", "--project", "."]
             or flags[-2:] != ["python", "agent/main.py"]):
         raise RuntimeError("仅支持本项目的通用安装包")
-    native, = (folder / "runtimes").glob("*/native")
+    native = folder / "maafw"
+    if not native.is_dir():
+        native, = (folder / "runtimes").glob("*/native")
     with tempfile.TemporaryDirectory(prefix="maaxxl-runtime-") as tmp:
         env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(Path(tmp) / "env"),
                    PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", MAAFW_BINARY_PATH=str(native.resolve()))

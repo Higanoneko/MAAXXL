@@ -115,11 +115,17 @@ def write_install_readme(folder: Path, platform: str, version: str) -> None:
         launch = ("此包用于已有 Android 宿主的集成，不能直接当 APK 安装。"
                   "请由宿主加载 [interface.json](interface.json)，并为 Python Agent 提供兼容运行环境。")
     else:
-        exe = "MFAAvalonia.exe" if platform == "win" else "./MFAAvalonia"
+        mxu = (folder / "MXU-LICENSE").is_file()
+        name = "MAAXXL" if mxu else "MFAAvalonia"
+        exe = f"{name}.exe" if platform == "win" else f"./{name}"
         bundled = (folder / exe).is_file()
-        edition = "MFA" if bundled else "PI V2 资源"
+        edition = ("MXU" if mxu else "MFA") if bundled else "PI V2 资源"
         client = f"启动 `{exe}`" if bundled else "使用已安装的 PI V2 客户端"
         runtime = desktop_runtime(folder, platform) if bundled else ""
+        if mxu:
+            runtime = {"win": "需要 WebView2 和 Windows 11 ARM 的 x64 兼容支持。",
+                       "linux": "需要 WebKitGTK 4.1 及 GTK 3。",
+                       "macos": "使用终端从解压目录启动。"}[platform]
         launch = (f"{runtime}安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，确保客户端能从 PATH 找到它。"
                   f"首次运行 Agent 需要联网下载依赖。{client}，选择本目录的 [interface.json](interface.json) 和设备。XXL 仅有官服。")
     guide = f"""# MAAXXL {version} · {edition}

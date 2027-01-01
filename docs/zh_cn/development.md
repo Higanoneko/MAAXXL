@@ -1,6 +1,6 @@
 # 开发指南
 
-MAAXXL 使用 MaaFramework ProjectInterface V2。游戏包名为 `com.nightfun.xxlwoofia`，当前支持官服、Android ADB 和 9∶16 竖屏。图像坐标按短边 720 缩放到 720×1280。
+MAAXXL 使用 MaaFramework ProjectInterface V2。游戏包名为 `com.nightfun.xxlwoofia`，当前支持官服、桌面 ADB 和 Android 原生控制器，采用 9∶16 竖屏。图像坐标按短边 720 缩放到 720×1280。
 
 ## 目录
 
@@ -63,8 +63,20 @@ node tools/check_mxu_panel.mjs .gate-mxu dist/v1.0.0/MAAXXL debug/panel-v1
 ### GitHub Actions 与版本
 
 1. [check](../../.github/workflows/check.yml) 检查主分支、PR 和手动构建。Linux 执行引用、Schema、Maa Tools、公开测试、PI、清单及已安装 Agent 检查。涉及打包、资源或业务逻辑的变更还运行 [Windows MXU](../../.github/workflows/mxu.yml) 构建和离线界面测试。
-2. 修改 `assets/interface.json`、`pyproject.toml` 和 `uv.lock` 中的项目版本，准备 `.github/release-notes/<版本标签>.md`。先手动触发 [Release](../../.github/workflows/release.yml) 演练，核对九个 ZIP。Windows x64 提供 MXU，Windows、macOS 和 Linux 各有 x86_64、aarch64 两个 MFA 包。桌面包名为 `MAAXXL-系统-架构-版本-MXU.zip` 或 `MAAXXL-系统-架构-版本-MFA.zip`。两个 Android 集成包不含桌面客户端，沿用 `MAAXXL-android-架构-版本.zip`。文件名由[发行目标](../../tools/release/__init__.py)统一生成。
-3. 手动演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会进入发布流程。各包共用同一份依赖快照，MFA 版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 核对路径、隐私文件、框架版本、图标、PI、资源、手册和 Agent 的一致性，检查客户端标识、启动程序与 MXU 解压体积，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
+2. 修改 `assets/interface.json`、`pyproject.toml` 和 `uv.lock` 中的项目版本，准备 `.github/release-notes/<版本标签>.md`。先手动触发 [Release](../../.github/workflows/release.yml) 演练，核对 12 个桌面 ZIP 和 3 个 Android APK。Windows、macOS 和 Linux 的 x86_64、aarch64 均有 MXU 和 MFA。[桌面文件名](../../tools/release/__init__.py)包含系统、架构、版本和客户端。[Android 文件名](../../tools/android/__init__.py)使用 arm64-v8a、x86_64 或 universal。
+3. 演练只生成 Actions 产物。推送与源码版本相同的 `v*` 标签才会公开发布。各包共用同一份 MaaFramework 清单，MFA 版还同步 MFAAvalonia 的公开稳定版和校验值。[分发校验器](../../tools/verify_release.py) 检查启动器和原生框架的 CPU、作者、图标、文件权限、资源和 Agent，核对 Android 项目、签名及三包版本号，再生成 `SHA256SUMS`。只有最后的发布作业有写入权限。
+
+#### 其他 MXU 目标
+
+所有 MXU 客户端均由固定的 v2.5.3 提交和同一份源代码补丁构建。在干净的 MXU 源码副本上执行 `python -m tools.release.client <源码目录> <客户端输出目录>`。Windows ARM64 需添加 `--target aarch64-pc-windows-msvc`。除 Windows x64 的内置 Python 包外，使用 `python tools/install.py <版本> <系统> <架构> --client MXU --frontend <客户端输出目录> --build <framework-inputs 目录> --archive-dir dist` 组装。Linux 和 macOS 分架构在原生 Runner 加载 SDK、资源并启动 Agent。Windows ARM64 从 x64 交叉编译，Agent 通过 uv 使用 x64 的 Python 和 OpenCV。macOS 为临时签名，不含 Apple 公证。
+
+#### Android APK
+
+[Android 工作流](../../.github/workflows/android.yml) 也可独立手动执行。使用 [MaaFwApp 配置](../../tools/android/profile.yaml) 和项目专用的应用标识 `io.github.higanoneko.maaxxl`，Android 版本号取主项目提交计数。Python、NumPy 和 OpenCV 随包提供，MaaFramework 绑定和原生库来自同一份构建清单。手机 PI 保留原有任务，只把队尾操作缩小到原生控制器的关闭游戏。更新源默认为本仓库的 GitHub Releases。未配置 Mirror酱资源 ID。
+
+签名作业只下载未签名 APK，使用 Actions Secrets `ANDROID_KEYSTORE_BASE64`（PKCS12）和 `ANDROID_KEYSTORE_PASSWORD`，别名为 `maaxxl`。更新沿用同一密钥。发行证书的公开 SHA-256 见 [CERT_SHA256](../../tools/android/__init__.py)。CI 临时模拟器验证 x86_64 版安装、启动、图像解码及 Agent 握手。没有测试游戏交互或 root、Shizuku 授权。
+
+本地复核整套附件用 `python -m tools.verify_release <附件目录> <版本> --build <framework-inputs 目录> --tools <Android SDK/build-tools/36.0.0 目录>`，需先初始化子模块、安装 `tools/requirements.txt` 并让 JDK 可用。
 
 CI 将提交时间传给 `SOURCE_DATE_EPOCH`，统一发行 ZIP 和 MXU 内嵌 Python 标准库 ZIP 的时间戳。相同版本的工具、原生组件、模型、源码和依赖快照重打包时，可以逐字节比较。要在本机复核，请在运行打包命令前执行 `$env:SOURCE_DATE_EPOCH = git log -1 --format=%ct`。未设置时保留文件修改时间。上游更新、编译器或压缩库不同都可能改变校验值。
 

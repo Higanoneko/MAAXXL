@@ -24,23 +24,42 @@ diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
 index a1c34f0..1245218 100644
 --- a/src-tauri/Cargo.toml
 +++ b/src-tauri/Cargo.toml
-@@ -1,5 +1,5 @@
+@@ -1,6 +1,6 @@
  [package]
  name = "mxu"
 -version = "0.1.0"
+-description = "A Tauri App"
+-authors = ["you"]
 +version = "2.5.3"
- description = "A Tauri App"
- authors = ["you"]
++description = "MAAXXL"
++authors = ["higanoneko"]
+ edition = "2021"
+diff --git a/src-tauri/src/commands/utils.rs b/src-tauri/src/commands/utils.rs
+--- a/src-tauri/src/commands/utils.rs
++++ b/src-tauri/src/commands/utils.rs
+@@ -170,3 +170,3 @@
+ /// 获取应用数据目录
+-/// - macOS: ~/Library/Application Support/MXU/
++/// - macOS: ~/Library/Application Support/MAAXXL/
+ /// - Windows/Linux: exe 所在目录（保持便携式部署）
+@@ -178,4 +178,4 @@
+             .join("Library")
+             .join("Application Support")
+-            .join("MXU");
++            .join("MAAXXL");
+         Ok(path)
 diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
 index 9be7a3d..cf3bdd4 100644
 --- a/src-tauri/tauri.conf.json
 +++ b/src-tauri/tauri.conf.json
 @@ -2,5 +2,5 @@
    "$schema": "https://schema.tauri.app/config/2",
-   "productName": "mxu",
+-  "productName": "mxu",
 -  "version": "0.1.0",
+-  "identifier": "com.misteo.mxu",
++  "productName": "MAAXXL",
 +  "version": "2.5.3",
-   "identifier": "com.misteo.mxu",
++  "identifier": "io.github.higanoneko.maaxxl",
    "build": {
 diff --git a/src/App.tsx b/src/App.tsx
 index 0372a0c..2583e89 100644

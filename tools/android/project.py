@@ -23,6 +23,8 @@ TRANSLATIONS = {
 def mobile_interface(desktop: dict) -> dict:
     pi = deepcopy(desktop)
     pi["agent"] = deepcopy(AGENT)
+    # MaaFwApp 按当前 APK 的 ABI 选择 GitHub Release 附件。桌面客户端另行管理更新。
+    pi["github"] = "https://github.com/Higanoneko/MAAXXL"
     task, = (t for t in pi["task"] if t["entry"] == "EndSession")
     options = task.pop("option")
     if set(options) != {"关闭游戏", "关闭模拟器", "关闭MAAXXL"} or "pipeline_override" in task:
