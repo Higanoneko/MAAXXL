@@ -21,12 +21,12 @@ def test_package_checks_saved_user_profiles(monkeypatch):
     original = pipeline_nodes.read_json
     pi = original(assets / "interface.json")
     monkeypatch.setattr(pipeline_nodes, "read_json", lambda p: pi if p == assets / "interface.json" else original(p))
-    assert [len(p["task"]) for p in pi["preset"]] == [16, 14, 6, 6]
+    assert [len(p["task"]) for p in pi["preset"]] == [16, 14, 6, 7]
     assert [p["name"] for p in pi["preset"]] == ["日常", "日常Lite", "推图", "特殊功能"]
     full, lite = (p["task"] for p in pi["preset"][:2])
     assert lite == [t for t in full if t["name"] not in ("日常观光工坊", "日常健身中心")]
     assert [t["name"] for p in pi["preset"] for t in p["task"] if not t.get("enabled", True)] == [
-        "商城限时金酒铃购物", "自动赠送许愿池碎片",
+        "商城限时金酒铃购物", "自动赠送许愿池碎片", "密室逃脱自动探图",
     ]
     full[-1]["option"]["关闭MAAXXL"] = "Yes"
     with pytest.raises(ValueError, match="关闭游戏"):

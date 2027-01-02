@@ -111,11 +111,13 @@ def replay(server=False, entries=()):
                           succeeded=job.succeeded, names=names, inputs=list(controller.inputs),
                           waits=list(sink.waits))
             print(json.dumps(report, ensure_ascii=False), flush=True)
-            wait, = [item for item in sink.waits if item["node"] == gate]
-            assert wait["ok"] != repeat, report
+            # Flow.WaitStable 在首轮超时后还有一次补采。持续变帧必须两轮都失败。
+            checks = [item for item in sink.waits if item["node"] == gate]
+            assert len(checks) == (2 if repeat else 1), report
+            assert all(wait["ok"] != repeat for wait in checks), report
             # 标题外的按钮被遮挡时，等待不会重置，必须靠下一张图重验按钮拒绝。
             delay = 0 if after == "missing" or before == "list" else 300
-            assert wait["elapsed_ms"] >= wait["time_ms"] + delay, report
+            assert all(wait["elapsed_ms"] >= wait["time_ms"] + delay for wait in checks), report
             assert not set(names).intersection({"DailyMarketBuyClick", "DailyMarketBuyFreeClick",
                                                 "MarketMaxClick"}), report
             if controller.initial == "got":

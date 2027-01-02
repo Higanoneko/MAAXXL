@@ -22,9 +22,9 @@
 
 ## 快速开始
 
-**Android 直接安装 APK**　[ARM64 手机](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-arm64-v8a-v1.0.0.apk) · [x86_64 模拟器](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-x86_64-v1.0.0.apk) · [通用版](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-android-universal-v1.0.0.apk)。手机通常选 ARM64。仅支持 64 位，后台虚拟屏需要 Android 10 或更高版本。在应用内连接 Shizuku 或使用已有的 root 授权，选 720 × 1280 或 1080 × 1920。已内置识别模型、Python 和 Agent。
+**Android 直接安装 APK**　[ARM64 手机](https://github.com/Higanoneko/MAAXXL/releases/download/v1.1.0/MAAXXL-android-arm64-v8a-v1.1.0.apk) · [x86_64 模拟器](https://github.com/Higanoneko/MAAXXL/releases/download/v1.1.0/MAAXXL-android-x86_64-v1.1.0.apk) · [通用版](https://github.com/Higanoneko/MAAXXL/releases/download/v1.1.0/MAAXXL-android-universal-v1.1.0.apk)。手机通常选 ARM64。仅支持 64 位，后台虚拟屏需要 Android 10 或更高版本。在应用内连接 Shizuku 或使用已有的 root 授权，选 720 × 1280 或 1080 × 1920。已内置识别模型、Python 和 Agent。
 
-**Windows x64 推荐使用 MXU。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 选择以 `-MXU.zip` 结尾的包，例如 [MAAXXL-win-x86_64-v1.0.0-MXU.zip](https://github.com/Higanoneko/MAAXXL/releases/download/v1.0.0/MAAXXL-win-x86_64-v1.0.0-MXU.zip)。完整解压到新目录，进入 `MAAXXL` 文件夹运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
+**Windows x64 推荐使用 MXU。** 在 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 选择以 `-MXU.zip` 结尾的包，例如 [MAAXXL-win-x86_64-v1.1.0-MXU.zip](https://github.com/Higanoneko/MAAXXL/releases/download/v1.1.0/MAAXXL-win-x86_64-v1.1.0-MXU.zip)。完整解压到新目录，进入 `MAAXXL` 文件夹运行 `MAAXXL.exe`。包内已有 Python、识别模型和助手程序，无需另装 Python 或 .NET。系统需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
 - **桌面端**将模拟器设为 **9∶16 竖屏**，推荐 1080 × 1920。开启 ADB，选择设备后打开《XXL WOOFIA》官服。MXU 可点「跳过」后自行设置。多开时请核对实例，同一实例只运行一个控制器。
 - **Android 端**确认后台服务已连接，先运行「启动与登录」让游戏进入虚拟屏。任务运行中请勿在前台打开游戏。
@@ -42,14 +42,14 @@
 | 发行包 | 使用方式 |
 | --- | --- |
 | MXU（Windows ARM64、Linux、macOS） | 选对应系统和架构的 `-MXU.zip`，安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，首次启动 Agent 需要联网。进入 `MAAXXL` 目录运行 `MAAXXL.exe` 或 `./MAAXXL`。Windows 11 ARM 需要 WebView2 和 x64 兼容支持，Linux 需要 WebKitGTK 4.1 和 GTK 3。macOS 版未做 Apple 公证 |
-| MFA（Windows、Linux、macOS） | 选择系统和 CPU 架构匹配的 `-MFA.zip`，例如 `MAAXXL-win-x86_64-v1.0.0-MFA.zip`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
+| MFA（Windows、Linux、macOS） | 选择系统和 CPU 架构匹配的 `-MFA.zip`，例如 `MAAXXL-win-x86_64-v1.1.0-MFA.zip`。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows 选 Desktop Runtime，其他系统选 Runtime）。启动 `MFAAvalonia.exe` 或 `./MFAAvalonia`，选择同目录的 `interface.json`。首次启动 Agent 需要联网 |
 
 桌面端两种客户端均有 `x86_64`（Intel / AMD）和 `aarch64`（ARM64 / Apple 芯片）构建。Android 的 `universal` 包含 `arm64-v8a` 和 `x86_64` 两种架构。
 
 在 Windows 上，打开下载目录中的 PowerShell，运行以下命令。将输出的哈希值与发行附件 `SHA256SUMS` 中同名文件的值对照。
 
 ```powershell
-Get-FileHash .\MAAXXL-win-x86_64-v1.0.0-MXU.zip -Algorithm SHA256
+Get-FileHash .\MAAXXL-win-x86_64-v1.1.0-MXU.zip -Algorithm SHA256
 ```
 
 Android 版使用 `io.github.higanoneko.maaxxl`，默认在启动时检查 GitHub 版本，下载和安装由你确认。桌面端目前手动更新。先备份 `config` 和 `userdata`，从 [Releases](https://github.com/Higanoneko/MAAXXL/releases/latest) 下载同一系统、架构和客户端的新版，解压到新目录。旧队列请按[迁移清单](docs/zh_cn/tasks.md#旧队列迁移)逐项复核，尤其是主线刷取场数、用药开关和队尾操作。XXL 碎片需要在购物与刷碎片任务中分别重新勾选角色。
@@ -58,14 +58,14 @@ Android 版使用 `io.github.higanoneko.maaxxl`，默认在启动时检查 GitHu
 
 ## 功能列表
 
-1.0 版共 **9 组、30 个任务**。可按需添加单项，或在 MXU 首次启动时创建的四个标签页中调整队列。
+当前源码共 **9 组、31 个任务**。可按需添加单项，或在 MXU 首次启动时创建的四个标签页中调整队列。
 
 | 预设 | 项数 | 包含的任务 |
 | --- | ---: | --- |
 | 日常 | 16 | 登录、邮件、免费单抽、培欲、领取体力和每日任务体力、工坊、健身、活动刷取、打工、公会、三个市集、领奖和关闭游戏 |
 | 日常Lite | 14 | 跳过观光工坊和健身中心，保留其他日常任务 |
 | 推图 | 6 | 秘境、全能试炼、集结之塔、主线、活动、连续推关 |
-| 特殊功能 | 6 | 自动抽取 XP 卡、碎片市集刷碎片、每日市集刷商品、活动市集购物、限时金酒铃、赠送许愿碎片。后两项默认未勾选 |
+| 特殊功能 | 7 | 自动抽取 XP 卡、碎片市集刷碎片、每日市集刷商品、活动市集购物、限时金酒铃、赠送许愿碎片、密室逃脱探图。后三项默认未勾选 |
 
 ### 自动打工
 
@@ -75,6 +75,7 @@ Android 版使用 `io.github.higanoneko.maaxxl`，默认在启动时检查 GitHu
 
 ### 其他常用功能
 
+- **[密室逃脱探图](docs/zh_cn/usage.md#密室逃脱探图)** 优先前往下一层，开 5 点暗房并拾取免费束口袋。整层没有可开格才打 10 点喽啰。默认每次最多用 50 点逃脱能量，实际余额为 0 就结束。还有能量时可把上限填 0 只找免费袋。不捐祭坛、不打头目。
 - **日常培欲**默认领取产出、补空舱并使用一次 PLAY。单独运行「自动抽取 XP 卡」前请打开目标舱室，该任务可能用完紫券。想保留紫券，请关闭「允许紫券兑换」。
 - **市集**支持按商品、角色图标和价值档选择。打工市集按最大可购数量兑换，默认不预留贴纸。活动市集可按优先级购物和兑换余币。限时金酒铃默认只选免费档。
 - **刷取**可指定主线章节、难度和关卡，也可从准备页重复刷当前关。默认优先速通，缺票后逐场战斗。想限制体力消耗，请先填场数。

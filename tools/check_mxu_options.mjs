@@ -293,6 +293,7 @@ for (const task of pi.task) {
         tickets: [{ tickets: "0", money: "0" }, { tickets: "52", money: "10000" },
                   { tickets: "49", money: "499" }],
         chapter: [{ chapter: "1", stage: "18" }, { chapter: "11", stage: "4" }, { chapter: "99", stage: "999" }],
+        energy: ["0", "5", "10", "40", "50", "150"].map(energy => ({ energy })),
         runs: (name === "手填素材场数" ? ["1", "2", "3"] : ["1", "2", "7", "35", "999999999"]).map(runs => ({ runs })),
       }[def.inputs[0].name];
       assert(examples, name);

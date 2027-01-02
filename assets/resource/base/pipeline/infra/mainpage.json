@@ -306,6 +306,7 @@
                     "GuildQuestsReady",
                     "GuildWishPage",
                     "GuildEscapePage",
+                    "EscapeMap",
                     "SessionRoomReady",
                     "BattlePreparePage",
                     "BattleThreeStars",

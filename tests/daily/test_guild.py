@@ -117,7 +117,11 @@ def replay_slow_loading():
         names = [node.name for node in job.get().nodes if node.name]
         report = (entry, names, controller.inputs, waits.waits)
         print(report, flush=True)
-        wait, = [row for row in waits.waits if row["node"] == entry]
+        # Flow.WaitStable 对一直变化的画面会再次采样。两轮失败都不得提交领奖。
+        checks = [row for row in waits.waits if row["node"] == entry]
+        assert len(checks) == (2 if expected is None else 1), report
+        assert all(not row["ok"] for row in checks[:-1]), report
+        wait = checks[-1]
         assert wait["ok"] == job.succeeded == (expected is not None), report
         assert len(controller.inputs) == clicks, report
         if expected is not None:

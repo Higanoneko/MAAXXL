@@ -31,6 +31,7 @@ WORK_NODES = {
 BLOCKED_NODES = {"StoryPotionMainOpen", "StoryPotionEventOpen", "StoryPotionConfirm",
                  "MarketRefreshCommit", "EssenceMarketBuyClick", "EventMarketPay",
                  "BellPay0", "BellPay300", "BellPay400", "GuildGiftSubmit",
+                 "EscapeNextFloor", "EscapeBag", "EscapeOpen", "EscapePreview", "EscapeFight",
                  "DailyMarketBuyClick", "WorkMarketBuyClick", "WorkAutoMatch", "WorkAutoConfirm",
                  *SESSION_GATES, "SessionXP", "SessionDailyPlay", "SessionXPPlay", "SessionAccelerate",
                  "SessionDailyExchange", "SessionXPExchange", "SessionDailyVoucher", "SessionXPVoucher"}

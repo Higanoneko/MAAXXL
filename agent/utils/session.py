@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from battle.sweep import Selection
     from finish.emulator import Target
     from guild.donation import Donation
+    from guild.escape import Explore
     from guild.wishes import Wishes
     from market.catalog import Catalog
     from market.cycle import Cycle
@@ -75,6 +76,8 @@ class Session:
     donation: Donation | None = None
     # 会员赠送独立于顶部公会卡。只在同一次任务中保留翻页和待核对的扣减。
     wishes: Wishes | None = None
+    # 密室预算、选格和待确认回执不与日常公会任务共享。
+    explore: Explore | None = None
     bell_banners: list[ndarray] = field(default_factory=list)
     # 月卡页连续两帧一致才确认商务护照。仅本次任务使用。
     work_business: bool | None = None

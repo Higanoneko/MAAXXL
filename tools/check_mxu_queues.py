@@ -121,6 +121,8 @@ def _changes(name, values, options):
         return "先核对", "兑换开启，默认用好宝宝贴纸购买金酒铃和虹石。仅浏览请关闭兑换。"
     if name == "自动赠送许愿池碎片":
         return "先核对", "给其他会员赠送三色许愿星，可能用完库存。需要预留日常用星时请勿启用。"
+    if name == "密室逃脱自动探图":
+        return "先核对", "请核对每次运行的逃脱能量上限。开图每格 5 点，只打 10 点喽啰。"
     if name == "商城限时金酒铃购物":
         selected = values.get("限时金酒铃礼包", {})
         if isinstance(selected, dict) and selected.get("type") == "checkbox":

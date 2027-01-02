@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from custom.reco.bells import BellCarousel, BellFunds
 from custom.reco.dialog import DialogCancel
+from custom.reco.escape import EscapeView
 from custom.reco.guild import GuildView
 from custom.reco.rooms import RoomsView
 from custom.reco.story import StoryView
@@ -18,6 +19,7 @@ from custom.reco.queue import QueueHome, QueuePage
 from custom.reco.material import BatchCanCancel, MaterialBudget, MaterialCost, StandardCost, SweepPlan
 
 RECOGNITIONS = {
+    EscapeView.name: EscapeView(),
     BellCarousel.name: BellCarousel(),
     BellFunds.name: BellFunds(),
     QueueHome.name: QueueHome(),

@@ -37,7 +37,7 @@ npm ci
 
 ```powershell
 $env:MAAXXL_CHECK_ONBOARDING = '1'
-.venv\Scripts\python.exe tools/package_local_mxu.py --zip --version v1.0.0 --fresh-dir dist/v1.0.0/MAAXXL
+.venv\Scripts\python.exe tools/package_local_mxu.py --zip --version v1.1.0 --fresh-dir dist/v1.1.0/MAAXXL
 ```
 
 - [原生构建](../../tools/release/native.py)按固定提交拉取 [MXU](../../tools/release/client.py) 和 [OpenCV](../../tools/release/vision.py)。MXU 应用[项目补丁](../../tools/release/mxu.patch)，保留五语引导和「跳过」。OpenCV 构建核心、图像处理、PNG 和 Python 绑定。Agent 新增图像格式或使用其他 OpenCV 模块时，要同步修改配方并用包内解释器回放。
@@ -50,12 +50,12 @@ $env:MAAXXL_CHECK_ONBOARDING = '1'
 
 ```powershell
 # 包内手册的五语检索、图标和离线加载。输出目录须尚未创建。
-node tools/check_package_guide.mjs dist/v1.0.0/MAAXXL debug/guide-v1
+node tools/check_package_guide.mjs dist/v1.1.0/MAAXXL debug/guide-v1
 # 已有包含 v2.5.3 的本地 MXU 仓库时可直接指定其路径
 git clone --depth 1 --branch v2.5.3 --no-checkout https://github.com/MaaXYZ/MXU.git .gate-mxu
-.venv\Scripts\python.exe tools/check_mxu_options.py .gate-mxu --package dist/v1.0.0/MAAXXL
-node tools/check_mxu_panel.mjs .gate-mxu dist/v1.0.0/MAAXXL debug/panel-v1
-.venv\Scripts\python.exe tools/check_packaged_goal.py --package dist/v1.0.0/MAAXXL --mxu-source .gate-mxu --all-entries --out debug/entries-v1.json
+.venv\Scripts\python.exe tools/check_mxu_options.py .gate-mxu --package dist/v1.1.0/MAAXXL
+node tools/check_mxu_panel.mjs .gate-mxu dist/v1.1.0/MAAXXL debug/panel-v1
+.venv\Scripts\python.exe tools/check_packaged_goal.py --package dist/v1.1.0/MAAXXL --mxu-source .gate-mxu --all-entries --out debug/entries-v1.json
 ```
 
 手册和任务面板用 Edge 测试，选项覆盖用框架逐项解析。最后一条需要本机实拍，会验证旁边的 ZIP 和校验文件，解压后只与内存控制器交互。单测打工可把 `--mxu-source .gate-mxu --all-entries` 换成 `--work-only`。通用桌面包用 `.venv/Scripts/python.exe tools/verify_install.py <安装目录>` 从独立环境检查框架与 Agent。
@@ -94,6 +94,7 @@ CI 将提交时间传给 `SOURCE_DATE_EPOCH`，统一发行 ZIP 和 MXU 内嵌 P
 - 有私有实拍时，`.venv/Scripts/python.exe -m tools.measure.market_cycles --prices` 复核券种、余额和商品。用 `.venv/Scripts/python.exe -m pytest tests/market/test_cycle_replay.py -q -p no:cacheprovider` 做独立内存回放。MXU 包验收器 `tools/check_packaged_goal.py` 支持 `--market-only`，同时指定 `--package`、`--mxu-source` 和新的 `--out`。 如需计时，可单独指定 `--market-timing before` 或 `--market-timing after`，配合 `--package` 和新的 `--out`，按每日、打工、碎片的顺序回放无订单场景。两种模式分别验证旧版翻页和新版首屏售罄后返回。
 - [打工](../../agent/work)在收报酬后建立列表。多组完整行重叠时，用上一屏下缘的标题和图标、本屏上缘的奖励数量核对相邻行。残行只参与拼页，用 `.venv/Scripts/python.exe -m tools.measure.work_pages --leading` 核对上缘的数量投影。派遣前验证绿字，派遣后核对目标和相邻行的回执。回执无法唯一确认时重扫，禁止再次提交。官方批量派遣仅可在「全打工」启用，无法逐项确认。
 - [公会](../../agent/guild)把三色分配与数字复核分开。公会顶部和密室共用捐赠面板判据，分别检查来源、个人计数和回执。公会每日任务只处理顶部公会卡与本人的金框许愿单。特殊功能的 [会员赠送](../../agent/guild/wishes.py) 按青框和蓝星定位会员卡，用昵称和碎片图核对跨页重叠与赠送面板，按剩余额度分配，用三色余额复核扣减。每行进度要求两次读数一致，只有某个框未读到时才换第三个框补读。读数冲突或进度越界时停止。
+- [密室探图](../../assets/resource/base/pipeline/guild/explore.json)独立处理进行期。Pipeline 等待入场和切层动画，核对页面、报价，执行点击、拖动与结算。[地图识别](../../agent/guild/escape_map.py)排除中央金锁及楼层字样，优先识别金色「前往下一层」，用地砖分布和余额核对切层。以石壁和横条判断换向，顶边避开右上角的悬浮球。先全层找亮虚线空格，没找到才重新定位喽啰。卡在原地或多次上移仍看不到顶边时停止，不认作扫完。每次开图或战斗后重新找格。[任务状态](../../agent/guild/escape.py)跨层累计能量，行动前在新画面复核选择，提交后只复查后继。用 `-m tools.measure.escape` 复核本机实拍，`-m tools.measure.escape_replay --agent` 在内存控制器上回放。
 - [商城限时金酒铃](../../assets/resource/base/pipeline/market/bells.json) 按底部礼包横幅去重，分别验证三档的库存、货币、金额、包装和件数。选择一档同时开启该档检查与付款，付费档两次读取虹石余额。支付回执后需确认同一格售罄。
 - [战斗](../../agent/battle)把主线选关、活动末尾定位、局数管理和结果判定分开。活动刷取在末尾按实拍行距下拉两行，停稳再核对两枚骷髅和普通三星卡。推活动的零体力终点是独立分支。
 - [队尾操作](emulators.md)仅处理当前连接和宿主。退出前后都需核对状态。
@@ -238,7 +239,7 @@ $shots = Get-ChildItem DevDocs/evidence/daily-market/market-grid-*.png | Select-
 
 ## 首次启动队列
 
-[PI 预设](../../assets/interface.json)依次为日常、日常Lite、推图、特殊功能。MXU 按界面语言命名标签页，先初始化每项的默认值，再覆盖两套日常队尾的「关闭模拟器」。限时金酒铃和赠送许愿碎片仅加入「特殊功能」预设，均显式关闭。没有用户配置时首次创建，写入 `presetInitialized` 后再次启动不重建。缺少该标记的早期配置可能被 MXU 视为尚未初始化，升级前请备份。
+[PI 预设](../../assets/interface.json)依次为日常、日常Lite、推图、特殊功能。MXU 按界面语言命名标签页，先初始化每项的默认值，再覆盖两套日常队尾的「关闭模拟器」。限时金酒铃、赠送许愿碎片和密室逃脱探图仅加入「特殊功能」预设，均显式关闭。没有用户配置时首次创建，写入 `presetInitialized` 后再次启动不重建。缺少该标记的早期配置可能被 MXU 视为尚未初始化，升级前请备份。
 
 [配置检查](../../tools/default_profiles.py)审核顺序和覆盖项。[MXU 验证工具](../../tools/check_mxu_options.mjs)在内存中执行上游创建标签、应用预设和重启分支。发行包不包含用户配置目录、实例 ID、设备地址、历史标签页或定时设置。
 

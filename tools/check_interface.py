@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 interface = read_json(ROOT / "assets/interface.json")
 translations = validate_client_languages(pi=interface)
 print("客户端五语", {key: len(texts) for key, texts in translations.items()})
-pipeline = load_pipeline(ROOT / "assets/resource/base/pipeline/market")
+pipeline = load_pipeline(ROOT / "assets/resource/base/pipeline")
 attach = pipeline["DailyMarketConfig"]["attach"]
 pool = attach["pool"]
 
@@ -218,7 +218,13 @@ for case in packs["cases"]:
     gates = {prefix + case["name"]: {"enabled": True} for prefix in ("BellCheck", "BellPay")}
     if case["pipeline_override"] != gates or any(pipeline[k].get("enabled", True) for k in gates):
         errors.append(f"限时金酒铃授权与档位不符 {case['name']}")
+escape = interface["option"]["密室逃脱能量上限"]
+if (pipeline["GuildExplore"]["attach"] != {"energy_limit": 50}
+        or input_patch(escape) != {"GuildExplore": {"attach": {"energy_limit": 50}}}
+        or input_patch(escape, {"energy": "0"}) != {"GuildExplore": {"attach": {"energy_limit": 0}}}):
+    errors.append("密室探图能量应默认 50 点，允许设为 0 点只领取免费道具")
 for name, entry, opts, group in (("商城限时金酒铃购物", "BellShop", ["限时金酒铃礼包"], "work_market"),
+                                  ("密室逃脱自动探图", "GuildExplore", ["密室逃脱能量上限"], "special_features"),
                                   ("自动赠送许愿池碎片", "GuildGiveWishes", [], "special_features")):
     task = tasks[name]
     if (task["entry"] != entry or task.get("option", []) != opts or task.get("pipeline_override")

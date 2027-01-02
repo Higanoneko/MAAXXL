@@ -12,7 +12,7 @@
     "contact": "$app.contact",
     "license": "MIT",
     "welcome": "$app.welcome",
-    "version": "v1.0.0",
+    "version": "v1.1.0",
     "icon": "./MAAXXL.png",
     "controller": [
         {
@@ -310,6 +310,15 @@
             "description": "$task.GuildGiveWishes.description"
         },
         {
+            "name": "密室逃脱自动探图",
+            "label": "$task.GuildExplore.label",
+            "entry": "GuildExplore",
+            "group": ["special_features"],
+            "default_check": false,
+            "description": "$task.GuildExplore.description",
+            "option": ["密室逃脱能量上限"]
+        },
+        {
             "name": "关闭游戏",
             "label": "$task.EndSession.label",
             "entry": "EndSession",
@@ -387,12 +396,31 @@
                 {"name": "每日市集刷商品"},
                 {"name": "活动市集自动购买"},
                 {"name": "商城限时金酒铃购物", "enabled": false},
-                {"name": "自动赠送许愿池碎片", "enabled": false}
+                {"name": "自动赠送许愿池碎片", "enabled": false},
+                {"name": "密室逃脱自动探图", "enabled": false}
             ]
         }
     ],
     // 同一节点的 attach 按键合并。商品勾选只覆盖各自的键，购买总开关单独生效。
     "option": {
+        "密室逃脱能量上限": {
+            "type": "input",
+            "label": "$option.escapeLimit.label",
+            "description": "$option.escapeLimit.description",
+            "inputs": [
+                {
+                    "name": "energy",
+                    "label": "$input.escapeEnergy.label",
+                    "default": "50",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]?|1[0-4][0-9]|150)$",
+                    "pattern_msg": "$input.escapeEnergy.error"
+                }
+            ],
+            "pipeline_override": {
+                "GuildExplore": {"attach": {"energy_limit": "{energy}"}}
+            }
+        },
         "限时金酒铃礼包": {
             "type": "checkbox",
             "label": "$option.bellPacks.label",

@@ -1,0 +1,342 @@
+{
+    "GuildExplore": {
+        "desc": "从主页、公会大厅或密室地图开始。独立于公会日常，优先下一层，不补给。",
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "attach": {"energy_limit": 50},
+        "next": ["EscapeMapLoaded", "[JumpBack]NavGuildSignClose", "EscapeDoor", "EscapeLobby"]
+    },
+    "EscapeLobby": {
+        "desc": "只进大厅，遇到签到收据仅关闭。",
+        "recognition": {"type": "And", "param": {"all_of": ["AtHomepage_Template", "GuildHomeFlag"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["[JumpBack]NavGuildSignClose", "EscapeDoor"]
+    },
+    "EscapeDoor": {
+        "desc": "等待状态牌稳定，再单独确认进行中或准备中。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildDoorEar", "GuildDoorState"], "box_index": 0}},
+        "max_hit": 2,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 1800, "target": [324, 305, 74, 23], "threshold": 0.96, "method": 5, "rate_limit": 150, "timeout": 4800},
+        "next": ["[JumpBack]NavGuildSignClose", "EscapeEnter", "EscapeInactive"]
+    },
+    "EscapeInactive": {
+        "desc": "准备期到此结束，不进入捐赠页。",
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildDoorEar", "GuildPreparing"], "box_index": 0}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180
+    },
+    "EscapeEnter": {
+        "recognition": {"type": "And", "param": {"all_of": ["GuildLobbyReady", "GuildDoorEar", "GuildInProgress"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeMapLoaded"]
+    },
+    "EscapeBolt": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/bolt.png"], "roi": [551, 76, 57, 57], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeTools": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/tools.png"], "roi": [509, 136, 132, 66], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapePrompt": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/prompt.png"], "roi": [126, 435, 89, 92], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeQuote": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/quote5.png"], "roi": [173, 574, 363, 46], "method": 10001, "threshold": 0.965}},
+        "timeout": 8000
+    },
+    "EscapePrice": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/cost5.png"], "roi": [418, 659, 98, 42], "method": 10001, "threshold": 0.97}},
+        "timeout": 8000
+    },
+    "EscapeRoomPanel": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/room.png"], "roi": [127, 237, 91, 83], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeSkull": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/minion.png"], "roi": [304, 319, 113, 130], "method": 10001, "threshold": 0.89}},
+        "timeout": 8000
+    },
+    "EscapeFee": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/cost10.png"], "roi": [418, 854, 98, 47], "method": 10001, "threshold": 0.975}},
+        "timeout": 8000
+    },
+    "EscapeExploreYes": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/attack.png"], "roi": [376, 692, 55, 62], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeExploreNo": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/cancel.png"], "roi": [175, 692, 55, 62], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeYes": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/attack.png"], "roi": [376, 891, 55, 62], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeNo": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/cancel.png"], "roi": [175, 891, 55, 62], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeTeam": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/team.png"], "roi": [416, 826, 52, 62], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeTeamFee": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/cost10team.png"], "roi": [371, 1191, 68, 41], "method": 10001, "threshold": 0.98}},
+        "timeout": 8000
+    },
+    "EscapeReport": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/report.png"], "roi": [576, 944, 70, 69], "method": 10001, "threshold": 0.94}},
+        "timeout": 8000
+    },
+    "EscapeMedal": {
+        "recognition": {"type": "TemplateMatch", "param": {"template": ["escape/medal.png"], "roi": [95, 1070, 86, 77], "method": 10001, "threshold": 0.9}},
+        "timeout": 8000
+    },
+    "EscapeMap": {
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeBolt", "EscapeTools", "NavBack", "NavHome"], "box_index": 0}},
+        "timeout": 8000
+    },
+    "EscapeCheckScan": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckChanged": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckBag": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckNextFloor": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckArrived": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckRoom": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckMob": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckLeft": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckRight": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckUp": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckDown": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckDone": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckOpen": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckPreview": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckFight": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeCheckReceipt": {
+        "recognition": {"type": "Custom", "param": {"custom_recognition": "Guild.Explore"}},
+        "timeout": 8000
+    },
+    "EscapeMapLoaded": {
+        "desc": "进入或直接从密室启动都等中央过场结束。顶栏先出现时不能立刻操作。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap"], "box_index": 0}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 1400, "target": [220, 598, 222, 120], "threshold": 0.96, "method": 5, "rate_limit": 150, "timeout": 6500},
+        "next": ["EscapeScan"]
+    },
+    "EscapeScan": {
+        "desc": "过场中不操作。实际能量为 0 时收尾，否则优先前往下一层，再开图和拾取，整层没有可开暗房才找喽啰。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckScan"], "box_index": 0}},
+        "max_hit": 720,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeNextFloor", "EscapeRoom", "EscapeBag", "EscapeMob", "EscapeLeft", "EscapeRight", "EscapeUp", "EscapeDown", "EscapeDone", "EscapeChanged"]
+    },
+    "EscapeChanged": {
+        "desc": "目标变化或行动前读到 0 点，重新扫描并复核。这里不点击。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckChanged"], "box_index": 0}},
+        "max_hit": 30,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeScan"]
+    },
+    "EscapeNextFloor": {
+        "desc": "只点金色的前往下一层，点击后等待中央过场。不能重按或返回上一层。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckNextFloor"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 15,
+        "timeout": 16000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 1400, "target": [220, 598, 222, 120], "threshold": 0.96, "method": 5, "rate_limit": 150, "timeout": 6500},
+        "next": ["EscapeArrived"]
+    },
+    "EscapeArrived": {
+        "desc": "核对地砖布局已变化、过场已结束且能量不变才继续。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckArrived"], "box_index": 0}},
+        "max_hit": 15,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeScan"]
+    },
+    "EscapeBag": {
+        "desc": "亮金扎口袋直接拾取，原位变为暗色开口袋且能量不变才继续。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckBag"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 60,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeReceipt"]
+    },
+    "EscapeRoom": {
+        "desc": "仅点完整的发光空格。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckRoom"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 30,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeOpen"]
+    },
+    "EscapeMob": {
+        "desc": "无可开暗房才在第二轮重新定位喽啰。房间内还需复核费用和图标。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckMob"], "box_index": 1}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 15,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapePreview"]
+    },
+    "EscapeLeft": {
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckLeft"], "box_index": 1}},
+        "action": {"type": "Swipe", "param": {"begin": [190, 524], "end": [474, 524], "duration": 920}},
+        "max_hit": 180,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 650, "target": [30, 322, 650, 708], "threshold": 0.75, "method": 5, "rate_limit": 150, "timeout": 5000},
+        "next": ["EscapeScan"]
+    },
+    "EscapeRight": {
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckRight"], "box_index": 1}},
+        "action": {"type": "Swipe", "param": {"begin": [474, 524], "end": [190, 524], "duration": 920}},
+        "max_hit": 180,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 650, "target": [30, 322, 650, 708], "threshold": 0.75, "method": 5, "rate_limit": 150, "timeout": 5000},
+        "next": ["EscapeScan"]
+    },
+    "EscapeUp": {
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckUp"], "box_index": 1}},
+        "action": {"type": "Swipe", "param": {"begin": [323, 424], "end": [323, 858], "duration": 1050}},
+        "max_hit": 180,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 650, "target": [30, 322, 650, 708], "threshold": 0.75, "method": 5, "rate_limit": 150, "timeout": 5000},
+        "next": ["EscapeScan"]
+    },
+    "EscapeDown": {
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckDown"], "box_index": 1}},
+        "action": {"type": "Swipe", "param": {"begin": [301, 918], "end": [301, 484], "duration": 1050}},
+        "max_hit": 180,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 650, "target": [30, 322, 650, 708], "threshold": 0.75, "method": 5, "rate_limit": 150, "timeout": 5000},
+        "next": ["EscapeScan"]
+    },
+    "EscapeDone": {
+        "desc": "两次读到 0 点或整层扫描完成，停在当前地图。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckDone"], "box_index": 1}},
+        "max_hit": 1,
+        "timeout": 12000,
+        "rate_limit": 180
+    },
+    "EscapeOpen": {
+        "desc": "只确认从亮格打开的探索提示，正文和按钮上方都是 5 点。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeBolt", "EscapePrompt", "EscapeQuote", "EscapePrice", "EscapeExploreYes", "EscapeExploreNo", "EscapeCheckOpen"], "box_index": 4}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 30,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeReward"]
+    },
+    "EscapeReward": {
+        "desc": "仅关闭已确认的奖励窗，不能由此再次提交。",
+        "recognition": {"type": "And", "param": {"all_of": ["RewardPopupVisible_Template"], "box_index": 0}},
+        "action": {"type": "Click", "param": {"target": [360, 1216, 1, 1], "target_method": "Center"}},
+        "max_hit": 60,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeReceipt"]
+    },
+    "EscapePreview": {
+        "desc": "同帧检查喽啰图、10 点报价和出击键，保留敌方卡面。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeBolt", "EscapeRoomPanel", "EscapeSkull", "EscapeFee", "EscapeYes", "EscapeNo", "EscapeCheckPreview"], "box_index": 4}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 15,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeFight"]
+    },
+    "EscapeFight": {
+        "desc": "只使用当前编队。紫色闪电、10 点和敌方卡面都符合才出击。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeBolt", "BattleTeamLeft", "EscapeTeam", "EscapeTeamFee", "NavBack", "EscapeCheckFight"], "box_index": 3}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 15,
+        "timeout": 300000,
+        "rate_limit": 550,
+        "next": ["EscapeVictory"]
+    },
+    "EscapeVictory": {
+        "desc": "等待胜利结算的战报和公会点数，返回后只查原格。不续战。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeBolt", "EscapeReport", "EscapeMedal", "NavBack", "NavHome"], "box_index": 3}},
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 15,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "next": ["EscapeReceipt"]
+    },
+    "EscapeReceipt": {
+        "desc": "逐笔核实逃脱能量和原格变化，等待解锁动画结束。",
+        "recognition": {"type": "And", "param": {"all_of": ["EscapeMap", "EscapeCheckReceipt"], "box_index": 0}},
+        "max_hit": 90,
+        "timeout": 12000,
+        "rate_limit": 180,
+        "post_wait_freezes": {"time": 850, "target": [510, 137, 130, 64], "threshold": 0.96, "method": 5, "rate_limit": 150, "timeout": 3850},
+        "next": ["EscapeScan"]
+    }
+}

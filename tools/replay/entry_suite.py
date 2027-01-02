@@ -8,6 +8,7 @@ import numpy as np
 
 from tools.device import wait_for_task
 from tools.node_reports import battle_summary, skip_notices, sweep_summary
+from tools.measure.escape import recorded_sweep
 from tools.measure.event_list import LAST_STAGE
 from tools.measure.progression import main_story_skip_frame
 from tools.measure.startup import LoginSlides
@@ -173,6 +174,10 @@ def replay(tasker, ctrl: LoginSlides, mxu: dict, *, work_visit: Path | None = No
         run(label, "WorkAuto", images, option=option, counts=checks, recording=(path.name, expected, projected))
 
     event_and_wishes(run)
+    trace, pictures = recorded_sweep()
+    run("guild_explore", "GuildExplore", pictures, option=("密室逃脱能量上限", {"energy": "5"}),
+        counts={"EscapeOpen": 1, "EscapeReceipt": 1, "EscapePreview": 0, "EscapeFight": 0, "EscapeBag": 0},
+        end="EscapeDone", recording=("guild-explore-20270102/60-final.log", trace, False))
     recorded_work("work_full", R / "43-work-single-visit.json", WorkAutoClaim=0, DispatchOpenRow=9,
                   DispatchLeaveTeam=9, DispatchPickOpen=0, DispatchForm=0, DispatchSubmit=0)
     visit = work_visit or E / "work-picker-20261229/81-readonly-six.json"
