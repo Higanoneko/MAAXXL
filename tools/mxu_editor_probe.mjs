@@ -144,12 +144,21 @@ export async function checkEditor(page, work, ctx, path) {
         assert.equal(await field.inputValue(), input.default);
         assert((await root.textContent()).includes(title(input.label)));
         const error = title(input.pattern_msg);
-        await field.fill(input.default === "0" || ["money", "tickets"].includes(input.name) ? "-1" : "0");
-        assert((await root.textContent()).includes(error), key + " " + input.name);
+        const invalid = new RegExp(input.verify).test("0") ? "-1" : "0";
         const valid = input.name === "chapter" ? "11" : input.name === "stage" ? "4" : input.verify.includes("1-3") ? "3" : "123";
-        await field.fill(valid);
-        assert(!(await root.textContent()).includes(error));
-        assert.equal(await page.evaluate(([key, name])=>window.changes[key].values[name], [key,input.name]), valid);
+        // 能量默认 50，允许填 0 只找免费道具。分别核对上下界及相邻的非法值。
+        const samples = input.name === "energy"
+          ? [["-1", false], ["0", true], ["151", false], ["150", true]]
+          : [[invalid, false], [valid, true]];
+        for (const [value, accepted] of samples) {
+          await field.fill(value);
+          const label = `${key} ${input.name}=${value}`;
+          assert.equal((await root.textContent()).includes(error), !accepted, label);
+          if (accepted) {
+            const saved = await page.evaluate(([k, name]) => window.changes[k].values[name], [key, input.name]);
+            assert.equal(saved, value, label);
+          }
+        }
         report.fields++;
       }
     }
