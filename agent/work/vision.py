@@ -80,11 +80,15 @@ class RowHint:
         # 数量被底栏裁掉时，只校验另外两项。不能伪造缺失的数量或把它编入指纹。
         return (vector_matches(self.title, other.title, 0.8, 2.5)
                 and vector_matches(self.colors, other.colors, 1.5, 2.2)
-                and (self.count is None or vector_matches(self.count, other.count, 0.6, 1.25)))
+                and (self.count is None or counts_match(self.count, other.count)))
 
 
 def vector_matches(a: Vector, b: Vector, peak: float, total: float) -> bool:
     return max(abs(x - y) for x, y in zip(a, b, strict=True)) <= peak and dist(a, b) <= total
+
+
+def counts_match(a: Vector, b: Vector) -> bool:
+    return vector_matches(a, b, 0.6, 1.25)
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,8 @@ class WorkRow:
     top: int
     sample: RowSample | None = field(default=None, compare=False, repr=False)
     grade: str | None = None
+    # 仅首个完整行可附带其上方残行的数量，不能参与本行身份或生成额外点击目标。
+    preceding_count: Vector | None = field(default=None, compare=False, repr=False)
 
 
 @lru_cache(maxsize=32)
@@ -159,7 +165,10 @@ def row_edges(image: np.ndarray) -> tuple[int, ...]:
 
 def row_tops(image: np.ndarray) -> tuple[int, ...]:
     """配对完整上下边框。只剩按钮、标题或部分内容的截断行不返回。"""
-    edges = row_edges(image)
+    return _complete_tops(row_edges(image))
+
+
+def _complete_tops(edges: tuple[int, ...]) -> tuple[int, ...]:
     return tuple(top for top, bottom in zip(edges, edges[1:]) if 139 <= bottom - top <= 143)
 
 
@@ -205,10 +214,24 @@ def _projection(area: np.ndarray, floor: int, scale: int) -> Vector:
     return tuple(columns.tolist())
 
 
+def _count_projection(row: np.ndarray) -> Vector:
+    return _projection(row[101:119, 121:217], 90, 120)
+
+
+def _preceding_count(image: np.ndarray, edges: tuple[int, ...], first: int) -> Vector | None:
+    """#8 末屏只露出上一行的下边框和数量。按实测行高还原位置，避开顶部渐隐区。"""
+    if edges[1] != first:
+        return None
+    top = edges[0] - 141
+    if first - top not in range(162, 167) or top + 101 < 226:
+        return None
+    return _count_projection(image[top:edges[0]])
+
+
 def _hint(row: np.ndarray) -> RowHint:
     return RowHint(_projection(row[15:49, 260:600], 60, 150),
                    tuple(row[34:95, 134:204].mean(axis=(0, 1)).tolist()),
-                   _projection(row[101:119, 121:217], 90, 120) if len(row) >= 119 else None)
+                   _count_projection(row) if len(row) >= 119 else None)
 
 
 def _sample(row: np.ndarray) -> RowSample:
@@ -239,12 +262,14 @@ def read_rows(image: np.ndarray) -> tuple[WorkRow, ...]:
         return ()
     seen: Counter[str] = Counter()
     rows = []
-    for top in row_tops(image):
+    edges = row_edges(image)
+    for top in _complete_tops(edges):
         row = image[top:top + 141]
         sample = _sample(row)
         key = sample.key()
         rows.append(WorkRow(key, seen[key], _status(row), _reward(row[24:101, 130:208], 52),
-                            (552, top + 71), top, sample, readouts.grade(row[16:25, 175:215])))
+                            (552, top + 71), top, sample, readouts.grade(row[16:25, 175:215]),
+                            preceding_count=_preceding_count(image, edges, top) if not rows else None))
         seen[key] += 1
     return tuple(rows)
 

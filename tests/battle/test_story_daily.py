@@ -86,7 +86,7 @@ def replay():
     resource = load_bundle(DEFAULT_RESOURCE)
     register_agent_customs(resource)
     home, normal, hard = read(0), read(17), read(12)
-    from tests.native_agent import shorten_static_waits
+    from tests.native_agent import keep_sweep_timeouts, shorten_static_waits
     shorten_static_waits(resource)
     controller, tasker = bind(resource, [home])
     won = read("n14")
@@ -103,6 +103,7 @@ def replay():
         controller.frame = pictures[0]
         controller.frames = iter(pictures[1:])
         changes = {k: {"timeout": 1050, "rate_limit": 45, "post_wait_freezes": 0} for k in gates}
+        keep_sweep_timeouts(changes)
         changes["FlowRetryFirst"] = {"enabled": False}
         # 仅在选关定位测试中截断出击。公开入口有效默认值仍为刷到体力不足。
         if count:

@@ -24,18 +24,21 @@ def test_wait_checks_only_bounded_local_regions(patch):
         freeze_spec({**SPEC, **patch})
 
 
-@pytest.mark.parametrize("ready", [True, False])
-def test_failure_is_a_real_branch(ready):
+@pytest.mark.parametrize("samples, stopping", [([True], False), ([False, True], False),
+                                              ([False, False], False), ([False], True)])
+def test_failure_is_a_real_branch(samples, stopping):
     from types import SimpleNamespace
 
     calls = []
     def wait(*, wait_freezes_param):
         calls.append(wait_freezes_param)
-        return ready
+        return samples[len(calls) - 1]
 
-    args = SimpleNamespace(custom_action_param=json.dumps(SPEC), node_name="WorkQuotaPage")
-    assert WaitStable().run(SimpleNamespace(wait_freezes=wait), args) == ready
-    assert calls == [freeze_spec(SPEC)]
+    args = SimpleNamespace(custom_action_param=json.dumps(SPEC), node_name="WorkQuotaPage",
+                           task_detail=SimpleNamespace(task_id=121))
+    context = SimpleNamespace(wait_freezes=wait, tasker=SimpleNamespace(stopping=stopping))
+    assert WaitStable().run(context, args) == samples[-1]
+    assert calls == [freeze_spec(SPEC)] * len(samples)
 
 
 @pytest.mark.evidence

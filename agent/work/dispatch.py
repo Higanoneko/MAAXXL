@@ -11,11 +11,11 @@ from numpy import ndarray
 from utils.game_day import server_day
 
 from .offers import condition_name, prize_name
-from .planner import WorkItem, demand, merge_pages, plan, shortlist
+from .planner import PageOverlapError, WorkItem, demand, merge_pages, plan, shortlist
 from .picker import CANCEL, Picker
 from .rounds import Draft, Job, Pool
 from .quota import resolve_limit
-from .vision import RowHint, RowSample, TeamInfo, WorkRow
+from .vision import RowHint, RowSample, TeamInfo, Vector, WorkRow, counts_match
 
 Page = tuple[WorkItem, ...]
 
@@ -105,10 +105,12 @@ class Dispatch:
     previous: Page = ()
     pages: list[Page] = field(default_factory=list)
     tails: list[RowHint | None] = field(default_factory=list, repr=False)
+    preceding: list[frozenset[str] | None] = field(default_factory=list, repr=False)
     tail: RowHint | None = field(default=None, repr=False)
     # 已由相邻窗口拼出的前缀只供读空队。board 只在独立判底后发布。
     prefix: Page = ()
     prefix_partial: bool = False
+    rescanned: bool = False
     board: Page = ()
     details: dict[int, TeamInfo] = field(default_factory=dict)
     rejected: set[int] = field(default_factory=set)
@@ -224,6 +226,11 @@ class Dispatch:
         previous, was_partial = self.pending_rows, self.pending_partial
         self.pending_rows, self.pending_partial = rows, partial
         if not rows or len(rows) != len(previous) or was_partial != partial:
+            return False
+        before, after = previous[0].preceding_count, rows[0].preceding_count
+        if (before is None) != (after is None):
+            return False
+        if before is not None and after is not None and not counts_match(before, after):
             return False
         for a, b in zip(previous, rows, strict=True):
             if a.top != b.top or a.reward != b.reward or a.grade != b.grade or a.status != b.status or b.status == "unknown":
@@ -353,7 +360,7 @@ class Dispatch:
 
     def _merged(self, page: Page) -> Page:
         return merge_pages(self.pages, first=self.previous, last=page,
-                           following=tuple(map(self._following_key, self.tails)))
+                           following=tuple(map(self._following_key, self.tails)), preceding=self.preceding)
 
     def _preview_visible(self, page: Page) -> str:
         """每次只开一个新行。未看到截断行时留最后一行给重叠页或判底后的选人预览。"""
@@ -374,12 +381,18 @@ class Dispatch:
                 return "DispatchOpenRow"
         return "DispatchDown"
 
-    def _record_page(self, page: Page, tail: RowHint | None) -> str:
+    def _record_page(self, page: Page, tail: RowHint | None, preceding_count: Vector | None) -> str:
         self.pages.append(page)
         self.tails.append(tail)
+        # 数量相同的参照全保留，由完整行重叠决定哪个位置成立。
+        keys = None
+        if preceding_count is not None:
+            keys = frozenset(key for key, (_, sample) in self.samples.items()
+                             if counts_match(sample.count, preceding_count))
+        self.preceding.append(keys)
         self.scroll_retries = 0
         # 单页先判底即可。只缺一队和系统编队按全表奖励筛选，回执重扫期间不点行。
-        if (self.prefix or (len(self.pages) == 1 and self.trailing_partial and not self.quick
+        if (self.prefix or (len(self.pages) == 1 and self.trailing_partial and not self.quick and not self.rescanned
                             and not self.confirming and not self.board and self.limit != 1)):
             merged = self._merged(page)
             if merged[:len(self.prefix)] != self.prefix:
@@ -404,6 +417,29 @@ class Dispatch:
 
     def scan(self, rows: tuple[WorkRow, ...]) -> str:
         self.guard()
+        try:
+            return self._scan(rows)
+        except PageOverlapError as exc:
+            if self.rescanned or self.board or self.confirming or self.sent:
+                raise
+            # 旧行号还没有经过判底，连同预读资料一起丢弃。第二趟只翻页，拼出全表后才打开详情。
+            self.note(f"{exc}，回到顶部重新读取一次打工列表")
+            self.rescanned = True
+            self.phase = "top"
+            self.prefix_partial = False
+            self.previous = self.previous_tops = self.prefix = ()
+            self.pages.clear()
+            self.tails.clear()
+            self.preceding.clear()
+            self.samples.clear()
+            self.aliases.clear()
+            self.details.clear()
+            self.categories.clear()
+            self.unknown_conditions.clear()
+            self.team = self.crop = self.target = None
+            return "DispatchUp"
+
+    def _scan(self, rows: tuple[WorkRow, ...]) -> str:
         page = self._page(rows)
         tail, self.tail = self.tail, None
         tops = tuple(r.top for r in rows)
@@ -435,13 +471,13 @@ class Dispatch:
                 return "DispatchUp"
             if not stable or abs(rows[0].top - 226) > 3:
                 return self._retry_scroll("DispatchUp", "未回到列表顶部")
-            self.pages, self.tails = [], []
-            return self._record_page(page, tail)
+            self.pages, self.tails, self.preceding = [], [], []
+            return self._record_page(page, tail, rows[0].preceding_count)
         if self.phase == "bottom":
             if page != self.pages[-1]:
                 if page in self.pages:
                     raise ValueError("翻页顺序异常")
-                return self._record_page(page, tail)
+                return self._record_page(page, tail, rows[0].preceding_count)
             if not stable:
                 # 实拍 095→097 同页回弹一像素。此时不建表，不计入派遣，要求额外复读到完全稳定。
                 if max(abs(a - b) for a, b in zip(tops, previous_tops, strict=True)) <= 1:

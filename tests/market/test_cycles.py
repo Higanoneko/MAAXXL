@@ -153,7 +153,8 @@ def test_work_uses_max_once_and_never_submits_a_partial_order(monkeypatch, initi
     class Controller:
         def post_screencap(self):
             frame = next(frames, after[-1] if after else initial)
-            return SimpleNamespace(wait=lambda: SimpleNamespace(get=lambda: frame))
+            status = SimpleNamespace(done=True, succeeded=True, cancelled=False)
+            return SimpleNamespace(status=status, get=lambda: frame)
 
         def post_click(self, x, y):
             inputs.append((x, y))
@@ -164,7 +165,7 @@ def test_work_uses_max_once_and_never_submits_a_partial_order(monkeypatch, initi
         active = frame[0] != frame[1]
         return SimpleNamespace(hit=active == (node == "MarketQuantityActive"), box=(514, 693, 88, 39))
 
-    context = SimpleNamespace(tasker=SimpleNamespace(controller=Controller()), run_recognition=recognize)
+    context = SimpleNamespace(tasker=SimpleNamespace(controller=Controller(), stopping=False), run_recognition=recognize)
     action = DailyMarketMaxVerify()
     monkeypatch.setattr(action, "_read", lambda context, order, image: image)
     monkeypatch.setattr(action, "STEP_WAIT", 0)

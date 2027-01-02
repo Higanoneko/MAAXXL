@@ -15,6 +15,7 @@ RATIO = re.compile(r"([1-9][0-9]{0,2})/([1-9][0-9]{0,2})")
 INSPECTORS = frozenset({"SweepInspect", "EventFarmInspect", "MaterialWorkshopInspect",
                         "MaterialGymInspect", "StoryHardInspect"})
 MATERIAL = frozenset({"MaterialWorkshopInspect", "MaterialGymInspect", "StoryHardInspect"})
+ENERGY_WIDTHS = (44, 38)
 
 
 def number_roi(frame, area: tuple[int, int, int, int]) -> list[int] | None:
@@ -32,6 +33,17 @@ def number_roi(frame, area: tuple[int, int, int, int]) -> list[int] | None:
     if left < 6 or right >= w - 6:
         return None
     return [x + left - 6, y, right - left + 13, h]
+
+
+def energy_roi(frame, area: tuple[int, int, int, int], *, width: int) -> list[int] | None:
+    """1/1 面板体力靠右。最窄框左侧须留出空白，避免只读出三位数的末两位。"""
+    x, y, w, h = area
+    if frame.shape[:2] != (1280, 720) or width not in ENERGY_WIDTHS or w < width:
+        return None
+    light = frame[y:y+h, x:x+w].min(axis=2) > 160
+    if not light.any() or light[:, :w - min(ENERGY_WIDTHS) + 3].any():
+        return None
+    return [x + w - width, y, width, h]
 
 
 def slider_x(count: int, maximum: int) -> int:
@@ -53,7 +65,7 @@ class Panel:
         return min(self.maximum, self.before[0] // (20 if self.origin in MATERIAL else 10), *self.before[1:])
 
 
-def parse_panel(origin: str, ratio: str, total: str, balances: list[str]) -> Panel | None:
+def priced_counts(origin: str, ratio: str, total: str) -> tuple[int, int] | None:
     match = RATIO.fullmatch(ratio)
     if origin not in INSPECTORS or not match or not AMOUNT.fullmatch(total):
         return None
@@ -63,7 +75,15 @@ def parse_panel(origin: str, ratio: str, total: str, balances: list[str]) -> Pan
         return None
     if int(total.replace(",", "")) != (20 if material else 10) * count:
         return None
-    verify = verified_cost if material else verified_standard_cost
+    return count, maximum
+
+
+def parse_panel(origin: str, ratio: str, total: str, balances: list[str]) -> Panel | None:
+    counts = priced_counts(origin, ratio, total)
+    if not counts:
+        return None
+    count, maximum = counts
+    verify = verified_cost if origin in MATERIAL else verified_standard_cost
     if not verify(balances, count):
         return None
     values = tuple(int(v.replace(",", "")) for v in balances)

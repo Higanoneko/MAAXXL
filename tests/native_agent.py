@@ -62,6 +62,16 @@ def shorten_static_waits(resource, *, register=False):
     assert resource.override_pipeline(static_wait_overrides(nodes))
 
 
+def keep_sweep_timeouts(overrides):
+    """缺读时须跑完至多三轮整屏核价，使用正式节点时限，避免短时钟截断取消分支。"""
+    from battle.sweep import INSPECTORS
+
+    reviews = {key.removesuffix("Inspect") + "Review" for key in INSPECTORS}
+    for key in INSPECTORS | reviews | {"BatchMax", "BatchSlide"}:
+        if key in overrides:
+            overrides[key].pop("timeout", None)
+
+
 def bind_static_inspections(resource, frames, nodes):
     from tools.measure.startup import bind
     from tools.replay.guards import reviewed_waits

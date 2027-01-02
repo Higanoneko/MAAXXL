@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from maa.custom_action import CustomAction
 
+from utils.capture import fresh_frames
 from utils.params import as_bool, node_field
 from utils.routing import select_route
 from utils.session import session_of
@@ -32,8 +33,8 @@ def _start(context, node, session, status):
 
 
 def _review(context, node, cycle, status):
-    image = context.tasker.controller.post_screencap().wait().get()
-    count = tickets(image, cycle.limits.kind)
+    image = next(fresh_frames(context), None)
+    count = tickets(image, cycle.limits.kind) if image is not None else None
     cycle.check_tickets(count)
     target = "MarketRefreshCancel"
     if cycle.phase is Phase.SUBMIT:

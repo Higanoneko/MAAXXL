@@ -273,6 +273,51 @@ def test_panel_guard_rejects_when_the_buy_button_is_missing():
     assert DailyMarketPanelGuard().run(context, argv) is False
 
 
+def test_panel_guard_recaptures_failed_job_and_blank_title_without_using_old_cache(monkeypatch):
+    context = build_context()
+    session_of(8).pending_item = "入门营养惊喜包"
+    controller = context.tasker.controller
+    captures = []
+
+    def capture():
+        captures.append(len(captures))
+        status = SimpleNamespace(done=True, succeeded=len(captures) > 1, cancelled=False)
+
+        def read():
+            assert status.succeeded
+            context.screen = [] if len(captures) == 2 else [
+                FakeResult("入门营养惊喜包", (297, 376, 122, 37)),
+                FakeResult("购买", (380, 780, 165, 60)),
+            ]
+            return controller.cached_image
+
+        return SimpleNamespace(status=status, get=read)
+
+    monkeypatch.setattr(controller, "post_screencap", capture)
+    argv = SimpleNamespace(node_name=PANEL_NODE, task_detail=FakeTaskDetail(8))
+    assert DailyMarketPanelGuard().run(context, argv)
+    assert len(captures) == 3 and not controller.clicks
+
+
+@pytest.mark.parametrize("stopping, expected", [(True, 0), (False, 1)])
+def test_stalled_capture_has_one_outstanding_job_and_never_clicks(monkeypatch, stopping, expected):
+    context = build_context()
+    session_of(8).pending_item = "入门营养惊喜包"
+    controller = context.tasker.controller
+    context.tasker.stopping = stopping
+    captures = []
+
+    def capture():
+        captures.append(True)
+        return SimpleNamespace(status=SimpleNamespace(done=False))
+
+    monkeypatch.setattr(controller, "post_screencap", capture)
+    monkeypatch.setattr("utils.capture.monotonic", iter([0, 0, 1, 11]).__next__)
+    argv = SimpleNamespace(node_name=PANEL_NODE, task_detail=FakeTaskDetail(8))
+    assert not DailyMarketPanelGuard().run(context, argv)
+    assert len(captures) == expected and not controller.clicks
+
+
 def test_panel_guard_rejects_when_the_picked_item_is_unknown():
     """运行态里没有刚选中的商品名（点开动作没跑成）时判异常并关面板，绝不盲买。"""
     context = build_context()
@@ -308,6 +353,16 @@ def test_quantity_stepper_does_not_repeat_unconfirmed_increment():
 
     assert DailyMarketMaxVerify().run(context, argv) is False
 
+    assert context.tasker.controller.clicks == [DailyMarketMaxVerify.PLUS_POINT]
+
+
+def test_missing_quantity_during_increment_is_reread_without_repeating_click(monkeypatch):
+    context = StepperContext({CONFIG_NODE: {"attach": config_attach()}}, cap=2, value=1)
+    session_of(10).pending_item = "入门营养惊喜包"
+    samples = iter([(1, 2), (None, None), (2, 2), (2, 2)])
+    monkeypatch.setattr("market.actions.read_quantity", lambda *_: next(samples))
+    argv = SimpleNamespace(node_name=MAX_NODE, task_detail=FakeTaskDetail(10))
+    assert DailyMarketMaxVerify().run(context, argv)
     assert context.tasker.controller.clicks == [DailyMarketMaxVerify.PLUS_POINT]
 
 

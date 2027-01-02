@@ -11,7 +11,7 @@ from tests import ROOT
 
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "agent")]
 
-from battle.sweep import MATERIAL, Panel, number_roi, parse_panel, select_batch, slider_x
+from battle.sweep import MATERIAL, Panel, energy_roi, number_roi, parse_panel, select_batch, slider_x
 from battle.material import verified_cost, verified_standard_cost
 
 
@@ -88,6 +88,37 @@ def test_digit_box_tracks_the_right_group_after_the_title_moves():
         im[670:688, x+26:x+38] = 250
         im[690:700, 514:552] = 250
         assert number_roi(im, area) == [x-6, 662, 50, 31]
+
+
+def test_single_energy_window_never_discards_leading_digits():
+    import numpy as np
+    frame = np.zeros((1280, 720, 3), dtype=np.uint8)
+    area = (220, 493, 125, 42)
+    assert energy_roi(frame, area, width=38) is None
+    frame[502:520, 318:340] = 255
+    assert energy_roi(frame, area, width=44) == [301, 493, 44, 42]
+    assert energy_roi(frame, area, width=38) == [307, 493, 38, 42]
+    frame[502:520, 305:311] = 255
+    assert energy_roi(frame, area, width=38) is None
+    assert energy_roi(frame, area, width=44) is None
+
+
+def test_single_energy_rechecks_only_missing_digits(monkeypatch):
+    from custom.reco import material
+    names = ["SweepEnergyBalance", "SweepEnergyAfter", "SweepTicketBalance", "SweepTicketAfter"]
+
+    def read(values, single=True):
+        answers = iter(values)
+        monkeypatch.setattr(material, "node_text", lambda *a, **kw: next(answers))
+        return material.read_balances(None, None, names, single=single)
+
+    expected = ["15", "5", "6,630", "6,629"]
+    assert read(expected) == expected
+    assert read(["", "15", "15", "", "5", "5", *expected[2:]]) == expected
+    assert read(["", "15", "16"]) == []
+    assert read(["", "15", ""]) is None
+    assert read([""], single=False) is None
+    assert not parse_panel("EventFarmInspect", "1/1", "10", read(["16", *expected[1:]]))
 
 
 def test_batch_actions_require_a_verified_dialog_and_do_not_submit():
@@ -172,7 +203,7 @@ def replay():
     Tasker.set_stdout_level(LoggingLevelEnum.Off)
     resource = load_bundle(DEFAULT_RESOURCE)
     register_agent_customs(resource)
-    from tests.native_agent import shorten_static_waits
+    from tests.native_agent import keep_sweep_timeouts, shorten_static_waits
     shorten_static_waits(resource)
     tasker = Tasker()
     ev = read(R / "56-event-cancel.png")
@@ -205,6 +236,7 @@ def replay():
         changes = {key: {"timeout": 2100, "rate_limit": 50, "pre_wait_freezes": 0, "post_wait_freezes": 0}
                    for key in resource.node_list if key.startswith(
                        ("Batch", "Sweep", "Farm", "Material", "EventFarm", "BattleGym", "StoryHard", "BattleWorkshop"))}
+        keep_sweep_timeouts(changes)
         changes["FlowRetryFirst"] = {"enabled": False}
         if limit is not None:
             changes["FarmReserve"]["max_hit"] = limit

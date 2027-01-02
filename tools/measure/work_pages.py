@@ -1,4 +1,4 @@
-"""比较原始投影与量化指纹。只读 12 月 26～28 日的实拍帧，不连设备。"""
+"""比较原始投影与量化指纹。只读已存的打工实拍帧。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import numpy as np
 from tools.measure.work_dispatch import EVIDENCE, read, samples, vision
 
 REFRESH = EVIDENCE / "refresh-20261227"
+OVERLAP = EVIDENCE / "work-overlap-20270102/2027.01.02-13.40.59.804_DispatchScan.png"
+REFERENCE = EVIDENCE / "work-member-20270101/mumu8/default/frames/013-DispatchScan.png"
 # 人工逐行核对 009/011/013/015 的标题与图标、数量。相同字母表示同款，重复行不去重。
 BOARD = "aabcdefggfhij"
 STARTS = (0, 0, 3, 6, 8, 8)
@@ -145,6 +147,24 @@ def measure_tail(attempt: int = 35):
     return {"scans": result, "rows": len(state.board), "running": state.running}
 
 
+def measure_leading():
+    """#8 上缘残行与同机历史 750、当前末屏完整行的数量投影对照。"""
+    image = read(OVERLAP)
+    rows = vision.read_rows(image)
+    count = rows[0].preceding_count
+    if count is None:
+        raise ValueError("未读到末屏首行上方的奖励数量")
+    cases = {}
+    for name, page in (("reference", vision.read_rows(read(REFERENCE))), ("last", rows)):
+        cases[name] = []
+        for row in page:
+            delta = np.abs(np.subtract(row.sample.count, count))
+            cases[name].append({"top": row.top, "peak": round(float(delta.max()), 4),
+                                "l2": round(float(np.linalg.norm(delta)), 4),
+                                "match": vision.counts_match(row.sample.count, count)})
+    return {"edges": vision.row_edges(image), **cases}
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -153,8 +173,11 @@ if __name__ == "__main__":
     mode.add_argument("--last-scroll", action="store_true", help="复核末屏短距离移动和模拟复读")
     mode.add_argument("--settled", action="store_true", help="复核第 46 组末屏滑动后的真实复读")
     mode.add_argument("--tail", action="store_true", help="复核月卡列表末屏的重叠候选和残行指纹")
+    mode.add_argument("--leading", action="store_true", help="核对上缘残行的奖励数量与完整行投影")
     args = parser.parse_args()
-    if args.tail:
+    if args.leading:
+        result = measure_leading()
+    elif args.tail:
         result = [measure_tail(i) for i in (35, 37)]
     elif args.last_scroll or args.settled:
         result = measure_last_scroll(recovered=args.settled)

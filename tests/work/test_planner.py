@@ -38,6 +38,23 @@ def test_partial_next_row_only_resolves_unique_page_overlaps():
         merge_pages([same[:-1], same], first=same[:-1], last=same, following=("a", None))
 
 
+def test_preceding_reward_must_leave_one_overlap_consistent_with_both_edges():
+    before, after = [tuple(map(row, frame)) for frame in ("xpaba", "abaca")]
+
+    def merge(keys, following=None):
+        return merge_pages([before, after], first=before, last=after,
+                           preceding=(None, keys), following=(following, None))
+
+    assert merge(frozenset("p")) == (*before, *after[3:])
+    assert merge(frozenset("b")) == (*before, *after[1:])
+    assert merge(frozenset("pb"), "c") == (*before, *after[3:])
+    for keys in (None, frozenset(), frozenset("pb")):
+        with pytest.raises(ValueError, match="歧义"):
+            merge(keys)
+    with pytest.raises(ValueError, match="歧义"):
+        merge(frozenset("p"), "b")
+
+
 @pytest.mark.parametrize(("tier", "names"), [
     (0, TICKETS), (1, (STICKER,)),
     (2, ("培欲卡", "培育券", "培欲房卡", "困难模式入场券", "健身中心入场券", "其他入场券")),

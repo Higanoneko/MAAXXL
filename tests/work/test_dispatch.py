@@ -413,6 +413,60 @@ def test_one_pass_keeps_duplicate_offers_separate_and_never_forms_before_bottom(
     assert tuple(state.details) == tuple(range(11))
 
 
+@pytest.mark.parametrize("resolved", [True, False])
+def test_ambiguous_overlap_restarts_once_and_discards_previews(resolved):
+    def window(keys):
+        return tuple(replace(ROWS[0], fingerprint=k, top=226 + i * 164) for i, k in enumerate(keys))
+
+    first, middle, last = map(window, ("xyaba", "yabac", "abaca"))
+    state = Dispatch(5, lambda _: None, shifts=True)
+    state.trailing_partial = True
+    assert state.scan(first) == "DispatchUp"
+    for i in range(5):
+        assert state.scan(first) == "DispatchOpenRow" and state.target == i
+        assert state.review(EMPTY) == "DispatchLeaveTeam"
+    assert state.scan(first) == "DispatchDown"
+    state.trailing_partial = False
+    assert state.scan(last) == "DispatchUp"
+    assert not state.details and not state.prefix and not state.board and not state.sent
+    assert state.row_for_click(last) is None
+    state.trailing_partial = True
+    assert state.scan(first) == "DispatchUp"
+    assert state.scan(first) == "DispatchDown"
+    if resolved:
+        assert state.scan(middle) == "DispatchDown"
+    state.trailing_partial = False
+    assert state.scan(last) == "DispatchDown" and not state.board
+    if resolved:
+        assert state.scan(last) == "DispatchOpenRow" and state.target == 2
+        assert "".join(row.key for row in state.board) == "xyabaca"
+    else:
+        with pytest.raises(ValueError, match="重叠有歧义"):
+            state.scan(last)
+    assert not state.sent and not state.can_send(FULL)
+
+
+def test_skipped_page_only_restarts_the_read_only_scan():
+    first = board(*["available"] * 5)
+    skipped = tuple(replace(row, fingerprint=f"new{i}") for i, row in enumerate(first))
+    state = Dispatch(1, lambda _: None)
+    assert state.scan(first) == "DispatchUp"
+    assert state.scan(first) == state.scan(skipped) == "DispatchDown"
+    assert state.scan(skipped) == "DispatchUp"
+    assert state.rescanned and not state.board and not state.sent
+
+
+def test_ambiguous_receipt_never_restarts_dispatch():
+    first, last = (tuple(replace(ROWS[0], fingerprint=k, top=226 + i * 164)
+                         for i, k in enumerate(keys)) for keys in ("xyaba", "abaca"))
+    state = Dispatch(5, lambda _: None, confirming=True, board=page_items(first), target=0)
+    assert state.scan(first) == "DispatchUp"
+    assert state.scan(first) == state.scan(last) == "DispatchDown"
+    with pytest.raises(ValueError, match="重叠有歧义"):
+        state.scan(last)
+    assert state.confirming and not state.rescanned and not state.sent
+
+
 def test_late_running_job_blocks_the_entire_shift_after_read_only_visits():
     state = Dispatch(5, lambda _: None, shifts=True)
     rows = board(*["available"] * 5)
@@ -752,6 +806,10 @@ def replay():
     assert [event for event in controller.inputs if event[:2] == ["click", rows[-1].click[0]]] == [
         ["click", *rows[-1].click]
     ]
+    # 打开详情时丢失一次点击，重新识别原列表并定位同一项。派遣仍只有一次。
+    names = run(1, [1, 1, 1, 1, 2, 3, 25, 18], quick=True)
+    assert names["DispatchOpenRow"] == names["FlowReenterFirst"] == names["DispatchSubmit"] == 1
+    assert controller.inputs.count(["click", *rows[-1].click]) == 2
 
     # 先领报酬。左上角昵称不可见也能完成，已在岗任务不重复提交。
     fresh = evidence.parent / "refresh-20261227/34-work-search-frames"

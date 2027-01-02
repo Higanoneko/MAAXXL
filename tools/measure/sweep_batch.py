@@ -9,7 +9,7 @@ import cv2
 
 from tools.paths import ROOT
 sys.path.insert(0, str(ROOT / "agent"))
-from battle.sweep import number_roi, slider_x
+from battle.sweep import ENERGY_WIDTHS, energy_roi, number_roi, slider_x
 from tools.measure.local import rebuild
 from tools.measure.quests import read
 from tools.measure.sweep import DIRECTORY, EVIDENCE as D, WORKSHOP, GYM, MATERIAL as F
@@ -39,6 +39,44 @@ def samples():
         yield path, "gym" in path.name
     for key in ("020-MaterialGymInspect", "023-BatchAdjust", "026-MaterialGymConfirm"):
         yield R / "60-gym-batch-frames" / f"{key}.png", True
+
+
+def single_low_confidence():
+    """用实拍末位 5 复现 1/1 的宽窗漏读，保留原面板的票数、费用和控件。"""
+    frame = read(D / "103-sweep-1-1-preview.png").copy()
+    frame[493:535, 328:345] = read(R / "57-normal-preview.png")[493:535, 327:344]
+    frame[584:626, 328:345] = read(R / "57-normal-slider11.png")[584:626, 328:345]
+    return frame
+
+
+def single_energy():
+    """对照同一张图的宽窗与两种窄窗。低阈值仅用于记录原始分数。"""
+    from tools.measure.game_languages import Probe, Tasker, LoggingLevelEnum
+    Tasker.set_stdout_level(LoggingLevelEnum.Off)
+    ctx = Probe()
+    cases = [
+        (D / "103-sweep-1-1-preview.png", 10),
+        (S / "18-normal-confirm.png", 11),
+        (D.parent / "session-store-20261227/32-event-auto/037-EventFarmConfirm.png", 17),
+        (S / "54-normal-sweep-preview.png", 19),
+        (None, 15),
+    ]
+    for path, before in cases:
+        frame = read(path) if path else single_low_confidence()
+        for name, amount in (("SweepEnergyBalance", before), ("SweepEnergyAfter", before - 10)):
+            params = ctx.resource.get_node_data(name)["recognition"]["param"]
+            area = params["roi"]
+            row = {"image": path.name if path else "synthetic-15", "node": name, "expected": amount}
+            for roi in [area, *(energy_roi(frame, area, width=w) for w in ENERGY_WIDTHS)]:
+                if not roi:
+                    raise ValueError(f"体力数字被截断 {row}")
+                x, y, w, h = roi
+                result = ctx.node(name, frame[y:y+h, x:x+w], roi=[0, 0, w, h], threshold=.1, expected=[".+"])
+                hit, = result.filtered_results
+                row[w] = [hit.text, round(hit.score, 6)]
+                if w in ENERGY_WIDTHS and (hit.text != str(amount) or hit.score < params["threshold"]):
+                    raise ValueError(f"单场体力复读异常 {row}")
+            yield row
 
 
 def receipts():
@@ -203,6 +241,7 @@ def event_labels():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native", action="store_true")
+    parser.add_argument("--single", action="store_true", help="复测 1/1 体力读数和合成漏读样本")
     parser.add_argument("--receipts", action="store_true")
     parser.add_argument("--edges", action="store_true", help="对照打开速通前的按钮和浮层反例")
     parser.add_argument("--lobbies", action="store_true", help="比较旧、新活动入口 OCR 范围与五语反例")
@@ -210,7 +249,9 @@ def main():
     parser.add_argument("--write", action="store_true", help="由实拍重建数字以外的局部控件")
     args = parser.parse_args()
     rebuild(R, DIRECTORY, CROPS, args.write)
-    if args.edges:
+    if args.single:
+        rows = single_energy()
+    elif args.edges:
         rows = opener_edges()
     elif args.lobbies:
         rows = event_labels()

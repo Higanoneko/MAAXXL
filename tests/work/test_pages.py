@@ -197,6 +197,46 @@ def test_partial_last_row_disambiguates_monthly_list_without_becoming_clickable(
     assert report["scans"][5]["next"] == "DispatchOpenRow"
 
 
+def test_three_identical_surveys_use_the_clipped_amount_before_previewing_rows_nine_and_ten():
+    from tools.measure.work_pages import OVERLAP, REFERENCE, measure_leading
+    from work.offers import Prize, Requirement, STICKER, TeamInfo
+
+    report = measure_leading()
+    assert report["edges"][:2] == (305, 329)
+    assert [item["top"] for item in report["reference"] if item["match"]] == [555, 720]
+    assert not any(item["match"] for item in report["last"])
+    last = vision.read_rows(read(OVERLAP))
+    assert len(last) == 5 and all(row.preceding_count is None for row in last[1:])
+    # 导出只有末屏。用同机历史行补前五项，第五项保留完整的 750，第二屏末三项取自实拍。
+    ref = vision.read_rows(read(REFERENCE))
+
+    def window(rows):
+        return tuple(replace(row, top=slot.top, click=slot.click, preceding_count=None)
+                     for row, slot in zip(rows, ref, strict=True))
+
+    first = window((ref[0], ref[1], ref[2], ref[4], ref[3]))
+    middle = window((*first[-2:], *last[:3]))
+    state = Dispatch(5, lambda _: None, shifts=True)
+    changed = (replace(last[0], preceding_count=last[1].sample.count), *last[1:])
+    assert not state.observe(changed, False)
+    assert not state.observe(last, False)
+    assert state.observe(last, False)
+    assert state.scan(first) == "DispatchUp"
+    for page, targets in ((first, range(5)), (middle, range(5, 8)), (last, range(8, 9))):
+        state.trailing_partial = page is not last
+        for index in targets:
+            assert state.scan(page) == "DispatchOpenRow" and state.target == index
+            row = state.row_for_click(page)
+            assert row is page[index - len(state.prefix) + len(page)]
+            prizes = (Prize(STICKER, "blue", None, 1500), Prize(row.reward, row.grade, None, None))
+            assert state.review(TeamInfo(Requirement("four", 4), 0, None, None, 0, prizes)) == "DispatchLeaveTeam"
+        assert state.scan(page) == "DispatchDown" and not state.board
+    assert state.scan(last) == "DispatchOpenRow" and state.target == 9
+    assert state.row_for_click(last) is last[-1]
+    assert len(state.board) == 10 and state.board[5] == state.board[7] == state.board[9]
+    assert state.sent == 0
+
+
 def test_half_board_once_with_monthly_pass_and_six_local_receipts():
     from tools.measure.work_dispatch import EVIDENCE
     from tools.measure.work_visit import measure_visit, replay_frames

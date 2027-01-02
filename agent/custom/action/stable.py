@@ -6,6 +6,7 @@ from maa.custom_action import CustomAction
 from maa.pipeline import JWaitFreezes
 
 from utils.params import load_params
+from utils.session import session_of
 from utils.status import Status
 
 
@@ -32,7 +33,12 @@ class WaitStable(CustomAction):
         # 成功后再由后继节点在新帧确认业务状态，绝不复用等待前的坐标。
         try:
             spec = freeze_spec(load_params(argv.custom_action_param))
+            poll_ms = session_of(argv.task_detail.task_id).poll_ms
+            spec.timeout = max(spec.timeout, min(12000, spec.time + 3 * poll_ms))
             stable = context.wait_freezes(wait_freezes_param=spec)
+            if not stable and not context.tasker.stopping:
+                Status(context, argv.node_name).note("局部画面未稳定，重新采样一次")
+                stable = context.wait_freezes(wait_freezes_param=spec)
             if not stable:
                 Status(context, argv.node_name).warn(
                     f"未确认画面连续稳定 {spec.time} 毫秒，停止当前步骤"

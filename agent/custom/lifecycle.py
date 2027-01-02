@@ -1,4 +1,4 @@
-"""任务终态清理与相邻任务交接。事件回调只记录标识，禁止在回调中发起 IPC 查询。"""
+"""任务终态清理与相邻任务交接。事件回调只记录标识与时间，禁止在回调中发起 IPC 查询。"""
 
 from time import monotonic
 
@@ -11,6 +11,21 @@ from utils.session import finish_session, session_of
 
 
 class HomeWait(ContextEventSink):
+    def on_node_pipeline_node(self, context, noti_type, detail):
+        if noti_type == NotificationType.Starting and not detail.parent_task_id:
+            session_of(detail.task_id).poll_start = (detail.node_id, monotonic())
+
+    def on_node_next_list(self, context, noti_type, detail):
+        # NextList.Starting 已取到截图，故从 PipelineNode.Starting 起算。
+        # on_error 本身通常直接命中，不能拿它的耗时覆盖刚刚超时的业务轮询。
+        if (detail.parent_task_id or detail.list_type == "on_error" or not detail.round
+                or noti_type not in (NotificationType.Succeeded, NotificationType.Failed)):
+            return
+        state = session_of(detail.task_id)
+        start = state.poll_start
+        if start and start[0] == detail.node_id:
+            state.poll_ms = round(1000 * (monotonic() - start[1]) / detail.round)
+
     def on_node_wait_freezes(self, context, noti_type, detail):
         parent = detail.parent or {}
         if (noti_type == NotificationType.Succeeded and detail.phase == "post"

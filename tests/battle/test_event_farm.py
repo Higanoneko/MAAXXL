@@ -64,7 +64,7 @@ def replay():
     ready, panel, done, home, low = [read_frame(next(daily.glob(f"{i:02d}-*.png")))
                                           for i in (4, 9, 10, 2, 90)]
     stars = read_frame(source / "navigation-20261226/27-event-result.png")
-    from tests.native_agent import shorten_static_waits
+    from tests.native_agent import keep_sweep_timeouts, shorten_static_waits
     shorten_static_waits(resource)
     controller, tasker = bind(resource, [ready])
 
@@ -74,6 +74,7 @@ def replay():
         overrides = {key: {"timeout": 1600, "rate_limit": 60, "post_wait_freezes": 0,
                            "pre_wait_freezes": 0} for key in resource.node_list
                      if key.startswith(("EventFarm", "Batch", "Sweep", "Farm", "CheckHomepage_Template"))}
+        keep_sweep_timeouts(overrides)
         overrides["FlowRetryFirst"] = {"enabled": False}
         for k, patch in case("日常通关方式", "逐场战斗" if manual else "速通").items():
             overrides.setdefault(k, {}).update(patch)
@@ -97,6 +98,50 @@ def replay():
     # 多次重新核对的旧边界用每批仅能选一场的真实 1/1 面板。另测单批八场。
     singleton = read_frame(next(daily.glob("103-*.png")))
     maximum = read_frame(daily / "07-event-max.png")
+    from tools.measure.sweep_batch import single_low_confidence
+    from maa.context import ContextEventSink
+    from maa.event_sink import NotificationType
+
+    weak = single_low_confidence()
+    names = run([ready, weak, done, ready, home], one+[leave], limit=1)
+    assert names.count("EventFarmConfirm") == names.count("FarmReserve") == 1
+    assert not {"BatchSlide", "BatchMax", "EventFarmFight", "SweepCancel"}.intersection(names)
+
+    # NextList.Starting 已经截图。选量、确认前各遮住两帧，第三帧才给出完整面板。
+    unread = singleton.copy()
+    unread[493:535, 220:345] = 0
+
+    class PanelFrames(ContextEventSink):
+        def __init__(self):
+            self.rounds = []
+            self.review = unread
+            self.settled = singleton
+
+        def on_node_next_list(self, context, noti_type, detail):
+            if noti_type != NotificationType.Starting:
+                return
+            if detail.name == "BatchReady":
+                controller.frame = self.review
+            if detail.name in ("EventFarmInspect", "EventFarmReview"):
+                self.rounds.append((detail.name, detail.round))
+                if detail.round == 2:
+                    controller.frame = self.settled
+
+    gaps = PanelFrames()
+    sink_id = tasker.add_context_sink(gaps)
+    names = run([ready, unread, done, ready, home], one+[leave], limit=1)
+    assert names.count("EventFarmConfirm") == names.count("FarmReserve") == 1
+    assert gaps.rounds == [(node, i) for node in ("EventFarmInspect", "EventFarmReview") for i in (1, 2, 3)]
+    # 核价时切到另一个费用同样合理的 1/1 窗口，必须立即取消。
+    gaps.rounds.clear()
+    gaps.review = weak
+    names = run([ready, singleton, ready, home], [fast, cancel, leave], limit=1)
+    assert "SweepCancel" in names and gaps.rounds == [("EventFarmInspect", 1), ("EventFarmReview", 1)]
+    gaps.rounds.clear()
+    gaps.settled = unread
+    assert "SweepCancel" in run([ready, unread, ready, home], [fast, cancel, leave], limit=1)
+    assert gaps.rounds == [("EventFarmInspect", i) for i in (1, 2, 3)]
+    tasker.remove_context_sink(sink_id)
     run([ready, panel, maximum, done, low, home], [fast, (583, 709), confirm, close, leave])
     run([ready, singleton, done, ready, singleton, done, ready, home], one*2+[leave], limit=2)
     run([ready, stars, ready, stars, low, home], [start, repeat]*2+[leave], manual=True)

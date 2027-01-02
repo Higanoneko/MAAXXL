@@ -131,7 +131,7 @@ def replay(group="all"):
     from custom import register_all
     resource = load_bundle(DEFAULT_RESOURCE)
     register_all(resource)
-    from tests.native_agent import shorten_static_waits
+    from tests.native_agent import keep_sweep_timeouts, shorten_static_waits
     shorten_static_waits(resource)
     controller, tasker = bind(resource, [frames[4]])
     gates = [name for name in resource.node_list if name.startswith((
@@ -145,6 +145,7 @@ def replay(group="all"):
         controller.frames = iter(frames[i] for i in seq[1:])
         overrides = {key: {"timeout": 1350, "rate_limit": 50, "post_wait_freezes": 0,
                            "pre_wait_freezes": 0} for key in gates}
+        keep_sweep_timeouts(overrides)
         # 静态帧在按键后同步切换。两轮超时复核由双进程转场用例单独覆盖。
         overrides["FlowRetryFirst"] = {"enabled": False}
         from pi_input import input_patch

@@ -1,14 +1,15 @@
 {
     "DailyLoginReward": {
-        "desc": "仅在四角斜纹和高亮奖励格同帧出现时点亮格一次。",
+        "desc": "先看签到页四角和末格亮底，避开整板变暗的 COMPLETE 换轮动画，再点高亮格。",
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["SignInPage", "SignInGlow"],
-                "box_index": 1
+                "all_of": ["SignInPage", "SignInLastTileLit", "SignInGlow"],
+                "box_index": 2
             }
         },
-        "timeout": 15000,
+        "timeout": 4500,
+        "on_error": ["DailyLoginRewardReview"],
         "action": {
             "type": "Click",
             "param": {
@@ -16,6 +17,42 @@
             }
         },
         "max_hit": 1,
+        "rate_limit": 250,
+        "next": [
+            "RewardPopupClose_Daily",
+            "DailyLoginRewardClose",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox",
+            "EventLoginReward"
+        ]
+    },
+    "DailyLoginRewardReview": {
+        "desc": "首次点击未见后继时，继续优先查收据和已领状态，只有新一轮首格仍亮才允许补点。",
+        "timeout": 10500,
+        "rate_limit": 250,
+        "next": [
+            "RewardPopupClose_Daily",
+            "DailyLoginRewardClose",
+            "Main",
+            "RecommendationBack",
+            "RecommendationCheckbox",
+            "EventLoginReward",
+            "DailyLoginRewardRetry"
+        ]
+    },
+    "DailyLoginRewardRetry": {
+        "desc": "仅补点一次重新定位的首格亮边，之后只检查原后继。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["SignInPage", "SignInLastTileLit", "SignInFirstDayGlow"],
+                "box_index": 2
+            }
+        },
+        "action": {"type": "Click", "param": {"target_method": "Center"}},
+        "max_hit": 1,
+        "timeout": 10500,
         "rate_limit": 250,
         "next": [
             "RewardPopupClose_Daily",
@@ -861,6 +898,34 @@
                     "SignInBottomRight"
                 ],
                 "box_index": 0
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInLastTileLit": {
+        "desc": "第 8 格右下角橙色底板。换轮时整板变暗，即使黄色字样满足亮格判据也要等。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [500, 880, 60, 60],
+                "lower": [220, 125, 65],
+                "upper": [255, 255, 200],
+                "connected": false,
+                "count": 2500
+            }
+        },
+        "timeout": 8000
+    },
+    "SignInFirstDayGlow": {
+        "desc": "只取首格上沿的连续亮黄边框，避开中央的 COMPLETE 字样和其他奖励格。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [128, 480, 154, 55],
+                "lower": [230, 210, 12],
+                "upper": [255, 255, 110],
+                "connected": true,
+                "count": 680
             }
         },
         "timeout": 8000

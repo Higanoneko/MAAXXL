@@ -15,7 +15,7 @@ from custom.reco.payment import MarketPaymentGuard, MarketTicketGuard
 from market.event_actions import EventMarketView
 from custom.reco.dispatch import DispatchView
 from custom.reco.queue import QueueHome, QueuePage
-from custom.reco.material import MaterialBudget, MaterialCost, StandardCost, SweepPlan
+from custom.reco.material import BatchCanCancel, MaterialBudget, MaterialCost, StandardCost, SweepPlan
 
 RECOGNITIONS = {
     BellCarousel.name: BellCarousel(),
@@ -24,6 +24,7 @@ RECOGNITIONS = {
     QueuePage.name: QueuePage(),
     DialogCancel.name: DialogCancel(),
     "Battle.SweepPlan": SweepPlan(),
+    BatchCanCancel.name: BatchCanCancel(),
     "Story.View": StoryView(),
     "Rooms.View": RoomsView(),
     "Battle.MaterialBudget": MaterialBudget(),

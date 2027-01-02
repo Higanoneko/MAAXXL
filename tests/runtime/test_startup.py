@@ -203,6 +203,19 @@ def test_overlapping_cycle_text_never_consumes_the_one_signin_click(report):
     assert op == "click" and 140 <= x <= 269 and 493 <= y <= 634
 
 
+def test_only_lit_first_day_can_trigger_a_retry_after_rollover(report):
+    rows = report["cycle"]["measurements"]
+    assert {"timeout", "retry1", "retry2"} <= rows.keys()
+    for key, row in rows.items():
+        assert row["last_tile"]["hit"] == (key not in {"transition", "claimed8"}), key
+        first = key.startswith("pulse") or key in {"day1", "claim1", "timeout", "retry1", "retry2"}
+        assert row["first_day"]["hit"] == first, key
+        assert bool(row["DailyLoginRewardRetry"]) == first, key
+        if first:
+            x, y, w, h = row["DailyLoginRewardRetry"]
+            assert 140 <= x + w // 2 <= 269 and 493 <= y + h // 2 <= 634
+
+
 def test_first_home_frame_after_login_is_not_enough_to_skip_the_offer(report):
     case = report["cycle"]["delayed"]
     assert case["succeeded"] and case["interim"] == 1 and case["sliding"] == 2

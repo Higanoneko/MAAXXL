@@ -96,6 +96,23 @@ def test_cannot_turn_redirected_click_into_reentry():
         node = clickable()
         node["action"]["param"].update(param)
         assert not safe_click("SessionRound1", node)
+    assert not safe_click("DispatchOpenRow", clickable())
+    assert not safe_click("DispatchOpenRow", clickable(recognition={"type": "Custom", "param": {
+        "custom_recognition": "Other"}}))
+
+
+def test_slow_polls_keep_time_for_three_frames_without_repeating_a_submission():
+    data = {"DispatchSubmit": clickable(next=["DispatchScan"]),
+            "WorkAutoOpen": clickable(next=["WorkAutoInspect"])}
+    for key in data:
+        transition = locate(key, history(key), data.get)
+        for ms, expected in ((180, 4500), (2600, 7800), (9000, 15000)):
+            patch = recovery_patch(transition, 0, data.get, poll_ms=ms)
+            assert patch[RETRIES[0]]["timeout"] == expected
+            if key == "DispatchSubmit":
+                assert patch[RETRIES[0]]["next"] == ["DispatchScan"] and RECLICKS[0] not in patch
+            else:
+                assert patch[RECLICKS[0]]["timeout"] == expected
 
 
 @pytest.mark.evidence
@@ -106,10 +123,9 @@ def test_native_transition_replay(binding):
     assert result.returncode == 0, result.stdout[-3500:] + result.stderr[-1500:]
 
 
-def replay(resource):
-    from tools.measure.startup import bind
+def replay(resource, controller, tasker):
+    from tools.measure.startup import FIRST_DAY
     from tools.measure.work_visit import basic_quota_frames
-    from tests.native_agent import shorten_static_waits
     from tools.replay.reports import work_visits
     from probe_pipeline import read_frame
 
@@ -127,10 +143,11 @@ def replay(resource):
     # 半数模式先核实本轮权益。用 8 号未开通月卡的实拍补齐旧打工录屏缺少的前段。
     prefix = basic_quota_frames()
     frames.update({path: read_frame(path) for path in prefix})
-    shorten_static_waits(resource)
-    controller, tasker = bind(resource, [frames[42]])
+    frames.update({key: read_frame(path) for key, path in FIRST_DAY.items()})
+    signed = base.parent / "routines-20261228/26-login-retry-frames"
+    frames.update({path.stem: read_frame(path) for path in signed.glob("*.png")})
     short = {key: {"timeout": 480, "rate_limit": 50, "post_wait_freezes": 0}
-             for key in resource.node_list if key.startswith(("Flow", "Session", "CheckHomepage_Template",
+             for key in resource.node_list if key.startswith(("Flow", "DailyLogin", "Session", "CheckHomepage_Template",
                                                              "WorkAuto", "QuestCloseReward", "BattleSingle",
                                                              "Sweep", "EnergyEnough_"))}
 
@@ -163,6 +180,17 @@ def replay(resource):
             assert names[-1] == FAILURE and not result.nodes[-1].completed, trace
             assert [n for n in names if n in RETRIES] == list(RETRIES), trace
         return names
+
+    # 首次点击丢失后只能再点一次新定位的首格。收据、已领页和主页来自历史实领。
+    tail = ["003-RewardPopupClose_Daily", "004-DailyLoginRewardClose", "005-Main"]
+    names = run(["timeout", "retry1", *tail], 5, entry="Startup")
+    assert [name for name in names if name] == [
+        "Startup", "DailyLoginReward", "DailyLoginRewardReview", "DailyLoginRewardRetry",
+        "RewardPopupClose_Daily", "DailyLoginRewardClose", "Main",
+    ]
+    assert controller.inputs[1:3] == [["click", 207, 602], ["click", 205, 506]]
+    names = run(["timeout", "retry1", "retry2"], 3, entry="Startup", success=False)
+    assert names.count("DailyLoginRewardRetry") == 1 and not set(names).intersection(RECLICKS)
 
     # 仍是主页时可复按定位针。已进入列表后不得重开，领奖键无论是否变灰都要等到收据。
     for retries in (1, 2):
@@ -204,12 +232,85 @@ def replay(resource):
     assert run([75], 0, entry="SessionXP")[-1] == "SessionXPComplete"
 
 
+def retry_navigation(controller, tasker):
+    from probe_pipeline import read_frame
+
+    evidence = ROOT / "DevDocs/evidence"
+    guild = evidence / "guild-20261229"
+    challenge = evidence / "routines-20261228/59-workshop-red-frames"
+    # 真实页面模拟入口点击丢失，停在目标页，核对两次定位和一次补点。
+    for entry, before, after, destination in (
+        ("GuildOpenWish", guild / "03-lobby.png", guild / "04-wish.png", "GuildPoolCardLoaded"),
+        ("GuildOpenPool", guild / "04-wish.png", guild / "05-pool-panel.png", "GuildPoolLoaded"),
+        ("GuildOpenEscape", guild / "16-return.png", guild / "17-escape.png", "GuildEscapePageLoaded"),
+        ("GuildOpenContribution", guild / "17-escape.png", guild / "18-escape-panel.png", "GuildEscapeLoaded"),
+        ("BattleChallengeFromHome", next(challenge.glob("004-*.png")), next(challenge.glob("006-*.png")),
+         "BattleChallengeOpen"),
+    ):
+        controller.frame = read_frame(before)
+        controller.frames = iter([controller.frame, read_frame(after)])
+        controller.inputs.clear()
+        patch = {entry: {"timeout": 350}, destination: {"next": [], "action": {"type": "DoNothing"}},
+                 RETRIES[0]: {"timeout": 600}}
+        result = tasker.post_task(entry, patch).wait().get()
+        names = [n.name for n in result.nodes if n.name]
+        assert result.status.succeeded and names == [entry, RETRIES[0], RECLICKS[0], destination], (entry, names)
+        assert len(controller.inputs) == 2 and controller.inputs[0] == controller.inputs[1]
+
+
+def slow_capture(controller, tasker):
+    from time import sleep
+    import numpy as np
+    from maa.context import ContextEventSink
+    from maa.event_sink import NotificationType
+    from probe_pipeline import read_frame
+
+    # 模拟设备取图延迟。恢复窗口原本只够一帧，第二帧才回到主页。
+    evidence = ROOT / "DevDocs/evidence"
+    home = read_frame(evidence / "routines-20261228/26-login-retry-frames/005-Main.png")
+    blank = np.zeros_like(home)
+
+    class Delayed(ContextEventSink):
+        source = ""
+        retries = 0
+
+        def on_node_pipeline_node(self, context, noti_type, detail):
+            if noti_type == NotificationType.Starting:
+                self.source = detail.name
+
+        def capture(self):
+            if self.source in ("Startup", RETRIES[0]):
+                sleep(.32)
+            if self.source == RETRIES[0]:
+                self.retries += 1
+            return home if self.retries >= 2 else blank
+
+    delayed = Delayed()
+    tasker.add_context_sink(delayed)
+    controller.screencap = delayed.capture
+    controller.inputs.clear()
+    result = tasker.post_task("Startup", {
+        "Startup": {"timeout": 130, "rate_limit": 0, "next": ["Main"]},
+        RETRIES[0]: {"timeout": 130, "rate_limit": 0},
+        "Main": {"post_wait_freezes": 0},
+    }).wait().get()
+    names = [n.name for n in result.nodes if n.name]
+    assert result.status.succeeded and names == ["Startup", RETRIES[0], "Main"], (names, delayed.retries)
+    assert len(controller.inputs) == 1
+
+
 if __name__ == "__main__":
-    from tests.native_agent import add_battle_replays, registered
+    import numpy as np
+    from tests.native_agent import add_battle_replays, registered, shorten_static_waits
+    from tools.measure.startup import bind
     from probe_pipeline import Tasker, LoggingLevelEnum, DEFAULT_RESOURCE, load_bundle
 
     Tasker.set_stdout_level(LoggingLevelEnum.Off)
     bundle = load_bundle(DEFAULT_RESOURCE)
     add_battle_replays(bundle)
-    with registered(bundle, "server" in sys.argv[1:]):
-        replay(bundle)
+    shorten_static_waits(bundle)
+    player, tasker = bind(bundle, [np.zeros((1280, 720, 3), dtype=np.uint8)])
+    with registered(bundle, "server" in sys.argv[1:], events=SimpleNamespace(player=player, tasker=tasker)):
+        replay(bundle, player, tasker)
+        retry_navigation(player, tasker)
+        slow_capture(player, tasker)

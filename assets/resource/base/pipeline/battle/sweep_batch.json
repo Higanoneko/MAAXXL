@@ -68,6 +68,16 @@
         },
         "timeout": 9000
     },
+    "BatchCanCancel": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Battle.BatchCanCancel"
+            }
+        },
+        "timeout": 9000,
+        "desc": "次数、总价或余额缺读时，最多让原候选列表换两帧复核。明确冲突或持续缺读时允许取消。"
+    },
     "BatchSelect": {
         "recognition": {
             "type": "Custom",

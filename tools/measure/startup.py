@@ -18,6 +18,12 @@ from tools.probe_pipeline import OfflineController
 from tools.paths import EVIDENCE
 START = EVIDENCE / "startup"
 LANG = EVIDENCE / "languages-20261227"
+ROLLOVER = EVIDENCE / "startup-complete-20270102"
+FIRST_DAY = {
+    "timeout": ROLLOVER / "2027.01.02-13.36.24.490_DailyLoginReward.png",
+    "retry1": ROLLOVER / "2027.01.02-13.36.29.264_FlowRetryFirst.png",
+    "retry2": ROLLOVER / "2027.01.02-13.36.36.157_FlowRetrySecond.png",
+}
 IMAGES = {
     "title": LANG / "44-ja-now.png",
     "early": LANG / "38-ja-start-frames/002-TapToStart.png",
@@ -143,7 +149,8 @@ def replay(resource, frames, sequence):
     overrides = {node: {"timeout": 4000} for node in (
         "Startup", "ProxyConfirm", "RecommendationCheckbox", "RecommendationBack",
     )}
-    for name in ("DailyLoginReward", "EventLoginReward", "DailyLoginRewardClose", "RewardPopupClose_Event"):
+    for name in ("DailyLoginReward", "DailyLoginRewardReview", "DailyLoginRewardRetry",
+                 "EventLoginReward", "DailyLoginRewardClose", "RewardPopupClose_Event"):
         overrides[name] = {"timeout": 1200}
     result = tasker.post_task("Startup", overrides).wait().get()
     if result is None:
@@ -196,7 +203,7 @@ def timeout_recovery(resource):
 
 
 def signin_cycle(resource):
-    """比较换轮动画和第 1、5、8 天。同一组实拍分别交给旧色域与当前原生判据。"""
+    """对照换轮动画、第 1、5、8 天和首格点击丢失后的三张实拍。"""
     from tools.probe_pipeline import read_frame
 
     today = EVIDENCE / "routines-20261228"
@@ -211,6 +218,7 @@ def signin_cycle(resource):
         "day5": IMAGES["signin"], "claimed5": IMAGES["signed"],
         "day8": cold / "003-DailyLoginReward.png", "claimed8": cold / "005-DailyLoginRewardClose.png",
         **{f"pulse{i}": today / "SignInPulse" / f"{i:02d}.png" for i in range(10)},
+        **FIRST_DAY,
     }
     slides = [read_frame(first / "002-TapToStart.png"), *(read_frame(p) for p in sorted(retry.glob("*.png")))]
     animation = read_frame(files["transition"])
@@ -275,16 +283,18 @@ def signin_cycle(resource):
 
     current = resource.get_node_data("SignInGlow")["recognition"]["param"]
     legacy = dict(current, lower=[230, 210, 0], count=1200)
+    last_tile = resource.get_node_data("SignInLastTileLit")["recognition"]["param"]
+    first_day = resource.get_node_data("SignInFirstDayGlow")["recognition"]["param"]
     details = {}
     for name, source in files.items():
         with Image.open(source) as im:
             ctrl.frame = np.asarray(im.convert("RGB"))[:, :, ::-1].copy()
         frame = ctrl.post_screencap().wait().get()
         row = details[name] = {"source": source.relative_to(EVIDENCE).as_posix()}
-        for key, rule in (("old", legacy), ("new", current)):
+        for key, rule in (("old", legacy), ("new", current), ("last_tile", last_tile), ("first_day", first_day)):
             detail = _run_reco(tasker, "ColorMatch", rule, frame)
             row[key] = {"hit": detail.hit, "max": max((v["count"] for v in detail.raw_detail["all"]), default=0)}
-        for node in ("SignInPage", "DailyLoginReward", "DailyLoginRewardClose"):
+        for node in ("SignInPage", "DailyLoginReward", "DailyLoginRewardRetry", "DailyLoginRewardClose"):
             reco = resource.get_node_data(node)["recognition"]
             detail = _run_reco(tasker, reco["type"], reco["param"], frame)
             row[node] = list(detail.box) if detail.hit else None

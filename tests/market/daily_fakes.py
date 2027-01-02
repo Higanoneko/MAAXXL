@@ -97,7 +97,8 @@ class FakeController:
 
     def post_screencap(self):
         """门禁与数量确认都要**当前**画面（`cached_image` 是点击之前那一帧）。"""
-        return SimpleNamespace(wait=lambda: SimpleNamespace(get=lambda: self.cached_image))
+        status = SimpleNamespace(done=True, succeeded=True, cancelled=False)
+        return SimpleNamespace(status=status, get=lambda: self.cached_image)
 
 
 class FakeContext:
@@ -119,7 +120,7 @@ class FakeContext:
         self.page_hits = True
         self.ocr_calls: list[tuple[str, tuple, tuple]] = []
         self.pick_frame = None
-        self.tasker = SimpleNamespace(controller=FakeController())
+        self.tasker = SimpleNamespace(controller=FakeController(), stopping=False)
 
     def get_node_data(self, name: str):
         return self.nodes.get(name)
@@ -206,7 +207,7 @@ class StepperContext(FakeContext):
         self.cap = cap
         self.value = value
         self.step = step
-        self.tasker = SimpleNamespace(controller=StepperController(self))
+        self.tasker = SimpleNamespace(controller=StepperController(self), stopping=False)
 
     def run_recognition_direct(self, reco_type: str, param, image):
         screen = [PAGE_ANCHOR_TOKEN, FakeResult("购买", (380, 780, 165, 60))]

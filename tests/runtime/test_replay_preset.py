@@ -169,6 +169,10 @@ def test_extended_refuses_paid_or_dispatch_before_execution(change, pi, runner):
 
 
 @pytest.mark.parametrize("node, change", [
+    ("DailyLoginRewardRetry", lambda n: n.update(max_hit=2)),
+    ("DailyLoginRewardRetry", lambda n: n.update(recognition={"type": "DirectHit"})),
+    ("DailyLoginRewardReview", lambda n: n["next"].reverse()),
+    ("TapToStart", lambda n: n["next"].append("DailyLoginRewardRetry")),
     ("WorkAutoClaim", lambda n: n["recognition"]["param"].update(box_index=0)),
     ("WorkGoldFill", lambda n: n["recognition"]["param"].update(roi=[190, 1188, 153, 46])),
     ("WorkAutoClaim", lambda n: n.update(max_hit=2)),

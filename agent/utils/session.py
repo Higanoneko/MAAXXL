@@ -36,6 +36,9 @@ if TYPE_CHECKING:
 class Session:
     """一次任务（一次 task_id）内的选择状态。"""
 
+    # 当前候选列表从取图到识别结束的平均耗时。只用于安排等待，不缓存识别结果。
+    poll_start: tuple[int, float] | None = None
+    poll_ms: int = 0
     # 只保留此次主页稳定等待的节点号。交接只带上个任务和节点号，不传画面或业务决定。
     stable_home: int | None = None
     previous_home: tuple[int, int, float] | None = None
@@ -92,6 +95,8 @@ class Session:
     # 只保留当次速通面板的计划。确认前复读同一窗口，跨批按实际提交的场数计算。
     sweep: Selection | None = None
     sweep_extra: int = 0
+    sweep_unread: bool = False
+    sweep_retries: int = 0
     # 队尾两次核对使用同一个连接和 PID，任务结束即丢弃。
     emulator: Target | None = None
 

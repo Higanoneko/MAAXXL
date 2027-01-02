@@ -306,7 +306,7 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["SweepDialog"],
+                "all_of": ["SweepDialog", "BatchCanCancel"],
                 "box_index": 0
             }
         },
@@ -782,7 +782,7 @@
         "recognition": {
             "type": "And",
             "param": {
-                "all_of": ["MaterialSweepDialog"],
+                "all_of": ["MaterialSweepDialog", "BatchCanCancel"],
                 "box_index": 0
             }
         },

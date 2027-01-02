@@ -44,7 +44,7 @@ def reviewed_actions() -> dict:
     center = {"target_method": "Center"}
     clicks = dict.fromkeys((
         "TapToStart", "CheckMail", "ClickFreeGacha", "ClickGetEnergy", "GachaReveal", "CloseGachaResult", "DailyLoginReward",
-        "DailyLoginRewardClose", "ExpandMenu_Mail", "GetMailReward", "IntoGacha", "IntoSausageEnergy",
+        "DailyLoginRewardRetry", "DailyLoginRewardClose", "ExpandMenu_Mail", "GetMailReward", "IntoGacha", "IntoSausageEnergy",
         "NavGoHome", "NavReturn", "NavGuildSignClose", "NavSslRetry", "BattleRefillCancel", "GemDialogCancel", "ProxyConfirm", "StartupSslRetry", "StartupTimedOut", "QuestOpenRegular", "RecommendationCheckbox",
         "RollSausageEnergy", "SausageResultReturn",
         "GuildOpenLobby", "GuildSignConfirm", "GuildOpenQuests", "GuildClaim",
@@ -221,6 +221,7 @@ def check_energy(nodes: dict) -> None:
 
 # 只允许经审查的正常前驱。其他节点即使用已有的动作名，也不能越过检查或从失败分支进入。
 CHECKED_PREDECESSORS = {
+    "DailyLoginRewardRetry": "DailyLoginRewardReview",
     "GetMailReward": "MailInspect", "ClickFreeGacha": "GachaInspect",
     "ClickGetEnergy": "SausageInspect", "RollSausageEnergy": "SausageInspect",
     "PassUpperClaim": ("PassPage", "PassContinueUpper"), "PassLowerClaim": ("PassPage", "PassContinueLower"),
@@ -326,9 +327,26 @@ def check_queue(nodes: dict) -> None:
             }}, f"{name} 只允许已核实的相邻任务交接")
 
 
+def check_daily_login(nodes: dict) -> None:
+    daily = nodes["DailyLoginReward"]
+    review = nodes["DailyLoginRewardReview"]
+    retry = nodes["DailyLoginRewardRetry"]
+    require(daily.get("on_error") == ["DailyLoginRewardReview"] and daily.get("max_hit") == 1
+            and daily["recognition"] == {"type": "And", "param": {
+                "all_of": ["SignInPage", "SignInLastTileLit", "SignInGlow"], "box_index": 2,
+            }}
+            and review.get("next") == daily["next"] + ["DailyLoginRewardRetry"]
+            and retry.get("max_hit") == 1 and retry.get("next") == daily["next"]
+            and not retry.get("on_error") and retry["recognition"] == {"type": "And", "param": {
+                "all_of": ["SignInPage", "SignInLastTileLit", "SignInFirstDayGlow"], "box_index": 2,
+            }}, "签到只能在复核原后继后补点一次新一轮首格")
+
+
 def check_actions(nodes: dict, entries: list[str]) -> None:
     check_stable_decisions(nodes)
     check_queue(nodes)
+    if "Startup" in entries:
+        check_daily_login(nodes)
     notice = nodes["NavGuildSignClose"]
     require(notice.get("max_hit") == 1 and not notice.get("next") and notice["recognition"] == {
         "type": "And", "param": {"all_of": ["GuildSignConfirm"], "box_index": 0},
@@ -578,6 +596,9 @@ def check_actions(nodes: dict, entries: list[str]) -> None:
                     continue
                 literal = target.removeprefix("[JumpBack]")
                 require(not literal.startswith("[Anchor]"), f"{name} 包含未经审查的动态跳转")
+                if literal == "DailyLoginRewardReview":
+                    require(name == "DailyLoginReward" and key == "on_error" and target == literal,
+                            f"{name} 不能直接进入签到补点复核")
                 if literal in ("DispatchPickStale", "FlowRetryFirst"):
                     require(name == "DispatchPickRead" and key == "on_error" and target == literal,
                             f"{name} 不能直接进入 {literal}")

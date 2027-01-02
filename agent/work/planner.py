@@ -16,6 +16,10 @@ from .quota import MAX_JOBS
 MAX_GROUPS = 50000
 
 
+class PageOverlapError(ValueError):
+    """相邻页无法唯一拼接，可重新采集列表。"""
+
+
 @dataclass(frozen=True, slots=True)
 class WorkItem:
     """key 不含倒计时、概率、位置和页内序号。全表用下标保留同款多项。"""
@@ -62,6 +66,7 @@ def merge_pages(
     pages: Iterable[Iterable[WorkItem]], *,
     first: Iterable[WorkItem], last: Iterable[WorkItem], total: int | None = None,
     following: Sequence[str | None] = (),
+    preceding: Sequence[frozenset[str] | None] = (),
 ) -> tuple[WorkItem, ...]:
     """拼接从上向下的全可见行。独立复读的首尾页另传，不要把回程也追加到 pages。"""
     frames = tuple(map(fingerprint, pages))
@@ -69,7 +74,7 @@ def merge_pages(
         raise ValueError("打工列表缺页或存在空页")
     if frames[0] != fingerprint(first) or frames[-1] != fingerprint(last):
         raise ValueError("打工列表首尾复核不一致")
-    if following and len(following) != len(frames):
+    if any(hints and len(hints) != len(frames) for hints in (following, preceding)):
         raise ValueError("打工残行与已记录页面不对应")
     if len(set(frames)) != len(frames):
         raise ValueError("打工页重复，无法确认翻页方向或进度")
@@ -77,13 +82,15 @@ def merge_pages(
     for i, (prev, cur) in enumerate(zip(frames, frames[1:]), start=2):
         matches = [n for n in range(1, min(len(prev), len(cur)) + 1) if prev[-n:] == cur[:n]]
         if not matches:
-            raise ValueError(f"打工第 {i} 页无重叠，可能漏页")
-        # 同名同奖可能使首尾同时重叠 1 行和 4 行。只能用上一屏额外露出的
-        # 内容判别哪一条紧随其后，不能按滑动距离、刷新上限或最长重叠猜测。
-        if len(matches) > 1 and following and (key := following[i - 2]) is not None:
-            matches = [n for n in matches if n < len(cur) and cur[n].key == key]
+            raise PageOverlapError(f"打工第 {i} 页无重叠，可能漏页")
+        # 先按完整行找重叠。多解时交叉核对上一屏下缘和本屏上缘的残行，保留同款重数。
+        if len(matches) > 1:
+            if following and (key := following[i - 2]) is not None:
+                matches = [n for n in matches if n < len(cur) and cur[n].key == key]
+            if preceding and (keys := preceding[i - 1]) is not None:
+                matches = [n for n in matches if n < len(merged) and merged[-n - 1].key in keys]
         if len(matches) != 1 or matches[0] == len(cur):
-            raise ValueError(f"打工第 {i} 页重叠有歧义或无新条目")
+            raise PageOverlapError(f"打工第 {i} 页重叠有歧义或无新条目")
         merged.extend(cur[matches[0]:])
     if total is not None and (type(total) is not int or total != len(merged)):
         raise ValueError(f"打工列表共 {len(merged)} 条，与复核数量 {total} 不符")

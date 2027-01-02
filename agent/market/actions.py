@@ -25,6 +25,7 @@ import time
 from maa.context import Context
 from maa.custom_action import CustomAction
 
+from utils.capture import fresh_frames
 from utils.params import load_params
 from utils.recognition import custom_detail, matcher
 from utils.session import session_of
@@ -200,20 +201,20 @@ class DailyMarketPanelGuard(CustomAction):
 
         # 必须用**当前**画面：`cached_image` 可能是点击那一帧之前的截图，
         # 用它判断面板是否打开会永远看不到面板。
-        image = context.tasker.controller.post_screencap().wait().get()
-        titles = read_titles(context, image)
-        matched = confirmed_item(image, titles, item, catalog_of(session).order)
-        if not matched:
-            status.warn(f"面板标题里没有刚选中的「{item}」，识别到的是：{'、'.join(titles) or '空'}")
-            return False
-
-        buy = context.run_recognition("DailyMarketBuyButton", image)
-        if not buy or not buy.hit:
-            status.warn("未确认购买面板的右侧按钮")
-            return False
-
-        status.note(f"面板确认：「{matched}」")
-        return True
+        for image in fresh_frames(context):
+            titles = read_titles(context, image)
+            matched = confirmed_item(image, titles, item, catalog_of(session).order)
+            if not matched:
+                if not titles:
+                    continue
+                status.warn(f"面板标题里没有刚选中的「{item}」，识别到的是：{'、'.join(titles)}")
+                return False
+            buy = context.run_recognition("DailyMarketBuyButton", image)
+            if buy and buy.hit:
+                status.note(f"面板确认：「{matched}」")
+                return True
+        status.warn("未在同一帧确认商品和购买按钮")
+        return False
 
 class DailyMarketMaxVerify(CustomAction):
     """打工市集用游戏最大键。每日和精华市集按订单允许的数量逐次加量。"""
@@ -279,7 +280,9 @@ class DailyMarketMaxVerify(CustomAction):
     def _work_max(self, context: Context, order: Order) -> int | None:
         """点一次最右侧的最大键。数量以该格面板为准，旧画面只等不补点。"""
         controller = context.tasker.controller
-        image = controller.post_screencap().wait().get()
+        image = next(fresh_frames(context), None)
+        if image is None:
+            return None
         current, cap = self._read(context, order, image)
         if current is None or cap is None:
             return None
@@ -295,7 +298,9 @@ class DailyMarketMaxVerify(CustomAction):
             return None
         for _ in range(self.STEP_READS):
             time.sleep(self.STEP_WAIT)
-            image = controller.post_screencap().wait().get()
+            image = next(fresh_frames(context), None)
+            if image is None:
+                return None
             disabled = context.run_recognition("NavQuantity", image)
             if disabled and disabled.hit and self._read(context, order, image) == (cap, cap):
                 return cap
@@ -316,15 +321,18 @@ class DailyMarketMaxVerify(CustomAction):
 
     def _read(self, context: Context, order: Order | None, image=None) -> tuple[int | None, int | None]:
         """每次步进后重新验证面板、数量和当前合计。"""
-        if image is None:
-            image = context.tasker.controller.post_screencap().wait().get()
-        dialog = context.run_recognition("MarketPurchaseDialog", image)
-        if not dialog or not dialog.hit:
-            return None, None
-        current, cap = read_quantity(context, image)
-        if order and (current is None or not price_matches(context, image, order, current)):
-            return None, None
-        return current, cap
+        frames = fresh_frames(context) if image is None else (image,)
+        for frame in frames:
+            dialog = context.run_recognition("MarketPurchaseDialog", frame)
+            if not dialog or not dialog.hit:
+                return None, None
+            current, cap = read_quantity(context, frame)
+            if current is None or cap is None:
+                continue
+            if order and not price_matches(context, frame, order, current):
+                return None, None
+            return current, cap
+        return None, None
 
 
 def confirmed_payment(context: Context, argv):
